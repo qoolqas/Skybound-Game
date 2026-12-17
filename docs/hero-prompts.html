@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skybound Spire · Prompt hero 1★</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f7d594;--line:#425473;--soft:#c4d3ea}
+body{margin:0;color:#f2f5fd;background:#09162c;font:16px/1.5 "Segoe UI",sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#07172cba,#071328f7 78%),url('../assets/spire.webp') center/cover}
+main{max-width:1120px;margin:auto;padding:36px 24px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+header img{width:60px}
+h1,h2{font-family:Georgia,serif;margin:0;font-weight:normal;color:#fff1d5}
+h1{font-size:clamp(24px,3vw,36px);line-height:1.2}
+h2{font-size:29px}
+small,label{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--gold)}
+p{color:var(--soft);margin:6px 0 16px}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}
+article,aside{background:#10223ef5;border:1px solid #b79e6e;border-radius:16px;padding:24px;box-shadow:0 12px 30px #040e2373}
+aside{padding:20px}
+button,select{cursor:pointer;background:#182f52;color:#eff5ff;padding:10px 14px;border-radius:8px;border:1px solid var(--line);font:600 15px "Segoe UI",sans-serif}
+button:hover,select:hover{border-color:var(--gold)}
+select{width:100%;margin:7px 0 16px}
+nav{display:grid;gap:6px}
+nav button{text-align:left;padding:12px;background:transparent;border-color:transparent}
+nav button span{font:14px Georgia,serif;color:var(--gold);margin-right:10px}
+nav button[aria-pressed=true]{background:#243e63;border-color:#cfa964;color:#ffe7b3}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+#download{width:100%;font-size:14px}
+#copy{background:linear-gradient(#ffe7ae,#e9b859);border-color:#ffe6b0;color:#38281a;min-width:130px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#title{font-size:15px;color:var(--soft);margin:2px 0}
+code{font:14px Consolas,monospace;color:#93e0e0;overflow-wrap:anywhere}
+#brief{display:block;margin:16px 0 6px}
+#prompt{width:100%;padding:18px;color:#eff3fa;background:#091830;font:15px/1.6 "Segoe UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:10px;margin:14px 0;user-select:all}
+#status{color:#98e9d7;font-size:14px}
+details{color:var(--soft);font-size:14px}
+summary{cursor:pointer;color:#f7d594;font-weight:600}
+li{margin:8px 0}
+a{color:#a9dbff}
+footer{margin-top:20px;color:#c3d1e5;font-size:14px}
+@media(max-width:750px){
+ main{padding:18px 12px}
+ .layout{grid-template-columns:1fr;gap:12px}
+ nav{display:flex;flex-wrap:wrap;gap:4px}
+ nav button{font-size:13px;padding:8px}nav button span{margin-right:5px}
+ aside,article{padding:14px}hr{margin:12px 0}
+ #prompt{padding:12px;font-size:14px}
+ header{margin-bottom:14px}
+ header img{width:44px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><img src="../assets/i0.webp" alt=""><div><small>SKYBOUND SPIRE　/　COMMON FOLK 1★</small><h1>Prompt kartu dan animasi</h1></div></header>
+<div class="layout">
+<aside>
+<label for="hero">PILIH HERO</label>
+<select id="hero"></select>
+<nav aria-label="Tahap pembuatan aset"></nav>
+<hr>
+<button id="download">Unduh 5 prompt (.md)</button>
+</aside>
+<article>
+<div class="row"><div><h2 id="name"></h2><div id="title"></div></div><button id="copy">Salin prompt</button></div>
+<div id="status" role="status"></div>
+<small id="brief"></small>
+<div class="row"><code id="file"></code><span id="size"></span></div>
+<p id="reference"></p>
+<div id="prompt" tabindex="0" lang="en"></div>
+<details><summary>Cara pakai dan cek hasil</summary>
+<ol>
+<li>Salin satu prompt ke percakapan pembuatan gambar. Mulai dari kartu, lalu lampirkan kartu pilihanmu saat membuat model chibi. Referensi gaya opsional tersedia di <a href="../assets/hero0.webp">kartu Alden</a> dan <a href="../example/Alden’s Warrior Sprite Sheet.png">sprite Alden</a>.</li>
+<li>Untuk setiap lembar animasi, lampirkan kembali model chibi yang sama. Jika ada yang berubah, revisi hanya lembar bermasalah dengan model itu sebagai acuan.</li>
+<li>Periksa jumlah sel, latar transparan asli, jarak antarpose, tangan yang memegang senjata, dan kaki yang tidak terpotong. Tampilan kotak abu-abu yang menyatu dengan gambar perlu diperbaiki.</li>
+<li>Simpan dengan nama yang ditampilkan. File PNG ini bahan sumber. Sebelum dipakai game, potong sel, sejajarkan pinggul dan telapak, lalu kemas ke atlas WebP. <a href="art.md">Lihat catatan aset</a>.</li>
+</ol></details>
+</article>
+</div>
+<footer>11 hero · 5 prompt per hero · Halaman ini hanya menyusun teks. Gambar dibuat terpisah atas permintaanmu.</footer>
+</main>
+<script src="../src/roster.js"></script>
+<script src="hero-prompts.js"></script>
+<script>
+'use strict'
+const el=id=>document.getElementById(id)
+const heroes=summonedRoster.filter(h=>h[4]===1)
+const select=el('hero')
+let step=0
+for(const [id,name,,role] of heroes)select.add(new Option(name+' · '+role,id))
+const buttons=steps.map(([label],i)=>{
+  const button=document.createElement('button')
+  button.innerHTML='<span>0'+(i+1)+'</span>'+label
+  button.onclick=()=>{step=i;render()}
+  document.querySelector('nav').append(button)
+  return button
+})
+const chosen=()=>heroes[select.selectedIndex]
+function render(){
+  const row=chosen(),[label,file,size,reference]=steps[step]
+  el('name').textContent=row[1]+' · '+row[3]
+  el('title').textContent=row[2]+'  /  '+row[5]
+  el('brief').textContent=label.toUpperCase()
+  el('file').textContent=row[0]+'/'+file+'.png'
+  el('size').textContent=size
+  el('reference').textContent=reference
+  el('prompt').textContent=promptsFor(row)[step]
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===step))
+  el('status').textContent=''
+  history.replaceState(null,'','#'+row[0]+'/'+file)
+}
+select.onchange=()=>{step=0;render()}
+el('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(el('prompt').textContent)
+    el('status').textContent='Prompt tersalin.'
+  }catch{
+    const range=document.createRange(),selection=window.getSelection()
+    range.selectNodeContents(el('prompt'))
+    selection.removeAllRanges()
+    selection.addRange(range)
+    el('status').textContent='Teks sudah dipilih. Salin dengan Ctrl+C atau menu Salin.'
+  }
+}
+el('download').onclick=()=>{
+  const row=chosen(),link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([heroMarkdown(row)],{type:'text/markdown;charset=utf-8'}))
+  link.download=row[0]+'-prompts.md'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+const [start,asset]=location.hash.slice(1).split('/')
+if(heroes.some(h=>h[0]===start))select.value=start
+step=Math.max(0,steps.findIndex(s=>s[1]===asset))
+render()
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102244">
+<title>Skybound Spire</title>
+<link rel="icon" href="assets/i4.webp">
+<link rel="preload" as="image" href="assets/spire.webp">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="battle.css">
+<link rel="stylesheet" href="progress.css">
+</head>
+<body>
+<main id="home">
+  <div class="sky"></div><div class="motes" aria-hidden="true"></div>
+  <header id="hud"></header>
+  <nav id="quick" aria-label="Activities"></nav>
+  <button id="marker" data-do="tower" aria-label="Skybound Spire">
+    <svg viewBox="0 0 160 62" aria-hidden="true">
+      <defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fffde6"/><stop offset=".5" stop-color="#ffd573"/><stop offset="1" stop-color="#ac6521"/></linearGradient>
+      <g id="wing" fill="url(#metal)" stroke="#6b451e" stroke-width=".9" stroke-linejoin="round">
+        <path d="M67 25Q44 26 7 11Q17 31 59 34Q23 30 21 27Q29 40 61 40Q47 42 36 39Q48 51 69 45Z"/>
+        <path d="M60 31Q27 25 13 16Q32 23 57 26M60 38Q38 36 28 31" fill="#fff6d4" stroke="none"/>
+      </g></defs>
+      <use href="#wing"/><use href="#wing" transform="translate(160 0) scale(-1 1)"/>
+      <path fill="url(#metal)" stroke="#805222" d="M80 1L90 17L107 30L80 59L53 30L70 17Z"/>
+      <path fill="#0c325c" stroke="#fff3bf" stroke-width="1.5" d="M80 8L100 30L80 53L60 30Z"/>
+      <path fill="#82faff" d="M80 12L95 30L80 48L65 30Z"/><path fill="#008aff" d="M80 12V48L65 30Z"/><path fill="#2160b5" d="M65 30H95L80 48Z"/>
+      <path fill="white" d="M80 11L83 27L94 30L83 32L80 47L77 32L65 30L77 27Z"/>
+    </svg>
+    <strong>Skybound Spire</strong><span id="floor"></span><i></i>
+  </button>
+  <footer>
+    <nav id="dock" aria-label="City menu"></nav>
+    <button class="enter" data-do="tower">
+      <svg viewBox="0 0 50 50" fill="currentColor" aria-hidden="true"><defs><path id="blade" d="M2 2L11 5L34 30L30 34L5 11ZM39 24L43 28L36 34L44 40L48 40L48 46L45 49L40 48L40 44L34 37L28 43L24 39Z"/></defs><use href="#blade"/><use href="#blade" transform="translate(50 0) scale(-1 1)" stroke="#ffd772" stroke-width="1.6"/></svg>
+      Enter Tower <span>»</span>
+    </button>
+  </footer>
+</main>
+<section id="town" hidden aria-label="Floating City">
+  <div id="mapView">
+    <div id="map">
+      <img src="assets/city.webp" alt="Floating City" draggable="false">
+      <div id="sites"></div>
+    </div>
+  </div>
+  <div class="townBar between">
+    <button data-do="home" class="sub">‹ Home</button>
+    <span id="treasury"></span>
+    <button data-do="directory" class="sub">Facilities · Build</button>
+  </div>
+  <div class="zoom row">
+    <button class="sub" data-do="zoom -1" aria-label="Zoom out">−</button>
+    <button class="sub" data-do="zoom 0">Center</button>
+    <button class="sub" data-do="zoom 1" aria-label="Zoom in">+</button>
+  </div>
+</section>
+<section id="arena" hidden>
+  <canvas id="field" width="1200" height="580" aria-label="Battlefield"></canvas>
+  <div id="battleHUD"></div>
+  <div id="commands"></div>
+</section>
+<dialog id="modal"></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<script src="src/originals.js"></script>
+<script src="src/roster.js"></script>
+<script src="src/characters.js"></script>
+<script src="src/tower.js"></script>
+<script src="src/economy.js"></script>
+<script src="src/model.js"></script>
+<script src="src/combat.js"></script>
+<script src="src/heroes-ui.js"></script>
+<script src="src/workshop.js"></script>
+<script src="src/music.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/summon.js"></script>
+<script src="src/app.js"></script>
+<script src="src/drag.js"></script>
+<script src="src/city.js"></script>
+<script src="src/battle-ui.js"></script>
+<script src="src/abilities-fx.js"></script>
+<script src="src/battle-fx.js"></script>
+</body>
+</html>
