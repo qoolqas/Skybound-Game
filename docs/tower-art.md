@@ -8,7 +8,7 @@ Ilustrasi statis untuk fase 03–04 dibuat lewat ImageGen bawaan Codex. Peta dan
 | [frost](../assets/frost.webp), [ember](../assets/ember.webp) | Latar untuk lantai 11–20 dan 21–30. |
 | [items](../assets/loot/) | 24 ikon. Urutan senjata 0–5 dan off hand 6–11 mengikuti roles di economy.js. Armor, aksesori, material dan potion memakai indeks 12–23. |
 | [buildings](../assets/sites/) | Sembilan sprite transparan, indeks mengikuti facilities di model.js. |
-| [winter](../assets/winter.webp), [cinder](../assets/cinder.webp) | Masing-masing lima musuh, satu kolom per musuh. Frame 340 × 256. Baris idle, gerakan, serangan, terkena hit. Pivot kaki pada y 246. |
+| [winter](../example/assets/winter.webp), [cinder](../example/assets/cinder.webp) | Masing-masing lima musuh, satu kolom per musuh. Frame 340 × 256. Baris idle, gerakan, serangan, terkena hit. Pivot kaki pada y 246. |
 
 ## Prompt sumber
 

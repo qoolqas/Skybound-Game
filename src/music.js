@@ -75,13 +75,13 @@ const themes={
 }
 function musicScene(stage){
   if(!stage)return 'home'
-  return stage.boss?'boss'+stage.chapter:['sky','frost','ember'][stage.chapter]
+  return stage.boss?'boss'+stage.chapter:['sky','ember','frost','frost','ember','sky'][stage.chapter]
 }
 function scoreFor(scene){
   if(!scene.startsWith('boss'))return themes[scene]
   const chapter=Number(scene.at(-1))
-  return {...themes.boss,bpm:136+chapter*8,shift:[0,2,-5][chapter],
-    accent:['harp','bell','horn'][chapter],name:['Black Crown','Frozen Throne','Crown of Cinders'][chapter]}
+  return {...themes.boss,bpm:128+chapter*5,shift:[-2,3,-4,2,-5,0][chapter],
+    accent:['harp','horn','bell','bell','horn','harp'][chapter],name:['Goblin Court','War Throne','Sanctum of Fangs','Frozen Throne','Crown of Cinders','Black Crown'][chapter]}
 }
 function scoreStep(score,step,time,band){
   const bar=Math.floor(step/8)%8,i=step%8,second=step%128>=64

@@ -189,16 +189,44 @@ function playCue(fx,t,kind,e){
       air(t,240,5400,1.18,.29,0,.34)
       for(const hz of [130,195,260])pitch('pad',hz,hz*3,t,1.15,.094,0,.2)
       break
+    case 'ascendStar':
+      air(t,270,6900,.81,.19,0,.42)
+      for(const side of [-1,1])pitch('pad',146,587,t,.78,.09,side*.65,.28)
+      break
+    case 'starLit':
+      note('bell',74+e.index*5,t,.42,.085)
+      break
+    case 'eliteReward':
+      chime([74,81,86,90,93],.066)
+      note('harp',62,t,.85,.14)
+      break
     case 'arrival':
+      if(e.star>=4){
+        drum(t,48,.34);fx.cymbal(t,.21)
+        for(const key of [38,50,57,66,73])note('strings',key,t,1.9,.07)
+        for(const [i,key] of [62,69,74,78].entries())note('horn',key,t+i*.16,i===3?1.1:.22,.105)
+        break
+      }
       drum(t,54,.27);fx.cymbal(t,.15)
       for(const key of [50,57,62,66])note('strings',key,t,1.12,.069)
-      chime([62,69,74,78,81,86].slice(0,3+e.star),.113)
+      if(e.star!==3)chime([62,69,74,78,81,86,90].slice(0,3+e.star),.113)
       break
     case 'parry':
       air(t,5100,2400,.27,.21,pan)
       ring(880,.083);ring(1467,.07,.004);ring(2612,.034,.008,.72);break
     case 'heal':chime([76,83],.09);break
     case 'evade':air(t,1850,370,.22,.12,pan,.043);break
+    case 'pulseWarning':
+      for(const delay of [0,.32]){
+        drum(t+delay,78,.19)
+        note('horn',43,t+delay,.28,.09)
+      }
+      break
+    case 'pulse':
+      drum(t,45,e.charged?.38:.29)
+      air(t,e.unit.id===10?6800:920,130,.84,.24,0,.04)
+      if(e.unit.id===10)ring(1600,.047,.03,.78)
+      break
     case 'intercept':
       if(e.unit.boss){
         drum(t,51,.32);air(t,e.unit.id===10?6200:580,180,1.1,.34,0,.095)
@@ -219,7 +247,8 @@ function playCue(fx,t,kind,e){
       if(ult){
         drum(t,74,.21)
         air(t,190,2800,.5,.16,pan,.14)
-        if(tier===3)chime([57,64,69,76],.057)
+        if(tier===4)chime([62,69,74,78,81,86],.062)
+        else if(tier===3)chime([57,64,69,76],.057)
       }
       switch(role){
         case 'Warrior':
@@ -245,7 +274,7 @@ function playCue(fx,t,kind,e){
           chime([72,76,79,84],.069);note('pad',64,t,.59,.11,pan);break
       }
       if(tier>=2)air(t+.115,2100,510,.39,.083,-pan,.026)
-      if(tier===3)ring(1320,.042,.17,.58)
+      if(tier>=3)ring(1320,.042,.17,.58)
       break
     }
   }

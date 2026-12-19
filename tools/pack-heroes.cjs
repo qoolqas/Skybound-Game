@@ -86,6 +86,9 @@ async function packSheet(source,target,actions){
   const {data,info:{width,height}}=await sharp(source).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true})
   if(width!==2720||height!==1530)throw Error('Check sheet dimensions: '+source)
   const frames=assignFrames(data,width,height,actions?4:6,actions?1:2)
+  return packFrames(frames,target,actions)
+}
+async function packFrames(frames,target,actions){
   const stride=actions?288:256
   const reference=actions?frames[1].h:frames[6].h
   const layers=[]
@@ -104,9 +107,37 @@ async function packSheet(source,target,actions){
     .composite(layers).webp({quality:94,alphaQuality:100}).toFile(target)
 }
 
+// Elite masters use one RGBA sheet: six run, six attack, then four actions.
+// Keep the pivots at the waist even when a cape or sword swings past center.
+async function packElite(id,hips){
+  const dir=path.join(root,'../example/assets/4star',id),dest=path.join(root,'heroes',id)
+  fs.mkdirSync(dest,{recursive:true})
+  const card=sharp(path.join(dir,'card.png'))
+  await card.clone().resize(432,576).webp({quality:93}).toFile(path.join(dest,'card.webp'))
+  await card.webp({quality:95}).toFile(path.join(dest,'preview.webp'))
+  const sheet=sharp(path.join(dir,'sheet.png'))
+  const {width,height,hasAlpha}=await sheet.metadata()
+  if(width!==1254||height!==1254||!hasAlpha)throw Error('Check Elite sheet: '+id)
+  const frames=[]
+  const rows=[0,310,625,936,height],cols=[0,306,619,939,width]
+  for(let i=0;i<16;i++){
+    const x=i%4,y=Math.floor(i/4)
+    const cell=await sheet.clone().extract({left:cols[x],top:rows[y],width:cols[x+1]-cols[x],height:rows[y+1]-rows[y]}).png().toBuffer()
+    const {data:pixels,info}=await sharp(cell).trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
+    frames.push({pixels,w:info.width,h:info.height,hip:hips[i]-cols[x]+info.trimOffsetLeft})
+  }
+  await packFrames(frames.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(frames.slice(12),path.join(dest,'actions.webp'),true)
+}
+
 async function build(){
+  if(process.argv.includes('--elite')){
+    await packElite('elian',[177,490,794,1104,170,489,782,1091,165,459,758,1080,151,468,766,1090])
+    await packElite('arthur',[165,470,792,1090,163,481,769,1075,158,460,773,1074,149,460,763,1090])
+    return
+  }
   for(const tier of [1,2]){
-    const dir=path.join(root,tier+'star')
+    const dir=path.join(root,'../example/assets',tier+'star')
     for(const file of fs.readdirSync(path.join(dir,'card'))){
       if(!file.endsWith('.png'))continue
       const name=file.match(/^[a-z]+/i)[0].toLowerCase()

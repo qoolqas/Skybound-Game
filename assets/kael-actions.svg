@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2040" height="1152"><defs><g id="blade" stroke="#100f24" stroke-width="2.7" stroke-linejoin="round">
+<path fill="#293466" d="M-23 -4H-7V4H-23zM7 -4H19V4H7z"/>
+<path fill="#efad44" d="M-29 0L-22 -7L-16 0L-22 7Z"/>
+<path fill="#fff" d="M-24 0l2 -3 2 3-2 3z" stroke="none"/>
+<path fill="#c6eeff" d="M18 -10L102 -6L130 0L102 6L18 10Z"/>
+<path fill="#5066ac" stroke="none" d="M21 0H124L100 5L21 8Z"/>
+<path fill="white" stroke="none" d="M24 -8L101 -5L124 0L95 -3L24 -4Z"/>
+<path fill="#304880" stroke="none" d="M20 -3L106 0L20 3Z"/>
+<path fill="#f5b64c" d="M12 -10L24 -23L23 -12L36 -8L26 0L36 8L23 12L24 23L12 10Z"/>
+<path stroke="#fff1aa" stroke-width="2" fill="none" d="M15 -9L21 -16L20 -10L30 -8M15 9L21 16"/>
+<path fill="#2984ee" d="M9 0L19 -8L29 0L19 8Z"/>
+<path fill="#9ffaff" stroke="none" d="M13 0L19 -5L24 0Z"/>
+</g></defs>
+<use xlink:href="#blade" transform="translate(816 185) rotate(9) scale(1 1)"/>
+<use xlink:href="#blade" transform="translate(855 485) rotate(14) scale(1 1)"/>
+<use xlink:href="#blade" transform="translate(790 781) rotate(21) scale(1 1)"/>
+<use xlink:href="#blade" transform="translate(836 1126) rotate(6) scale(1 1)"/>
+</svg>

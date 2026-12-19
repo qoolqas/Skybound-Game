@@ -14,9 +14,11 @@ const progression = {
     [35,40,45,50,55,60],[40,45,50,55,60,65]],
   ascensionGrowth:.04,
   resonance:[0,.01,.02,.03,.04,.05],
-  ascensionCost:(star,next)=>({gold:500*next*star,shards:2*star+next-1}),
+  fragmentCosts:[1,1,2,2,3],
+  skillMax:15,
+  ascensionCost:(star,next)=>({gold:250*next*(next+1)*star,shards:2*star+next*(next-1)/2}),
   requiredExp:level=>100+20*(level-1),
-  victoryExp:stage=>stage.dungeon<0?30+stage.floor*5:50*stage.tier
+  victoryExp:(stage,p)=>Math.round((stage.dungeon<0?30+stage.floor*5:60*stage.tier)*(1+.05*p.city[6]))
 }
 const coefficients=(physicalAtk,physicalDef,magicAtk,magicDef,maxMp,healingPower)=>
   ({physicalAtk,physicalDef,magicAtk,magicDef,maxMp,healingPower})
@@ -47,31 +49,58 @@ const rarityStyle=['','Common Folk','Mercenary','Veteran','Elite','Legend']
 // HP, primary damage, physical defense, seconds per attack, passive, passive bonus.
 // Active and ultimate tuning is shared with the existing battle simulator.
 const heroKits={
+  elian:  [310,42,7,1.58,'Refraction',{criticalRate:4},{element:'Light',beam:true,scope:'single',factor:4.8,stun:0,
+    activeText:'Fire a narrow beam of light at one enemy. Other enemies in its path are unharmed.'}],
+  arthur: [500,34,14,1.46,'Sunforged Aegis',{shieldStrength:5},{element:'Light',melee:true,hits:2,factor:3.8,counter:0,
+    activeText:'Cross two slashes of light on one nearby enemy. Each hit charges Sunforged Aegis.'}],
   brann: [642,20,19,1.8,'Wooden Guard',{physicalDef:2},{barrier:.14}],
   mara:  [620,21,20,1.8,'River Stance',{hp:25},{intercept:3}],
   oren:  [680,19,18,1.9,'Burden Bearer',{hp:30},{recover:.13}],
   tilda: [625,21,18,1.7,'Sure Footing',{evasion:6},{protectWeakest:true}],
-  dain:  [475,31,12,1.55,'Oak Grip',{str:2},{hits:1,factor:3.5}],
-  kessa: [465,31,12,1.55,'Millstone',{physicalAtk:2},{hits:1,stun:1.1}],
-  pell:  [438,27,11,1.32,'Quick Hands',{attackSpeed:.05},{hits:3,pull:110}],
-  yara:  [455,29,12,1.4,'Light Guard',{evasion:4},{counter:6,parryBoost:2}],
+  dain:  [475,31,12,1.55,'Oak Grip',{str:2},{hits:1,factor:3.5,counter:0,melee:true,activeText:'Chop one enemy in melee range.'}],
+  kessa: [465,31,12,1.55,'Millstone',{physicalAtk:2},{hits:1,stun:1.1,counter:0,melee:true,activeText:'Stagger one enemy for 1.1s.'}],
+  pell:  [438,27,11,1.32,'Quick Hands',{attackSpeed:.05},{hits:3,pull:110,counter:0,activeText:'Hook one enemy and pull it closer.'}],
+  yara:  [455,29,12,1.4,'Light Guard',{evasion:4},{counter:6,parryBoost:2,melee:true}],
   nera:  [324,32,8,1.32,'Natural Prodigy',{criticalRate:4,evasion:5},{factor:4.3}],
   lio:   [312,28,8,1.25,'Watchful Eye',{criticalRate:3},{mark:5}],
   fenna: [323,32,8,1.5,'Steady Aim',{accuracy:10},{hits:1,factor:3.8,delay:.55}],
-  garrick:[680,22,21,1.8,'Road Guard',{physicalDef:2},{barrier:.14}],
+  garrick:[680,22,21,1.8,'Road Guard',{physicalDef:2},{barrier:.08}],
   sella:  [648,23,20,1.7,'Steadfast',{shieldStrength:5},{protectWeakest:true}],
-  rovan:  [485,32,13,1.4,'Sword Practice',{str:2},{hits:3,factor:3.45}],
-  marek:  [506,34,12,1.6,'Splitter',{physicalAtk:2},{hits:1,factor:3.6,armorBreak:5}],
+  rovan:  [485,32,13,1.4,'Sword Practice',{str:2},{hits:3,factor:3.45,melee:true,counter:0,activeText:'Slash one enemy three times.'}],
+  marek:  [506,34,12,1.6,'Splitter',{physicalAtk:2},{hits:1,factor:3.6,armorBreak:5,melee:true,counter:0,activeText:'Reduce one enemy’s physical defense by 30% for 5s.'}],
   silas:  [350,34,9,1.34,'Bounty Seal',{criticalRate:3},{mark:5,execute:true}],
   veyra:  [338,32,9,1.28,'Night Steps',{evasion:7},{poison:3,factor:3.4}],
-  briska: [325,32,9,1.45,'Steel Bolt',{accuracy:8},{hits:1,factor:3.6,pierce:.5,single:true}],
+  briska: [325,32,9,1.45,'Steel Bolt',{accuracy:8},{hits:1,factor:3.6,pierce:.5}],
   tarek:  [348,30,10,1.35,'Tracker',{criticalRate:3},{stun:1,eliteBonus:.3}]
 }
-function skillKit(role,active,ultimate,options={},effect,bonus){
+// Target scope is explicit for every recruit. Originals retain their own kits.
+const selfGuard={scope:'self',factor:.78,description:'Reduce own damage taken by 78% for 7s.'}
+const partyGuard={scope:'party',factor:.65,description:'Reduce party damage taken by 65% for 7s.'}
+const singleUltimate=(factor,description,extra={})=>({scope:'single',factor,description,...extra})
+const recruitUltimates={
+  elian:{scope:'area',factor:5.6,stun:1.5,description:'Call down pillars of light on all enemies. Stun non-bosses for 1.5s.'},
+  arthur:{scope:'area',factor:6.8,radius:175,stun:1,description:'Mark a target’s position. After 0.4s, strike within 175 units of the mark and stun non-bosses for 1s.'},
+  brann:selfGuard,mara:partyGuard,oren:selfGuard,tilda:partyGuard,
+  dain:singleUltimate(6.5,'Deliver one crushing blow in melee range.'),
+  kessa:singleUltimate(6,'Smash one enemy and stagger it for 1.5s.',{stun:1.5}),
+  pell:singleUltimate(6,'Pull one enemy in and strike three times.',{hits:3,pull:110}),
+  yara:singleUltimate(5.5,'Strike one enemy and ready your parry 3s sooner.',{parryBoost:3}),
+  nera:singleUltimate(11,'Backstab one priority target.'),
+  lio:singleUltimate(6.5,'Shoot a marked enemy first, otherwise target the weakest.',{target:'marked'}),
+  fenna:singleUltimate(7,'Charge for 0.55s and fire one arrow at the weakest enemy.',{delay:.55}),
+  garrick:selfGuard,sella:partyGuard,
+  rovan:singleUltimate(7.5,'Land four consecutive hits on one enemy.',{hits:4}),
+  marek:{scope:'area',factor:5,description:'Cleave all enemies with a sweeping axe strike.'},
+  silas:singleUltimate(11,'Execute one priority target. Deal 40% more damage below 35% HP.',{execute:true}),
+  veyra:singleUltimate(8.5,'Poison one priority target for 3s.',{poison:3}),
+  briska:singleUltimate(9,'Fire a siege bolt at the weakest enemy.'),
+  tarek:singleUltimate(7,'Prioritize an Elite, Miniboss or Boss and deal 30% more damage to them.',{target:'elite',eliteBonus:.3})
+}
+function skillKit(role,active,ultimate,options={},effect,bonus,finisherKit){
   const scaling=role==='Support'?'healingPower':role==='Mage'?'magicAtk':'physicalAtk'
   const defaults={
     Tank:[2.5,'Taunt for 5s and halve incoming damage.','Reduce party damage taken by 65% for 7s.'],
-    Warrior:[3,'Strike and counter incoming hits.','Cleave all enemies.'],
+    Warrior:[3,'Strike a single enemy.','Cleave all enemies.'],
     Assassin:[4,'Backstab a priority target.','Deliver a heavy blow to a priority target.'],
     Archer:[3,'Shoot the weakest enemy.','Volley against all enemies.'],
     Mage:[1.65,'Stun all enemies.','Freeze the field.'],
@@ -79,15 +108,17 @@ function skillKit(role,active,ultimate,options={},effect,bonus){
   }
   const extra=options.armorBreak?' Reduce physical defense by 30% for 5s.':
     options.poison?' Poison for 3s.':options.pierce?' Ignore half the target’s physical defense.':
-    options.eliteBonus?' Trap for 1s. Deal 30% more to elites and bosses.':options.intercept?' Intercept hits on the weakest ally for 3s.':options.barrier?' Gain a 14% max HP barrier.':options.protectWeakest?' Guard the weakest ally for 3s.':
+    options.eliteBonus?' Trap for 1s. Deal 30% more to Elites, Minibosses and Bosses.':options.intercept?' Intercept hits on the weakest ally for 3s.':options.barrier?' Gain a '+Math.round(options.barrier*100)+'% max HP barrier.':options.protectWeakest?' Guard the weakest ally for 3s.':
     options.recover?' Recover 13% max HP.':options.stun?' Stagger for 1.1s.':options.pull?' Pull the target closer.':
-    options.parryBoost?' Shorten parry recovery.':options.mark?' Mark for 10% more damage for 5s.':options.delay?' Charge for 0.55s.':''
+    options.parryBoost?' Counter for 6s and reduce parry cooldown by 2s.':options.mark?' Mark for 10% more damage for 5s.':options.delay?' Charge for 0.55s.':''
   const [factor,description,finisher]=defaults[role]
   return {
-    active:{name:active,scaling,factor,hits:['Warrior','Archer'].includes(role)?2:1,
-      counter:role==='Warrior'?4:0,stun:role==='Mage'?1.4:0,...options,description:effect||description+extra},
-    ultimate:{name:ultimate,execute:options.execute,single:options.single,target:options.ultimateTarget,scaling:role==='Tank'?'shieldStrength':scaling,
-      factor:options.single?9:({Tank:.65,Assassin:11,Support:10})[role]??5,hits:1,stun:role==='Mage'?3:0,description:bonus||(options.execute?'Deal 40% more damage below 35% HP.':options.single?'Burst against the weakest enemy.':finisher)}
+    active:{name:active,scaling,factor,scope:role==='Mage'?'area':'single',hits:['Warrior','Archer'].includes(role)?2:1,
+      counter:role==='Warrior'?4:0,stun:role==='Mage'?1.4:0,...options,description:options.activeText||effect||description+extra},
+    ultimate:{name:ultimate,element:options.element,melee:options.melee,target:options.ultimateTarget,scaling:role==='Tank'?'shieldStrength':scaling,
+      scope:['Tank','Support'].includes(role)?'party':role==='Assassin'?'single':'area',
+      factor:({Tank:.65,Assassin:11,Support:10})[role]??5,hits:1,stun:role==='Mage'?3:0,
+      description:bonus||finisher,...finisherKit}
   }
 }
 function freezeContent(value){
@@ -97,44 +128,110 @@ function freezeContent(value){
   }
   return value
 }
+// Compound the base premium by tier, rounded once to whole percentage points.
+// Growth is linear and always uses the hero's starting attributes.
+function rarityRule(star){
+  return {basePercent:Math.round(100*1.15**(star-1)),growthPercent:(82+5*(star-1))/10}
+}
+// A specialty is a quick guide to a kit, never a targeting restriction.
+const traits={
+  elian:['DPS','refraction'],arthur:['Breaker','aegis'],
+  brann:['Guard','fortify'],mara:['Guard','weaken'],oren:['Guard','fortify'],tilda:['Guard','weaken'],
+  dain:['Breaker','crush'],kessa:['Breaker','crush'],pell:['DPS','finish'],yara:['DPS','resolve'],
+  nera:['DPS','finish'],lio:['Support','weaken'],fenna:['DPS','opener'],
+  garrick:['Guard','fortify'],sella:['Guard','resolve'],rovan:['DPS','resolve'],marek:['Breaker','crush'],
+  silas:['DPS','finish'],veyra:['DPS','opener'],briska:['Breaker','crush'],tarek:['Breaker','crush'],
+  'original-alden':['AoE','resolve','Crimson Resolve'],'original-lyra':['AoE','opener','First Light'],
+  'original-kael':['Guard','fortify','Citadel Oath'],'original-selene':['AoE','weaken','Fading Stars'],
+  'original-aria':['Support','mend','Morning Prayer'],'original-ren':['DPS','finish','Silent Verdict']
+}
+const instincts={
+  refraction:['Extra beam damage on consecutive hits against the same target',10,1],
+  aegis:['Max HP as a barrier every third basic or Dawn Cross hit. Refreshes instead of stacking',6,.5],
+  fortify:['Damage reduction below 50% HP',4,.6],
+  weaken:['Reduces enemy attack damage for 4s on skill hits',2,.3],
+  crush:['Extra damage to Elites, Minibosses and Bosses',5,1],
+  finish:['Extra damage against enemies below 40% HP',6,1],
+  resolve:['Extra damage while below 60% HP',6,1],
+  opener:['Extra damage against enemies above 60% HP',5,.8],
+  mend:['Extra healing for allies below 50% HP',6,1]
+}
+function passivePower(def,level){
+  const [,base,step]=instincts[def.instinct]
+  return +(base+step*(level-1)).toFixed(1)
+}
+const bonds=[
+  {key:'dunfell',name:'Dunfell',pair:['brann','dain'],effect:'Brann & Dain gain 5% physical DEF and take 3% less damage below half HP.'},
+  {key:'nehra',name:'Nehra',pair:['yara','lio'],effect:'Yara & Lio deal 5% more damage to marked enemies.'},
+  {key:'skeld',name:'Skeld',pair:['tilda','fenna'],effect:'Tilda & Fenna gain 4% max HP.'},
+  {key:'ilyros',name:'Ilyros',pair:['nera','silas'],effect:'Nera & Silas gain 3 points of crit chance.'},
+  {key:'vanguard',name:'Vanguard',roles:['Tank','Warrior'],effect:'Tanks gain 6% threat and 4 pts shield strength. Warriors gain 4% physical ATK.'},
+  {key:'watch',name:'Overwatch',roles:['Archer','Assassin'],effect:'Archers & Assassins gain 3% attack speed.'},
+  {key:'dawn',name:'Dawnlight',roles:['Mage','Support'],effect:'Mages and Supports regenerate 0.25 extra MP/s.'}
+]
+function activeBonds(p){
+  const team=party(p).filter(id=>id!==null).map(id=>definitionOf(p,id))
+  return bonds.filter(b=>b.pair?b.pair.every(id=>team.some(h=>h.id===id)):b.roles.every(role=>team.some(h=>h.class===role)))
+}
+function applyBonds(unit,active){
+  for(const b of active){
+    if(!(b.pair?b.pair.includes(unit.heroDefinitionId):b.roles.includes(unit.role)))continue
+    switch(b.key){
+      case 'dunfell':unit.physicalDef*=1.05;unit.dunfell=true;break
+      case 'nehra':unit.nehra=true;break
+      case 'skeld':unit.hp=unit.max=Math.round(unit.max*1.04);break
+      case 'ilyros':unit.crit+=3;break
+      case 'vanguard':
+        if(unit.role==='Tank'){unit.threat*=1.06;unit.shieldStrength+=4}
+        else unit.atk=unit.physicalAtk=unit.physicalAtk*1.04
+        break
+      case 'watch':unit.rate/=1.03;break
+      case 'dawn':unit.regen+=.25;break
+    }
+  }
+}
 function defineHero(data,profile,skillReferences,artIndex=classArt[data.class]){
   const role=data.class,kit=kits[role],offset=initialContributions[role]
   const [hp,atk,def,rate,passive,boost={}]=profile
   const magic=['Mage','Support'].includes(role)
   const str=magic?4:12,int=magic?12:4
-  const rarity=1+.065*(data.originStar-1)
+  const {basePercent,growthPercent}=rarityRule(data.originStar)
+  const rarity=basePercent/100
   // Apply the rarity premium before deducting starting STR and INT contributions.
   const baseAttributes={
     hp:hp*rarity,str,int,physicalAtk:(magic?12:atk)*rarity-offset.physicalAtk,
     physicalDef:def*rarity-offset.physicalDef,magicAtk:(magic?atk:10)*rarity-offset.magicAtk,
-    magicDef:def*rarity+6-offset.magicDef,maxMp:100-offset.maxMp,
+    magicDef:(def+6)*rarity-offset.magicDef,maxMp:100-offset.maxMp,
     healingPower:(magic?atk:6)*rarity-offset.healingPower,attackSpeed:1/rate,
     mpRegen:kit.regen,criticalRate:kit.crit,criticalDamage:160,accuracy:100,evasion:0,
     healingBonus:0,shieldStrength:0,cooldownReduction:0,threat:role==='Tank'?150:72
   }
   const growthAttributes=Object.fromEntries(Object.entries(baseAttributes).map(([key,n])=>
-    [key,['hp','str','int','physicalAtk','physicalDef','magicAtk','magicDef','healingPower'].includes(key)?n*(.082+.004*(data.originStar-1)):0]))
+    [key,['hp','str','int','physicalAtk','physicalDef','magicAtk','magicDef','healingPower'].includes(key)?n*(growthPercent/100):0]))
   const folder='assets/heroes/'+data.id+'/'
   const card=data.original?'assets/hero'+artIndex+'.webp':folder+'card.webp'
-  const preview=data.id==='original-alden'?'example/Alden_ Three-Star Crimson Swordmaster.png':
+  const preview=data.id==='original-alden'?'assets/alden-preview.png':
     data.original?card:folder+'preview.webp'
   const battle=data.original?
     {motion:'assets/motion.webp',actions:'assets/actions.webp',column:artIndex}:
     {motion:folder+'motion.webp',actions:folder+'actions.webp',column:0,
       contact:({briska:3,garrick:2,marek:2,rovan:2,oren:2,yara:2,silas:2,veyra:3})[data.id]}
-  return freezeContent({...data,baseAttributes,growthAttributes,statCoefficients:classScaling[role],skillReferences,
-    passiveReference:{name:passive||role+' training',bonus:boost},
+  const [specialty,instinct,uniqueName]=traits[data.id]
+  return freezeContent({...data,specialty,instinct,line:heroLines[data.id],baseAttributes,growthAttributes,statCoefficients:classScaling[role],skillReferences,
+    passiveReference:{name:passive||uniqueName,bonus:boost},
     visualReferences:{camera:'eye-level',focus:'50% 50%',style:data.original?'Original':rarityStyle[data.originStar]},
     assetReferences:{card,profile:card,preview,battle}})
 }
 const originalDefinitions=originalRoster.map(([name,role,title,originStar,hp,atk,def,rate,skill,ult,effect,bonus,color],index)=>
   defineHero({id:'original-'+name.toLowerCase(),name,class:role,title,originStar,original:true,color,
-    originWorld:'Skybound Spire',lore:title+' of the founding company.',personality:'',appearanceDescription:'Original portrait and sprite in docs/art.md.'},
+    ...foundingProfiles['original-'+name.toLowerCase()]},
     [hp,atk,def,rate],skillKit(role,skill,ult,{ultimateTarget:role==='Assassin'?'weakest':undefined},effect,bonus),index))
 const summonedDefinitions=summonedRoster.map(([id,name,title,role,originStar,originWorld,personality,appearanceDescription,lore,gameplay,skill,ult])=>{
   const profile=heroKits[id]
+  if(!recruitUltimates[id])throw Error('Missing ultimate for '+id)
   return defineHero({id,name,title,class:role,originStar,originWorld,personality,appearanceDescription,lore,gameplay,
-    color:originalDefinitions[classArt[role]].color,original:false},profile,skillKit(role,skill,ult,profile[6]))
+    element:profile[6].element,color:({elian:'#ffe45e',arthur:'#ffb638'})[id]||originalDefinitions[classArt[role]].color,
+    original:false},profile,skillKit(role,skill,ult,profile[6],null,null,recruitUltimates[id]))
 })
 const definitions=freezeContent(Object.fromEntries([...originalDefinitions,...summonedDefinitions].map(h=>[h.id,h])))
 const definitionOf=(p,id)=>definitions[p.heroes[id]?.heroDefinitionId]
@@ -145,10 +242,13 @@ function capFor(h){
 
 function createInstance(heroDefinitionId,instanceId,createdAt=Date.now()){
   if(!Object.hasOwn(definitions,heroDefinitionId))throw Error('Unknown hero definition')
-  return {instanceId,heroDefinitionId,level:1,experience:0,ascensionRank:0,resonanceRank:0,
-    skillLevels:{active:1,ultimate:1},equipmentIds:Array(7).fill(null),createdAt}
+  return {instanceId,heroDefinitionId,level:1,experience:0,ascensionRank:0,resonanceRank:0,fatigue:0,restUntil:0,
+    skillLevels:{active:1,ultimate:1,passive:1},equipmentIds:Array(7).fill(null),createdAt}
 }
+const heroByDefinition=(p,id)=>Object.values(p.heroes).find(h=>h.heroDefinitionId===id)
 function grantHero(p,definitionId){
+  const existing=heroByDefinition(p,definitionId)
+  if(existing)return existing
   const h=createInstance(definitionId,p.nextInstanceId)
   p.heroes[h.instanceId]=h
   p.nextInstanceId++
@@ -163,6 +263,22 @@ function grantExperience(h,amount){
   }
   if(h.level>=capFor(h))h.experience=0
 }
+const skillWeights={passive:.65,active:.9,ultimate:1.2}
+function trainingCost(h,key){
+  if(!Object.hasOwn(skillWeights,key))return null
+  const level=h.skillLevels[key]
+  if(level>=progression.skillMax)return null
+  const finalCap=progression.caps[definitions[h.heroDefinitionId].originStar].at(-1)
+  const heroLevel=level<=2?1:Math.ceil((level-2)*finalCap/(progression.skillMax-3))
+  const tomes=1+Math.ceil((level+Math.floor((level-1)**2/4))*skillWeights[key])
+  return {heroLevel,tomes}
+}
+function trainSkill(p,id,key){
+  const h=p.heroes[id],cost=h&&trainingCost(h,key)
+  if(!cost||h.level<cost.heroLevel||!pay(p,{tomes:cost.tomes}))return false
+  h.skillLevels[key]++
+  return true
+}
 function ascensionCost(h){
   const star=definitions[h.heroDefinitionId].originStar
   return h.ascensionRank+1<progression.caps[star].length?progression.ascensionCost(star,h.ascensionRank+1):null
@@ -174,18 +290,19 @@ function ascend(p,id){
   h.ascensionRank++
   return true
 }
-function fusionBlock(p,primaryId,duplicateId){
-  const a=p.heroes[primaryId],b=p.heroes[duplicateId]
-  if(!a||!b||a===b||a.heroDefinitionId!==b.heroDefinitionId)return 'Choose an identical duplicate.'
-  if(a.resonanceRank>=progression.resonance.length-1)return 'Maximum resonance reached.'
-  if(p.avatar===b.instanceId||p.parties.some(team=>team.includes(b.instanceId)))return 'Remove the copy from your avatar and all parties first.'
-  if(b.equipmentIds.some(id=>id!==null))return 'Unequip the copy first.'
-  return ''
+function addFragments(p,h,count=1){
+  const key=h.heroDefinitionId,stock=p.fragments[key]||0
+  const added=Math.min(count,Math.max(0,progression.fragmentCosts.slice(h.resonanceRank).reduce((a,b)=>a+b,0)-stock))
+  p.fragments[key]=stock+added
+  p.shards+=(count-added)*definitions[key].originStar*3
+  return added
 }
-function fuse(p,primaryId,duplicateId){
-  if(fusionBlock(p,primaryId,duplicateId))return false
-  delete p.heroes[duplicateId]
-  p.heroes[primaryId].resonanceRank++
+function resonate(p,id){
+  const h=p.heroes[id]
+  const cost=h&&progression.fragmentCosts[h.resonanceRank]
+  if(!cost||!(p.fragments[h.heroDefinitionId]>=cost))return false
+  p.fragments[h.heroDefinitionId]-=cost
+  h.resonanceRank++
   return true
 }
 

@@ -1,28 +1,22 @@
 'use strict'
-// Ren can be previewed before the floor-two reward creates his instance.
+// Negative IDs refer to catalog previews, never to inventory slots.
 const catalog=Object.values(definitions)
-const heroFor=id=>id<0?catalog[-id-1]:definitionOf(p,id)??(id===5?originalDefinitions[5]:null)
+const heroFor=id=>id<0?catalog[-id-1]:definitionOf(p,id)
 const art=id=>heroFor(id).assetReferences.card
 const face=id=>`<i class="face" style="background-image:url(${art(id)})"></i>`
 const ownedIds=()=>Object.values(p.heroes).map(h=>h.instanceId)
 const roster=(prefix,current=-1,role=null)=>ownedIds().filter(id=>!role||heroFor(id).class===role).map(id=>
   btn(face(id)+'<small>'+copyName(id)+'</small>',prefix+' '+id,'portrait '+(current===id?'active':''))).join('')
-function copies(id){
-  return ownedIds().filter(other=>other!==id&&heroFor(other).id===heroFor(id).id)
-}
-function copyName(id){
-  return heroFor(id).name+(copies(id).length?' #'+id:'')
-}
+const copyName=id=>heroFor(id).name
 function card(id,command,cls=''){
   const h=heroFor(id),v=p.heroes[id]
   const image=`<img src="${art(id)}" style="object-position:${h.visualReferences.focus}" alt="">`
   return btn(`${image}<span class="stars">${'★'.repeat(h.originStar)}</span>
-    <span><b>${copyName(id)}</b><small>${v?h.class+' · Lv. '+v.level:id===5?'Clear floor 2':'Summon'}</small></span>`,command,'card '+cls+(v?'':' locked'))
+    <span><b>${copyName(id)}</b><em class="specialty">${h.specialty}</em><small>${v?v.mine?'Mining':h.class+' · Lv. '+v.level:'Summon'}</small></span>`,command,'card '+cls+(h.originStar===4?' elite':'')+(v?'':' locked'))
 }
 let collectionFilter='all',collectionScroll=0
 function collection(){
   const ids=ownedIds()
-  if(p.clear<2)ids.push(5)
   const unlocked=new Set(ids.map(id=>heroFor(id)))
   catalog.forEach((h,index)=>{if(!unlocked.has(h))ids.push(-index-1)})
   ids.sort((a,b)=>catalog.indexOf(heroFor(a))-catalog.indexOf(heroFor(b)))
@@ -30,10 +24,10 @@ function collection(){
     const h=heroFor(id)
     if(collectionFilter==='all')return true
     if(h.original)return collectionFilter==='original'
-    return h.originStar===({common:1,mercenary:2})[collectionFilter]
+    return h.originStar===({common:1,mercenary:2,elite:4})[collectionFilter]
   })
   const total=new Set(Object.values(p.heroes).map(h=>h.heroDefinitionId)).size
-  const filters=[['all','All'],['common','1★ Common Folk'],['mercenary','2★ Mercenaries'],['original','3★ Originals']]
+  const filters=[['all','All'],['common','1★ Common Folk'],['mercenary','2★ Mercenaries'],['original','3★ Originals'],['elite','4★ Elite']]
   panel('Heroes',`<div class="between library"><div class="cluster">${filters.map(([value,text])=>btn(text,'filter '+value,'sub '+(collectionFilter===value?'active':''))).join('')}</div>
     ${btn("Summon","summon","link")}<small>${total} / ${Object.keys(definitions).length} heroes</small></div>
     <div class="collection ${collectionFilter}">${visible.map(id=>card(id,'hero '+id)).join('')}</div>`,'',true)
@@ -55,84 +49,136 @@ function preview(id,mode='card'){
   }
   const poses=mode==='actions',row=battle.column*2+Number(mode==='attack')
   const sheet=poses?battle.actions:battle.motion
+  const weapon=h.id==='original-kael'?'url('+kaelSword[poses?'actions':'motion'].src+'),':''
   const columns=h.original?6:1
   const preview=mode==='card'?
-    `<img class="preview" src="${refs.preview}" alt="${h.title}">`:
+    `<img class="preview" src="${refs.preview}" alt="${h.name} · ${h.title}">`:
     `<div class="spriteStage">
       <div class="spriteSample ${poses?'poseCycle':'motionCycle'}" role="img" aria-label="${h.name} · ${tabs[mode]}"
-        style="background-image:url(${sheet});--size:${poses?columns*100:600}% ${poses?400:columns*200}%;
+        style="background-image:${weapon}url(${sheet});--size:${poses?columns*100:600}% ${poses?400:columns*200}%;
         --offset:${poses?battle.column*20:row*100/(columns*2-1)}%;--cycle:${mode==='run'?'.6s':'1.2s'}"></div>
     </div>`
   panel(h.name,`<div class="center artTabs">${controls}</div>${preview}`,'hero '+id)
 }
-function statTable(s){
-  const items={HP:s.hp,MP:s.maxMp,STR:s.str,INT:s.int,'Physical ATK':s.physicalAtk,'Magic ATK':s.magicAtk,
-    'Physical DEF':s.physicalDef,'Magic DEF':s.magicDef,'Healing power':s.healingPower,'MP / sec':s.mpRegen,
-    'Attacks / sec':s.attackSpeed,'Crit rate':s.criticalRate+'%','Crit damage':s.criticalDamage+'%',
-    Accuracy:s.accuracy+'%',Evasion:s.evasion+'%','Healing bonus':s.healingBonus+'%',
-    'Shield strength':s.shieldStrength+'%','Cooldown reduction':s.cooldownReduction+'%',Threat:s.threat+'%'}
-  return `<div class="attributes">${Object.entries(items).map(([key,n])=>`<div>${key}<b>${typeof n==='number'?+n.toFixed(2):n}</b></div>`).join('')}</div>`
+function statTable(h,v,s){
+  const basic=derivedStats(h,v)
+  const primary=h.skillReferences.active.scaling
+  const names={physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing'}
+  const core=[
+    ['hp','Max HP','#ff958c','M12 21 3 12C-2 5 7 0 12 6 17 0 26 5 21 12Z'],
+    ['maxMp','Max MP','#79caff','M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2Z'],
+    [primary,names[primary],'#ffd27e','M21 3 20 9 10 19 5 14 15 4Z M3 14 10 21 M3 21 6 18'],
+    ['physicalDef','Physical DEF','#8fe0cb','M12 2 3 6V11Q3 18 12 22 21 18 21 11V6Z'],
+    ['magicDef','Magic DEF','#c3a4ff','M12 2 21 12 12 22 3 12Z M12 2V22'],
+    ['criticalRate','Crit rate','#ffaa71','M12 1 15 9 23 12 15 15 12 23 9 15 1 12 9 9Z']
+  ]
+  const number=n=>fmt(+n.toFixed(2))
+  const tiles=core.map(([key,title,color,path])=>{
+    const percent=key==='criticalRate'
+    const added=s[key]-(percent?basic[key]:Math.round(basic[key]))
+    return `<div class="statTile" style="--ink:${color}">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>
+      <div>${title}<div><b>${number(s[key])}${percent?'%':''}</b>
+      ${added>0?'<em>+'+number(added)+(percent?' pts':'')+'</em>':''}</div></div></div>`
+  }).join('')
+  const group=(title,entries)=>'<h4>'+title+'</h4><dl>'+entries.map(([label,key,suffix=''])=>
+    '<div><dt>'+label+'</dt><dd>'+number(s[key])+suffix+'</dd></div>').join('')+'</dl>'
+  return `<section class="statPanel">
+    ${heading('Battle stats','Power '+fmt(s.power))}
+    <div class="statTiles">${tiles}</div>
+    <small>Green values show gear and city bonuses included in totals.</small>
+    <details><summary>All attributes</summary>
+    ${group('Offense',[['Strength','str'],['Intelligence','int'],['Physical ATK','physicalAtk'],['Magic ATK','magicAtk'],['Attacks / sec','attackSpeed'],['Accuracy','accuracy','%'],['Crit rate','criticalRate','%'],['Crit damage','criticalDamage','%']])}
+    ${group('Defense',[['Max HP','hp'],['Physical DEF','physicalDef'],['Magic DEF','magicDef'],['Evasion','evasion','%'],['Shield strength','shieldStrength','%'],['Threat','threat','%']])}
+    ${group('Recovery & skills',[['Max MP','maxMp'],['MP / sec','mpRegen'],['Healing power','healingPower'],['Healing bonus','healingBonus','%'],['Cooldown reduction','cooldownReduction','%']])}
+    </details></section>`
+}
+function rarityDetails(hero){
+  const {basePercent,growthPercent}=rarityRule(hero.originStar)
+  const peers=catalog.filter(h=>h.class===hero.class).sort((a,b)=>a.originStar-b.originStar)
+  const rows=peers.map(h=>{
+    // Compare every hero at a level all rarities can reach without Ascension.
+    const s=derivedStats(h,{level:20,ascensionRank:0,resonanceRank:0})
+    const atk=['Mage','Support'].includes(h.class)?s.magicAtk:s.physicalAtk
+    return `<tr class="${h===hero?'current':''}"><th scope="row">${h.originStar}★ ${h.name}</th>
+      <td>${Math.round(s.hp)}</td><td>${Math.round(atk)}</td><td>${Math.round(s.physicalDef)}</td></tr>`
+  }).join('')
+  return `<details class="rarityDetails">
+    <summary>${hero.originStar}★ · ${basePercent}% base · ${growthPercent}% growth / level</summary>
+    <small>Stars boost base HP, ATK, DEF and healing. Growth uses base stats each level and increases with Ascension.</small>
+    <table class="tierStats"><caption>${hero.class} · Lv. 20 · A0 · R0</caption>
+      <thead><tr><th>Hero</th><th>HP</th><th>ATK</th><th>DEF</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    <small>Includes passives. No gear or city bonuses. DEF shows physical defense.</small>
+  </details>`
 }
 function detail(id){
   const h=heroFor(id),v=p.heroes[id],kit=kits[h.class]
-  const {active,ultimate}=h.skillReferences
-  const intro=`${heading(h.title,h.class)}${h.original?'':`<p>${h.originWorld} · ${h.personality}</p><p>${h.lore}</p>`}`
-  const hitText=active.hits>1?active.hits+' hits · ':''
-  const scaleText={physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing power'}
-  const activeLevel=v?.skillLevels.active||1,ultimateLevel=v?.skillLevels.ultimate||1
-  const strength=(ability,n)=>+(ability.factor*(1+.15*(n-1))).toFixed(3)+'× '+scaleText[ability.scaling]
-  const ultText=h.class==='Tank'?ultimate.description.replace('7s',+(7+.3*(ultimateLevel-1)).toFixed(1)+'s'):ultimate.description
-  const abilities=`<div class="abilitiesList">
-    <b>${active.name} · ${kit.cost} MP · ${kit.cooldown}s</b><p>${active.description}</p><small>${hitText}${strength(active,activeLevel)} at Lv. ${activeLevel}</small>
-    <br><b>${ultimate.name} · Ultimate</b><p>${ultText}</p>${h.class==='Tank'?'':'<small>'+strength(ultimate,ultimateLevel)+' at Lv. '+ultimateLevel+'</small><br>'}
-    ${h.original?'':'<b>'+h.passiveReference.name+' · Passive</b><p>'+Object.entries(h.passiveReference.bonus).map(([k,n])=>'+'+n+' '+k.replace(/([A-Z])/g,' $1').toUpperCase()).join(' · ')+'</p>'}
-    ${kit.parryCD?'<p>Auto-parry · '+kit.parryCD+'s cooldown</p>':''}</div>`
-  const artwork=`<div>${card(id,'preview '+id)}<small class="artNote">View art & animations</small></div>`
-  if(!v)return panel(h.name,`<div class="split">${artwork}<div>${intro}${id===5?'<p>Recruit by clearing floor 2.</p>':action('Go to Summon','summon')}<hr>${abilities}</div></div>`,'heroes',true)
+  const intro=`<section class="heroStory">
+    <div class="identity">${heading(h.name,h.element?h.element+' · '+h.class:h.class)}
+    <div class="heroTitle">${h.title}</div>
+    <small>${h.originWorld} · ${h.personality}</small></div>
+    ${rarityDetails(h)}
+    <p>${h.lore}</p>
+    <blockquote>“${h.line}”</blockquote>
+    <small><b>${h.specialty}</b> · ${h.gameplay}${h.specialty==='Breaker'?' · Double boss stagger':''}<br>Life skill · ${lifeSkill(h).label}</small>
+  </section>`
+  const abilities='<div class="abilitiesList">'+['active','ultimate','passive'].map(key=>{
+    const level=v?.skillLevels[key]||1
+    const cost=v&&trainingCost(v,key)
+    const passive=key==='passive',ability=passive?h.passiveReference:h.skillReferences[key]
+    const wall=key==='ultimate'&&h.class==='Tank'
+    const value=n=>passive?passivePower(h,n)+'%':wall?+(7+.3*(n-1)).toFixed(1)+'s':
+      +(ability.factor*(1+.15*(n-1))+1e-9).toFixed(3)+'×'
+    const unit=passive?'':wall?'Shield duration':({physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing power'})[ability.scaling]
+    const label=key==='active'?'Active · '+kit.cost+' MP · '+kit.cooldown+'s':passive?'Passive':'Ultimate'
+    const bonus=passive?Object.entries(ability.bonus).map(([stat,n])=>'+'+n+' '+stat.replace(/([A-Z])/g,' $1').toUpperCase()).join(' · '):''
+    const desc=passive?instincts[h.instinct][0]:wall?ability.description.replace('7s',value(level)):ability.description
+    const locked=cost&&v.level<cost.heroLevel
+    return `<section class="talent ${key}">
+      <div class="between"><small>${label}</small><small>Lv. ${level} / 15</small></div>
+      <b>${ability.name}</b><p>${desc}</p>
+      ${bonus?'<small>Innate · '+bonus+'</small>':''}
+      <div class="talentAction"><div><strong>${value(level)}</strong>${cost?' → <strong>'+value(level+1)+'</strong>':''}
+      <small>${unit}${ability.hits>1?' · '+ability.hits+' hits':''}</small></div>
+      ${!v?'':cost?'<div>'+btn('Upgrade · '+cost.tomes+' tome'+(cost.tomes===1?'':'s'),'train '+id+' '+key,'sub',locked||p.tomes<cost.tomes)+
+        (locked?'<small>Requires hero Lv. '+cost.heroLevel+'</small>':'')+'</div>':'<b>MAX</b>'}</div></section>`
+  }).join('')+(kit.parryCD?'<small>Auto-parry · '+kit.parryCD+'s cooldown</small>':'')+'</div>'
+  const artwork=`<div class="heroArt">${card(id,'preview '+id)}<small class="artNote">View art & animations</small></div>`
+  const profile=`<div class="split heroProfile">${artwork}${intro}</div>`
+  if(!v)return panel(h.name,`<div class="dossier">${profile}${action('Go to Summon','summon')}${abilities}</div>`,'heroes',true)
   const s=stats(p,id),cap=capFor(v),max=v.level>=cap,need=progression.requiredExp(v.level)
-  const cost=ascensionCost(v),level=v.skillLevels.active
-  const eligible=copies(id).filter(other=>!fusionBlock(p,id,other)).length
-  const next=max?s:stats({...p,heroes:{...p.heroes,[id]:{...v,level:v.level+1}}},id)
-  const skillBoost=n=>100+15*(n-1)+'%'
+  const cost=ascensionCost(v)
+  const fragments=p.fragments[h.id]||0
   const options=p.gear.filter(g=>g.owner!==id&&canEquip(p,g,id)).length
   const upgrade=(control,note)=>`<div class="upgradeRow">${control}<small>${note}</small></div>`
-  const gold=levelCost(p,id)
-  panel(copyName(id),`<div class="split dossier"><div>${artwork}
-    <div class="loadout">${action('Equipment · '+v.equipmentIds.filter(n=>n!==null).length+'/7','equip '+id)}
-      <small>${options} compatible items available</small></div></div><div>
-    ${intro}
+  panel(copyName(id),`<div class="dossier">${profile}
+    <div class="heroColumns"><div class="heroProgress">
     <div class="growth">
+      <div class="between">${fatigueInfo()}${fatigueBadge(id)}</div>
       ${heading('Lv. '+v.level+' / '+cap,'A'+v.ascensionRank+'　R'+v.resonanceRank)}
       ${bar(max?100:v.experience/need*100)}
-      <small>${max?'Level cap reached':v.experience+' / '+need+' EXP · Tower & daily victories'}</small>
-      <div>${rich({gold:p.gold,tomes:p.tomes,shards:p.shards})}</div>
-      ${upgrade(action(max?'Max level':'Level up','level '+id,max||p.gold<gold),max?cost?'Ascend to raise your cap.':'Maximum level reached.':fmt(gold)+' gold · +'+(next.hp-s.hp)+' HP · +'+(next.atk-s.atk)+' ATK · +'+(next.def-s.def)+' DEF')}
-      ${upgrade(btn('Skills Lv. '+level,'train '+id,'sub',level>=10||p.tomes<level),
-        level>=10?'Max skills':level+(level===1?' tome':' tomes')+' · '+(h.class==='Support'?'Healing':'Skill damage')+' '+skillBoost(level)+' → '+skillBoost(level+1)+(h.class==='Tank'?' · Wall +0.3s':''))}
+      <small>${max?'Level cap reached':v.experience+' / '+need+' EXP · Earned in Tower & Daily victories'}</small>
+      <div>${rich({gold:p.gold,shards:p.shards})}</div>
       ${upgrade(btn(cost?'Ascend · A'+(v.ascensionRank+1):'Max A5','ascend '+id,'sub',!cost||!canPay(p,cost)),
         cost?fmt(cost.gold)+' gold + '+cost.shards+' shards · Cap '+cap+' → '+capFor({...v,ascensionRank:v.ascensionRank+1})+' · Growth +4%':'Ascension complete')}
-      ${upgrade(btn('Resonance','resonate '+id,'sub'),v.resonanceRank===5?'Max R5 · +5%':eligible+' eligible copies · R'+(v.resonanceRank+1)+' grants +1% core stats')}
+      ${upgrade(btn('Resonance','resonate '+id,'sub'),v.resonanceRank===5?'Max R5 · +5%':fragments+'/'+progression.fragmentCosts[v.resonanceRank]+' fragments · R'+(v.resonanceRank+1)+' grants +1% core stats')}
     </div>
-    <div class="cluster quickStats"><b>${s.hp} HP</b><b>${s.atk} ATK</b><b>${s.def} DEF</b><b>${+s.str.toFixed(1)} STR</b><b>${+s.int.toFixed(1)} INT</b></div>
-    <details><summary>All attributes</summary>${statTable(s)}</details>
+    <div class="loadout">${action('Equipment · '+v.equipmentIds.filter(n=>n!==null).length+'/7','equip '+id)}
+      <small>${options} compatible items available</small></div>
+    ${statTable(h,v,s)}
+    </div><div class="heroSkills">
+    ${heading('Skills',rich({tomes:p.tomes}))}
     ${abilities}
-  </div></div>`,'heroes',true)
+  </div></div></div>`,'heroes',true)
 }
 function resonancePanel(id){
-  const v=p.heroes[id],listIds=copies(id),rank=v.resonanceRank,bonus=progression.resonance
-  panel('Resonance',`${heading(copyName(id),'R'+rank+' · +'+bonus[rank]*100+'%')}
-    <p>Fuse an identical copy to increase core stats by 1% per rank, up to R5. Stars and ascension stay the same.</p>
-    ${rank>=bonus.length-1?'<b>Maximum resonance reached</b>':listIds.map(other=>{
-      const b=p.heroes[other],block=fusionBlock(p,id,other)
-      return list('<b>'+copyName(other)+'</b> · Lv. '+b.level+' · A'+b.ascensionRank+' R'+b.resonanceRank+(block?'<p>'+block+'</p>':''),btn('Review','review '+id+' '+other,'sub',!!block))
-    }).join('')||'<small>No duplicate available.</small>'}
-    ${rank<5?btn('Summon heroes','summon','sub'):''}`,'hero '+id)
-}
-function reviewFusion(id,other){
-  const b=p.heroes[other]
-  panel('Confirm fusion',`<p>Keep <b>${copyName(id)}</b> and advance to R${p.heroes[id].resonanceRank+1}.</p>
-    <p>Permanently consume <b>${copyName(other)}</b> · Lv. ${b.level} · ${b.experience} EXP · A${b.ascensionRank} R${b.resonanceRank} · Skills Lv. ${b.skillLevels.active}. Its progress will be lost.</p>
-    <div class="between">${btn('Cancel','resonate '+id,'sub')}${action('Fuse copy','fuse '+id+' '+other)}</div>`,'resonate '+id)
+  const v=p.heroes[id],rank=v.resonanceRank,bonus=progression.resonance,needed=progression.fragmentCosts[rank]
+  const name=copyName(id),stock=p.fragments[v.heroDefinitionId]||0
+  panel('Resonance',`${heading(name,'R'+rank+' · +'+bonus[rank]*100+'%')}
+    <p>Summoning ${name} again gives a fragment. Spend ${progression.fragmentCosts.join(" / ")} fragments for R1–R5 respectively to gain +1% core stats, up to +5%. Rarity stays the same.</p>
+    ${heading(name+' fragments',stock)}
+    ${rank>=bonus.length-1?'<b>Maximum resonance reached</b>':action('Use '+needed+' fragment'+(needed===1?'':'s')+' · R'+rank+' → R'+(rank+1),'resonateUp '+id,stock<needed)}`,'hero '+id)
 }
 
 // Run the real skill and renderer against training targets. No stage rewards,
@@ -141,6 +187,7 @@ async function previewAbility(hero,ultimate,surface){
   const sample=seed()
   sample.heroes[0]=createInstance(hero.id,0)
   const protective=['Tank','Support'].includes(hero.class)
+  if(protective&&!sample.heroes[1])sample.heroes[1]=createInstance('dain',1)
   sample.parties[0]=[0,protective?1:null,null,null,null]
   const scene=new Battle(sample,{...stageFor(sample,1),ids:protective?[4]:[4,1,2]})
   const caster=scene.allies[0]
@@ -151,14 +198,14 @@ async function previewAbility(hero,ultimate,surface){
     const ally=scene.allies[1]
     ally.x=ally.homeX=220;ally.y=ally.homeY=460
   }
-  const images=[atlas,enemies]
+  const images=[atlas,...scene.foes.map(enemyArt)]
   for(const ally of scene.allies){
     ally.art=loadHeroArt(ally.assetReferences)
     images.push(...Object.values(ally.art))
     if(hero.class==='Support')ally.hp=Math.round(ally.max*.35)
   }
   scene.foes.forEach((m,i)=>{
-    m.x=m.homeX=(caster.ranged?725:610)+i*135
+    m.x=m.homeX=(caster.ranged?725:caster.skillReferences.active.melee?440+caster.reach:610)+i*135
     m.y=m.homeY=[412,339,467][i]
   })
   for(const u of [...scene.allies,...scene.foes]){u.next=Infinity;u.speed=0}

@@ -1,19 +1,60 @@
 'use strict'
 const canvas=$('#field')
+function selectHero(hero){
+  if(!hero?.hp||game.result||paused)return
+  game.selectedHero=game.selectedHero===hero?null:hero
+  updateCommands()
+  paint()
+}
+canvas.addEventListener('click',e=>{
+  if(!game||game.result||paused)return
+  const r=canvas.getBoundingClientRect()
+  const x=(e.clientX-r.left)*1200/r.width,y=(e.clientY-r.top)*580/r.height
+  const distanceTo=m=>Math.hypot((m.x-x)*r.width/1200,(m.y-55-y)*r.height/580)
+  const hero=game.selectedHero
+  const pool=hero?.hp?game.foes:game.allies
+  const nearest=living(pool).sort((a,b)=>distanceTo(a)-distanceTo(b))[0]
+  const hit=nearest&&distanceTo(nearest)<Math.max(30,78*r.height/580)?nearest:null
+  if(!hero?.hp){
+    if(hit)selectHero(hit)
+    return
+  }
+  game.focusOn(hero,hit)
+  game.selectedHero=null
+  updateCommands()
+  paint()
+})
 const controls=new Map()
-let game,paused=false,lastTime=0,frame,slowUntil=0,impactUntil=0
+let game,paused=false,lastTime=0,frame,slowUntil=0,impactUntil=0,battleRate=1
+function battleDelta(now,dt){
+  if(reducedMotion.matches){
+    battleRate=1
+    return dt
+  }
+  const target=now<impactUntil ? .38 : now<slowUntil ? .58 : 1
+  // Integrate the easing curve in real seconds, independent of display refresh rate.
+  const tau=target<battleRate ? .028 : .065
+  const change=(target-battleRate)*-Math.expm1(-dt/tau)
+  battleRate+=change
+  return target*dt-change*tau
+}
 const shieldMark='<svg viewBox="0 0 24 26" aria-hidden="true"><path fill="currentColor" d="M12 1 23 5V12Q22 20 12 25Q2 20 1 12V5ZM12 4v17q7-4 8-10V7Z" fill-rule="evenodd"/></svg>'
 const clockMark='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6v6l4 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
 function startBattle(){
   modal.close();page=''
   $('#home').hidden=true
   $('#arena').hidden=false
-  $('#arena').style.setProperty('--arena-art','url("'+stage.theme.art+'")')
+  $('#arena').style.setProperty('--arena-art','url("'+arenaArt(stage)+'")')
   game=new Battle(p,stage)
+  game.foes.forEach(enemyArt)
+  for(const id of stage.reinforcements||[])enemyArt(monsters[id])
+  for(const m of game.foes)if(m.summon)enemyArt(monsters[m.summon])
+  if(recordFatigue(p,game))save()
   soundscape.select(musicScene(stage))
   for(const hero of game.allies)hero.art=loadHeroArt(hero.assetReferences)
   paused=false
   slowUntil=impactUntil=0
+  battleRate=1
   $('#battleHUD').innerHTML=`
     <div class="objective"><small>${stage.dungeon<0?'Floor '+stage.floor:'Tier '+stage.tier}　✦　${stage.type}</small>
       <strong>${stage.name}</strong><span id="progress"></span></div>
@@ -25,12 +66,13 @@ function startBattle(){
         ${game.allies.slice(0,3).map((_,i)=>`<div class="rankLine"><b>${i+1}</b><strong></strong><span></span><em></em></div>`).join('')}
       </div>
     </div>
-    ${stage.boss?'<div class="boss"><span></span>'+bar(100)+'</div>':''}`
+    ${stage.boss?'<div class="boss"><span></span>'+bar(100)+'<small id="breakText"></small><i class="meter balanceBar"><b></b></i></div>':''}`
   $('[data-do="pause"]').ariaLabel='Pause and inspect battle'
+  game.hudPanels=[...document.querySelectorAll('#battleHUD .boss,#battleHUD .battleTools,#battleHUD .objective')]
   controls.clear()
   $('#commands').innerHTML=game.allies.map((h,i)=>`
     <div class="command" id="u${h.id}" style="--tint:${h.color}">
-      <div class="unit">
+      <button class="unit" type="button" aria-label="Choose target for ${h.name}">
         <div class="combatFace" style="background-image:url(${art(h.id)})">
           ${h.parryCD?'<span class="auto" title="Auto-parry">'+shieldMark+'<b></b></span>':''}
         </div>
@@ -39,7 +81,7 @@ function startBattle(){
           <div class="hp">${bar(100)}<span></span></div>
           <div class="mp">${bar(100*h.mp/h.maxMp)}<span></span></div>
         </div>
-      </div>
+      </button>
       <div class="abilities">
         ${btn('<b>Skill</b><small></small>','skill '+h.id,'skill')}
         ${btn('<b>Ult</b><small></small>','ult '+h.id,'ult')}
@@ -52,7 +94,9 @@ function startBattle(){
     ult.title='Shift + '+(i+1)+' · '+h.ult+' · '+h.bonus
     skill.ariaLabel=h.name+' · '+h.skill
     ult.ariaLabel=h.name+' · '+h.ult
-    controls.set(h,{view,skill,ult,mp:get('.mp span'),hp:get('.hp span'),parry:get('.auto b'),
+    const unit=get('.unit')
+    unit.addEventListener('click',()=>selectHero(h))
+    controls.set(h,{unit,view,skill,ult,mp:get('.mp span'),hp:get('.hp span'),parry:get('.auto b'),
       price:get('.skill small'),energy:get('.ult small'),aggro:get('.aggro'),bars:view.querySelectorAll('.meter b')})
   }
   updateCommands()
@@ -61,13 +105,15 @@ function startBattle(){
 }
 function loop(now){
   if(!game||paused)return
-  const dt=clamp((now-lastTime)/1000,0,.1)*p.speed
+  const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
-  game.step(dt*(now<impactUntil?.18:now<slowUntil?.58:1))
+  game.step(battleDelta(now,dt)*p.speed)
+  if(game.events.some(e=>e.potion&&!e.played))save()
   for(const e of game.events){
     if(e.played)continue
     e.played=true
     if(!reducedMotion.matches){
+      if(e.kind==='pulse')impactUntil=now+175
       if(e.kind==='ultimate')slowUntil=now+abilityStyle(e).slow
       if(e.kind==='parry'||e.heavy||e.ult&&e.kind==='hit')impactUntil=now+(e.ult?18*abilityStyle(e).tier:54)
     }
@@ -76,7 +122,7 @@ function loop(now){
   paint()
   updateCommands()
   if(!game.result)frame=requestAnimationFrame(loop)
-  else finish()
+  else finish(now)
 }
 function setText(node,text){
   if(node.textContent!==text)node.textContent=text
@@ -97,42 +143,57 @@ function updateRanking(){
 function updateCommands(){
   const t=game.time,foes=living(game.foes)
   updateRanking()
+  if(!game.selectedHero?.hp)game.selectedHero=null
   for(const [h,c] of controls){
     c.bars[0].style.width=h.hp/h.max*100+'%'
     c.bars[1].style.width=100*h.mp/h.maxMp+'%'
     setText(c.hp,h.hp+' / '+h.max)
-    setText(c.mp,Math.floor(h.mp)+' MP')
-    const incoming=foes.filter(m=>m.focus===h)
+    setText(c.mp,Math.floor(h.mp)+' MP'+(stage.potion?' · '+h.drinks+'/2':''))
+    const incoming=foes.filter(m=>m.cast?.area?inBlast(m.cast.area,h):!m.cast?.summon&&m.focus===h)
     const capacity=h.capacity&&game.allies.some(a=>a!==h&&a.hp)?'/'+(h.capacity+Number(h.taunt>t)):''
     setText(c.aggro,h.hp&&(incoming.length||capacity)?'◆ '+incoming.length+capacity:'')
     c.aggro.title=incoming.map(m=>m.name).join(', ')
     c.view.classList.toggle('danger',h.hp>0&&h.hp/h.max<.32)
     c.view.classList.toggle('down',!h.hp)
+    c.unit.disabled=!h.hp
+    c.unit.setAttribute('aria-pressed',String(game.selectedHero===h))
+    const focused=!!h.order?.hp
+    c.unit.classList.toggle('focused',focused)
+    c.unit.title=focused?h.name+' → '+h.order.name:'Choose target for '+h.name
+    c.unit.ariaLabel=c.unit.title
     if(c.parry){
       setText(c.parry,!h.hp?'KO':h.parryReady<=t?'Parry':(h.parryReady-t).toFixed(1)+'s')
       c.parry.parentElement.classList.toggle('spent',h.parryReady>t)
     }
-    c.skill.disabled=h.stun>t||!h.hp||h.mp<h.cost||h.cd>t||h.busy>t
+    const approaching=h.hp&&!game.inReach(h)
+    c.skill.disabled=approaching||h.stun>t||!h.hp||h.mp<h.cost||h.cd>t||h.busy>t
     c.skill.style.setProperty('--cd',Math.max(0,h.cd-t)/h.cooldown*100+'%')
-    setText(c.price,!h.hp?'KO':h.cd>t?(h.cd-t).toFixed(1)+'s':h.cost+' MP')
-    c.ult.disabled=stage.type==='Sealed'||h.stun>t||!h.hp||h.energy<100||h.busy>t
+    setText(c.price,!h.hp?'KO':approaching?'Closing':h.cd>t?(h.cd-t).toFixed(1)+'s':h.cost+' MP')
+    c.ult.disabled=!game.inReach(h,true)||stage.type==='Sealed'||h.stun>t||!h.hp||h.energy<100||h.busy>t
     c.ult.style.setProperty('--energy',h.energy+'%')
     setText(c.energy,stage.type==='Sealed'?'Sealed':h.energy===100?'Ready':h.energy+'%')
   }
   const left=Math.max(0,Math.ceil(stage.duration-t))
   setText($('#timer'),Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
   const goal={
-    Defense:'Keep all heroes alive',Retrieval:game.kills+' / '+stage.quota+' relics',Hunt:'Hunt the Dire Wolf',
+    Defense:'Keep all heroes alive',Retrieval:game.kills+' / '+stage.quota+' relics',Hunt:'Hunt the '+(monsters[stage.huntId]?.name||'target'),
     Survival:'Hold the line', 'Elite Hunt':'Defeat all elite guards', 'Boss Battle':game.foes[0].name,
-    Silence:'Defeat the Snow Priest',Sealed:'Ultimates disabled',Blitz:'Clear before time runs out'
+    Silence:'Defeat the healer',Sealed:'Ultimates disabled',Blitz:'Clear before time runs out'
   }
-  setText($('#progress'),goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')
+  setText($('#progress'),(goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+p[stage.potion]:''))
   if(stage.boss){
     const boss=game.foes[0]
-    const status=boss.armored?(boss.broken>t?'Armor broken · '+(boss.broken-t).toFixed(1)+'s':'Armored'):
+    const left=boss.nextPulse-t
+    const danger=boss.hp>0&&left<=pulseLead
+    $('.boss').classList.toggle('incoming',danger)
+    const status=boss.wardActive?'Break ward '+fmt(boss.barrier)+' · 2× pulse in '+Math.ceil(boss.nextPulse-t)+'s':
+      boss.armored?(boss.broken>t?'Armor broken · '+(boss.broken-t).toFixed(1)+'s':'Armored')+' · Pulse '+Math.ceil(boss.nextPulse-t)+'s':
       (boss.id===10?(foes.some(m=>m.mend)?'Shielded · ':'')+'Frost nova':
-        (boss.hp<boss.max/2?'Enraged · ':'')+'Firestorm')+' in '+Math.ceil(boss.nextPulse-t)+'s'
-    setText($('.boss span'),status+'　'+fmt(boss.hp)+' HP')
+        (boss.frenzy&&boss.hp<boss.max/2?'Enraged · ':'')+pulseName(boss))+' in '+Math.ceil(boss.nextPulse-t)+'s'
+    const warning=(boss.wardActive?'2× ':'')+pulseName(boss)+' · All heroes · '+left.toFixed(1)+'s'
+    setText($('.boss span'),(danger?warning:status)+'　'+fmt(boss.hp)+' HP')
+    setText($('#breakText'),boss.stun>t?'0 / 100 · Break +15% · '+(boss.stun-t).toFixed(1)+'s':'Stagger '+boss.stagger+' / 100')
+    $('.balanceBar b').style.width=boss.stagger+'%'
     $('.boss b').style.width=boss.hp/boss.max*100+'%'
   }
 }
@@ -140,26 +201,86 @@ function recap(){
   return '<div class="recap"><b>Hero</b><b>Damage</b><b>Heal</b><b>Parry</b>'+
     game.allies.map(h=>'<span>'+h.name+'</span><span>'+fmt(h.total)+'</span><span>'+fmt(h.healed)+'</span><span>'+(h.parryCD?h.blocked:'–')+'</span>').join('')+'</div>'
 }
-function finish(){
+function decidingHit(battle,won){
+  // A timeout can coincide with an unrelated KO on the same tick.
+  if(!won&&battle.stage.type!=='Defense'&&battle.allies.some(h=>h.hp))return
+  const {type,boss,huntId}=battle.stage
+  if(won&&type==='Survival')return
+  return battle.events.findLast(e=>{
+    if(e.kind!=='hit'||e.at!==battle.time||e.unit.hp||e.unit.enemy!==won)return false
+    if(!won)return true
+    if(boss)return e.unit.boss
+    if(type==='Hunt')return e.unit.id===huntId
+    if(type==='Elite Hunt')return e.unit.elite
+    if(type==='Silence')return e.unit.mend
+    return true
+  })
+}
+function finish(now=performance.now()){
+  const ended=game
+  if(ended.ending)return
+  ended.ending=true
   const won=game.result==='Victory'
-  const recruit=won&&stage.dungeon<0&&stage.floor===2&&p.clear<2
+  recordFatigue(p,game,true)
   p.parries+=game.parries
   const drop=won&&complete(p,stage)
   save()
+  const hit=decidingHit(ended,won)
+  const strip=document.createElement('div')
+  strip.className='finalBlow'+(won?'':' loss')
+  strip.setAttribute('role','status')
+  const title=document.createElement('b'),detail=document.createElement('span')
+  title.textContent=hit?(won?'Final blow':'Knocked out'):won?'Objective complete':'Time up'
+  if(hit){
+    const attack=hit.pulse?pulseName(hit.source):hit.dot?'Damage over time':hit.counter?'Counter':
+      hit.ult?hit.source.ult:hit.attackName||(hit.skill?hit.source.skill:'Attack')
+    detail.textContent=hit.source.name+' → '+hit.unit.name+' · '+attack+' · '+hit.n+' DMG'
+  }else detail.textContent=stage.name
+  strip.append(title,detail)
+  $('#arena').append(strip)
+  const duration=hit?1850:1200
+  function lastHit(stamp){
+    if(game!==ended){strip.remove();return}
+    const progress=clamp((stamp-now)/duration,0,1)
+    if(progress>=1){
+      strip.remove()
+      return showResult(won,drop)
+    }
+    // Ease out of hit stop across the 850 ms KO animation. No extra simulation ticks.
+    if(!reducedMotion.matches&&hit){
+      const age=.85*progress*(.35+.65*progress)
+      paint(ended,canvas,ended.time+age,{hit,progress,won})
+    }
+    frame=requestAnimationFrame(lastHit)
+  }
+  frame=requestAnimationFrame(lastHit)
+}
+function defeatPanel(){
+  const report=game.advice=defeatAdvice(p,game)
+  return `<section class="defeatCause"><h3>${report.cause}</h3><p>${report.detail}</p></section>
+    ${report.tips.length?`<section class="defeatTips"><h3>Before your next attempt</h3>
+      ${report.tips.map((tip,i)=>list(tip.text,btn(tip.label+' ›','advice '+i,'sub'))).join('')}
+    </section>`:''}`
+}
+function showResult(won,drop){
   page='result'
   soundscape.select(musicScene(stage),true)
   soundscape.cue(won?'win':'loss')
   panel(game.result,`<h3>${stage.name} · ${game.time.toFixed(1)}s</h3>
     <p>${game.kills} enemies defeated · ${game.parries} auto-parries</p>
-    ${won?'<div>'+rich(stage.loot)+'</div><b>+25 Adventurer XP · +'+progression.victoryExp(stage)+' EXP per party hero below cap</b>':'<p>'+stage.hint+' Upgrade your heroes or try a different formation.</p>'}
+    ${won?'<div>'+rich(stage.loot)+'</div><b>+25 Adventurer XP · +'+progression.victoryExp(stage,p)+' EXP per party hero below cap</b>':defeatPanel()}
     ${drop?itemText(drop):''}
-    ${recruit?'<div class="row">'+face(5)+'Ren joined your collection!</div>':''}
     ${recap()}
-    ${won&&stage.dungeon>=0?action('Repeat · 10 stamina','repeatDaily',p.energy<stage.cost):''}
+    ${stage.dungeon<0?'<small>Tower fatigue +'+towerFatigueCost+' · '+game.allies.map(h=>h.name+' '+p.heroes[h.id].fatigue+'/100').join(' · ')+'</small>':''}
+    ${stage.potion?'<p>'+potions[stage.potion].name+' · Used '+game.allies.reduce((n,h)=>n+h.drinks,0)+' · Left '+p[stage.potion]+'</p>':''}
+    ${won&&stage.dungeon>=0?action('Repeat · '+stage.cost+' stamina','repeatDaily',p.energy<stage.cost):''}
     <div class="between">${btn('Home','retreat','sub')}${action(!won?'Try again':stage.dungeon>=0?'Dungeons':stage.floor===lastFloor?'Tower cleared':'Next floor','next')}</div>`)
+  if(!won)modal.classList.add('defeatView')
 }
 function leaveBattle(){
   cancelAnimationFrame(frame)
+  $('#arena .finalBlow')?.remove()
+  if(game&&recordFatigue(p,game,true))save()
   game=null;paused=false
   soundscape.select('home')
   $('#home').hidden=false;$('#arena').hidden=true
@@ -173,11 +294,32 @@ function resumeBattle(){
 }
 function battleControl(cmd,i){
   if(!game)return
-  if(cmd==='retreat')return leaveBattle()
+  if(cmd==='advice'){
+    const tip=game.advice?.tips[i]
+    if(!tip||game.result!=='Defeat')return
+    leaveBattle()
+    if(stage.dungeon>=0&&['edit','brief','prepare'].includes(tip.command))
+      stage=stageFor(p,1,stage.dungeon,stage.tier)
+    if(tip.recipe){
+      craftRole=roles.indexOf(tip.recipe.role)
+      gearSlot=tip.recipe.slot
+      quality=tip.recipe.rarity
+      craftSet=Math.max(0,epicSets.indexOf(epicSet(tip.recipe)))
+      recipeIndex=0;smithBack=''
+    }
+    if(tip.command==='edit')formationFilter=-1
+    if(tip.command.startsWith('equip '))equipmentBack='gear'
+    return go(tip.command)
+  }
+  if(cmd==='retreat'){leaveBattle();return enterCity()}
   if(cmd==='next'){
     const win=game.result==='Victory'
     leaveBattle()
-    if(win&&stage.dungeon>=0)return go('dailies')
+    if(stage.dungeon>=0){
+      if(win)return go('dailies')
+      stage=stageFor(p,1,stage.dungeon,stage.tier)
+      return go('brief')
+    }
     if(win&&stage.floor===lastFloor)return go('floors')
     if(win)stage=stageFor(p,stage.floor+1)
     return go('brief')
@@ -188,7 +330,11 @@ function battleControl(cmd,i){
     paused=true;cancelAnimationFrame(frame)
     page='pause'
     soundscape.select(musicScene(stage),true)
-    const targets=living(game.foes).map(m=>`<div>${m.name} → ${(m.cast?.v||m.focus||game.target(m))?.name||'—'}${m.intent&&m.intent!==m.focus?' (protecting '+m.intent.name+')':''}</div>`).join('')
+    const targets=living(game.foes).map(m=>{
+      const target=m.cast?.summon?monsters[m.cast.summon]:m.cast?.v||m.focus||game.target(m)
+      const grade=monsterGrades[m.grade]
+      return `<div><b style="color:${grade.color}">${grade.label}</b> · ${m.name}${m.cast?.name?' · '+m.cast.name:''} → ${target?.name||'—'}${!m.cast?.summon&&m.intent&&m.intent!==m.focus?' (protecting '+m.intent.name+')':''}</div>`
+    }).join('')
     panel('Battle paused',`<p>${stage.hint}</p>
       <h3>Enemy targets</h3><div>${targets}</div>
       <p>Red diamonds count attackers. Kael holds 2 enemies, or 3 with Shield Bash. Intercept the knight’s heavy strike and parry it to stop the shockwave. Auto uses skills and ultimates.</p>

@@ -16,7 +16,7 @@
   <div class="sky"></div><div class="motes" aria-hidden="true"></div>
   <header id="hud"></header>
   <nav id="quick" aria-label="Activities"></nav>
-  <button id="marker" data-do="tower" aria-label="Skybound Spire">
+  <button id="marker" data-do="challenge" aria-label="Skybound Spire">
     <svg viewBox="0 0 160 62" aria-hidden="true">
       <defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fffde6"/><stop offset=".5" stop-color="#ffd573"/><stop offset="1" stop-color="#ac6521"/></linearGradient>
       <g id="wing" fill="url(#metal)" stroke="#6b451e" stroke-width=".9" stroke-linejoin="round">
@@ -31,6 +31,11 @@
     </svg>
     <strong>Skybound Spire</strong><span id="floor"></span><i></i>
   </button>
+  <div id="towerModes" hidden>
+    <button class="sub" data-do="home">‹ Floating City</button>
+    <button class="gold" data-do="challenge">Challenge Tower</button>
+    <button class="sub" disabled>Invasion · Locked</button>
+  </div>
   <footer>
     <nav id="dock" aria-label="City menu"></nav>
     <button class="enter" data-do="tower">
@@ -46,12 +51,9 @@
       <div id="sites"></div>
     </div>
   </div>
-  <div class="townBar between">
-    <button data-do="home" class="sub">‹ Home</button>
-    <span id="treasury"></span>
-    <button data-do="directory" class="sub">Facilities · Build</button>
-  </div>
+  <div id="siteActions" hidden></div>
   <div class="zoom row">
+    <button class="sub" data-do="locate">Find plot</button>
     <button class="sub" data-do="zoom -1" aria-label="Zoom out">−</button>
     <button class="sub" data-do="zoom 0">Center</button>
     <button class="sub" data-do="zoom 1" aria-label="Zoom in">+</button>
@@ -71,6 +73,7 @@
 <script src="src/economy.js"></script>
 <script src="src/model.js"></script>
 <script src="src/combat.js"></script>
+<script src="src/defeat.js"></script>
 <script src="src/heroes-ui.js"></script>
 <script src="src/workshop.js"></script>
 <script src="src/music.js"></script>

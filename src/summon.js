@@ -1,18 +1,24 @@
 'use strict'
-const summonColors=['','#91dcff','#cb95ff','#ffcc61']
+const summonColors=['','#91dcff','#cb95ff','#ffcc61','#ff977d']
 let pendingPull=null
 function summonPanel(){
-  const available=p.introRemaining>0
+  const left=p.pityRemaining
   panel('Star Summon',`<section class="starGate">
     <div><small>SKYBOUND SPIRE</small><h3>Call beyond the Spire</h3>
     <div class="rates">${summonRules.chance.map((n,i)=>`<span style="color:${summonColors[i+1]}">${'★'.repeat(i+1)}　${n}%</span>`).join('')}</div></div>
     </section>
-    ${available?`<div class="welcomePull">${heading('First 3★ guaranteed',p.introRemaining+' pulls left')}
-      ${bar(100*(1-p.introRemaining/summonRules.intro))}
-      <p>Get a 3★ within your first 10 pulls, including singles. This one-time guarantee ends as soon as you summon a 3★.</p></div>`:
-      '<p>Starter guarantee complete. Every pull now uses the base rates above.</p>'}
-    <details><summary>Pool & rules</summary><p>No recurring guarantees. Heroes of the same rarity have equal odds. Ren joins after floor 2. Duplicates can be fused. After R5, new duplicates convert to shards.</p>
-    ${[3,2,1].map(star=>'<p>'+star+'★ · '+poolFor(p,star).map(h=>h.name).join(', ')+'</p>').join('')}</details>
+    <div class="welcomePull">${heading('Guaranteed 3★ or higher',left===1?'Next pull!':left+' pulls left')}
+      ${bar(100*(1-left/summonRules.interval))}
+      <p>Every 10th pull guarantees a random 3★ or better. Singles and ×10 share progress. Early drops never reset it.</p></div>
+    <details><summary>Pool & rules</summary><p>The 4★ rate stays at 1% even on guaranteed pulls. Heroes of the same rarity have equal odds. Elian and Arthur each have a 0.5% chance per pull. Duplicates give one hero fragment for Resonance. Once you have enough for R5, extras give 3 shards per star.</p>
+    <table class="tierStats"><caption>Hero progression</caption>
+      <thead><tr><th>Stars</th><th>Base</th><th>Growth / Lv.</th><th>A5 cap</th></tr></thead>
+      <tbody>${[1,2,3,4].map(star=>{
+        const {basePercent,growthPercent}=rarityRule(star)
+        return `<tr><th scope="row">${star}★</th><td>${basePercent}%</td><td>${growthPercent}%</td><td>${progression.caps[star].at(-1)}</td></tr>`
+      }).join('')}</tbody></table>
+    <small>Base applies to HP, ATK, DEF and healing. Growth adds a share of starting stats each level before Ascension. Stars are permanent.</small>
+    ${[4,3,2,1].map(star=>'<p>'+star+'★ · '+poolFor(p,star).map(h=>h.name).join(', ')+'</p>').join('')}</details>
     <div class="between summonActions">${rich({gems:p.gems})}<div class="cluster">${[1,10].map(n=>action('Summon ×'+n+' · '+fmt(n*summonRules.price),'pull '+n,p.gems<n*summonRules.price)).join('')}</div></div>`,'',true)
   modal.classList.add('summonPanel')
 }
@@ -26,12 +32,12 @@ function pullHeroes(count){
   page='summoning';back=''
   if(reducedMotion.matches)return revealPull()
   const featured=results.reduce((best,item)=>item.star>best.star?item:best)
-  const hero=heroFor(featured.id)
-  modal.className='summonFilm'
+  const hero=heroFor(featured.id),elite=featured.star>=4
+  modal.className='summonFilm'+(elite?' radiant':'')
   modal.innerHTML=`<canvas aria-hidden="true"></canvas>
     <div class="starArrival" style="--aura:${summonColors[featured.star]}">
-      <img src="${art(featured.id)}" alt="">
-      <div><span>${'★'.repeat(featured.star)}</span><h2>${hero.name}</h2><p>${hero.title}</p>
+      <figure><img src="${art(featured.id)}" alt=""></figure>
+      <div><span>${Array.from({length:featured.star},(_,i)=>`<i style="--i:${i}">★</i>`).join('')}</span><h2>${hero.name}</h2><p>${hero.title}</p>
       <small>${hero.class}　·　${featured.label}</small></div>
     </div>${btn('Skip  ›','skipSummon','sub')}`
   modal.querySelector('button').focus()
@@ -42,7 +48,8 @@ function revealPull(){
   if(!pendingPull)return
   const items=pendingPull
   pendingPull=null;page='pull'
-  soundscape.cue('upgrade')
+  const highest=Math.max(...items.map(item=>item.star))
+  if(highest!==3)soundscape.cue(highest>=4?'eliteReward':'upgrade')
   panel('Summoned',`<div class="pullGrid ${items.length===1?'single':''}">${items.map(({id,label,star},i)=>
     `<div style="--order:${i};--aura:${summonColors[star]}">${card(id,'hero '+id)}<strong>${label}</strong></div>`).join('')}</div>
     <div class="between">${rich({gems:p.gems})}${action('Continue','summon')}</div>`,'summon',true)
@@ -53,7 +60,8 @@ function summonFlight(surface,results,star){
   const rand=()=>Math.random()
   const dust=Array.from({length:290},()=>[rand()*tau,rand()*.82+.05,rand(),.5+rand()*2])
   const start=performance.now()
-  let launched=false,arrived=false
+  const elite=star>=4
+  let launched=false,arrived=false,charged=false,lit=0
   const ease=x=>clamp(x,0,1)**2*(3-2*clamp(x,0,1))
   function flare(x,y,r,hue,opacity=1){
     const g=c.createRadialGradient(x,y,0,x,y,r)
@@ -83,7 +91,7 @@ function summonFlight(surface,results,star){
   function draw(now){
     if(!surface.isConnected||!modal.open||pendingPull!==results)return
     const t=(now-start)/1000
-    if(t>=5.4)return revealPull()
+    if(t>=(elite?6:5.4))return revealPull()
     const w=surface.clientWidth,h=surface.clientHeight,dpr=Math.min(devicePixelRatio,1.5)
     if(!w||!h)return requestAnimationFrame(draw)
     if(surface.width!==Math.round(w*dpr)||surface.height!==Math.round(h*dpr)){
@@ -112,6 +120,23 @@ function summonFlight(surface,results,star){
     const size=(40+80*ease(t/.9)+115*launch+175*open)*span
     orbit(size,t*.62,.98,color);orbit(size*.9,-t,.54,'#8fcfff')
     orbit(size*1.12,1.8-t*.44,.47,color)
+    if(elite){
+      const charge=ease((t-1.68)/.85)
+      if(charge&&!charged){charged=true;soundscape.cue('ascendStar')}
+      c.save()
+      c.globalAlpha*=charge
+      c.rotate(-t*.47)
+      const radius=size*(1.32-.64*charge+open)
+      orbit(radius,0,1,'#ffe097')
+      for(let i=0;i<12;i++){
+        c.rotate(tau/12)
+        c.beginPath();c.moveTo(radius*.85,0);c.lineTo(radius*1.2,radius*.13)
+        c.lineTo(radius*(i%3?1.45:1.85),0);c.lineTo(radius*1.2,-radius*.13);c.closePath()
+        c.strokeStyle='#ffde96';c.stroke()
+        starburst(radius*1.2,0,13,'#fff4cb')
+      }
+      c.restore()
+    }
     flare(0,0,size*.92,color,.68)
     starburst(0,0,(27+35*launch)*(1-reveal),'#fff9dc')
     c.restore()
@@ -141,6 +166,20 @@ function summonFlight(surface,results,star){
       modal.classList.add('arrived')
     }
     if(arrived){
+      if(star!==3&&lit<star&&t>=3.45+lit*.14){
+        soundscape.cue('starLit',{index:lit++,x:600})
+      }
+      if(elite){
+        c.save();c.translate(0,340)
+        c.globalAlpha=(1-reveal)*.8
+        c.scale(1,.065);flare(0,0,width*.7,'#ffe684');c.restore()
+        for(const [a,r,z] of dust.slice(0,80)){
+          const k=(z+(t-2.6)*.17)%1
+          c.globalAlpha=reveal*Math.sin(k*Math.PI)
+          starburst(Math.cos(a)*width*.52+18*Math.sin(t+r*8),720*(1-k),3+r*9,'#ffe69e')
+        }
+        c.globalAlpha=1
+      }
       c.save();c.translate(0,340);c.globalAlpha=1-reveal
       flare(0,0,55+open*630,color,.86)
       for(let i=0;i<32;i++){

@@ -5,7 +5,7 @@ const dir = process.argv[2]
 const art = prefix => sharp(dir+'/'+fs.readdirSync(dir).find(f=>f.startsWith('exec-'+prefix)))
 async function pack(){
   if(process.argv.includes('--monsters')){
-    return atlas('e3a0','monsters',[
+    return atlas('e3a0','../example/assets/monsters',[
       [0,238,502,740,1007,1260,1536],
       [0,257,488,740,1006,1278,1536],
       [0,216,484,738,994,1250,1536],
@@ -20,6 +20,7 @@ async function pack(){
       .webp({quality:94}).toFile('assets/hero'+i+'.webp')
   }
   for(let i=0;i<12;i++){
+    if(i===3)continue
     await art('aed77').extract({left:i%4*362,top:Math.floor(i/4)*362,width:362,height:362})
       .resize(168).webp({quality:94}).toFile('assets/i'+i+'.webp')
   }

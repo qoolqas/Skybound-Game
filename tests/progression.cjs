@@ -3,51 +3,198 @@ const assert=require('node:assert/strict')
 const {readFileSync,existsSync}=require('node:fs')
 const code=['originals','roster','characters','tower','economy','model','combat'].map(name=>readFileSync(__dirname+'/../src/'+name+'.js','utf8')).join('\n')
 const {seed,stageFor,nextFloor,dailyTier,complete,party,Battle,stats,originalDefinitions,poolFor,summon,decodeSave,
-  smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,rarities,recipe}=new Function(code+
-  '\nreturn {seed,stageFor,nextFloor,dailyTier,complete,party,Battle,stats,originalDefinitions,poolFor,summon,decodeSave,smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,rarities,recipe}')()
+  smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,monsters,monsterStats,modifiers,rarities,recipe,grantHero,recordFatigue,exhausted,refresh,towerRestMs,createInstance,startMining,recallMiner,partyMining,activeBonds,trainSkill}=new Function(code+
+  '\nreturn {seed,stageFor,nextFloor,dailyTier,complete,party,Battle,stats,originalDefinitions,poolFor,summon,decodeSave,smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,monsters,monsterStats,modifiers,rarities,recipe,grantHero,recordFatigue,exhausted,refresh,towerRestMs,createInstance,startMining,recallMiner,partyMining,activeBonds,trainSkill}')()
 
 test('Original stars, reserved Ren slot and stable summon pools',()=>{
   const p=seed()
-  assert.equal(Object.keys(p.heroes).length,5)
+  assert.equal(p.gems,0)
+  assert.equal(Object.keys(p.heroes).length,2)
   assert.deepEqual(originalDefinitions.map(h=>h.originStar),[3,3,3,3,3,3])
-  assert.deepEqual([1,2,3].map(s=>poolFor(p,s).length),[11,8,5])
-  assert.equal(summon(p,1,()=>.99)[0].id,6)
+  assert.deepEqual([1,2,3,4].map(s=>poolFor(p,s).length),[11,8,6,2])
+  assert.equal(summon(p,1,()=>.99).length,0)
+  p.gems=100
+  assert.equal(summon(p,1,()=>.99)[0].id,7)
+  assert.equal(p.fragments.fenna,1)
+  assert.equal(p.nextInstanceId,8)
   complete(p,stageFor(p,2))
-  assert.equal(p.heroes[5].heroDefinitionId,'original-ren')
+  assert.equal(p.heroes[5],undefined)
   assert.equal(poolFor(p,3).length,6)
+  assert.equal(stageFor(p,1,1,1).cost,20)
+  assert.equal(stageFor(p,1,0,1).cost,20)
+})
+test('Summon partitions every 0.01% interval and preserves 4★ on the guaranteed pull',()=>{
+  const p=seed(),counts=[0,0,0,0],elites={elian:0,arthur:0}
+  p.gems=1000100
+  for(let i=0;i<10000;i++){
+    p.pityRemaining=10 // Sample the base distribution independently of the guarantee.
+    const rolls=[i/10000,i%2?.5:0]
+    const [item]=summon(p,1,()=>rolls.shift())
+    counts[item.star-1]++
+    if(item.star===4)elites[p.heroes[item.id].heroDefinitionId]++
+  }
+  assert.deepEqual(counts,[6900,2500,500,100])
+  assert.deepEqual(elites,{elian:50,arthur:50})
+  p.pityRemaining=1
+  const [elite]=summon(p,1,()=>0)
+  assert.equal(elite.star,4)
+  assert.equal(elite.label,'+12 shards')
+  assert.equal(p.pityRemaining,10)
+  const saved=decodeSave(JSON.stringify(p))
+  assert.equal(saved.heroes[elite.id].heroDefinitionId,'elian')
+  assert.equal(capFor(saved.heroes[elite.id]),35)
+  saved.heroes[elite.id].ascensionRank=5
+  assert.equal(capFor(saved.heroes[elite.id]),60)
 })
 test('Guarantees survive reload, charge only valid pulls and convert R5 overflow',()=>{
   let p=seed()
+  p.gems=1000
   const pull=()=>summon(p,10,()=>.99).map(x=>x.star)
   assert.deepEqual(pull(),[1,1,1,1,1,1,1,1,1,3])
   assert.equal(p.gems,0)
   assert.deepEqual(pull(),[])
   p=decodeSave(JSON.stringify(p))
   p.gems=2100
-  assert.deepEqual(pull(),Array(10).fill(1))
-  assert.deepEqual(pull(),Array(10).fill(1))
-  assert.equal(p.introRemaining,0)
-  p.heroes[6].resonanceRank=5
+  assert.deepEqual(pull(),[1,1,1,1,1,1,1,1,1,3])
+  assert.deepEqual(pull(),[1,1,1,1,1,1,1,1,1,3])
+  assert.equal(p.pityRemaining,10)
+  assert.equal(p.fragments.fenna,9)
   const before=p.nextInstanceId,shards=p.shards
   assert.equal(summon(p,1,()=>.99)[0].label,'+3 shards')
   assert.equal(p.nextInstanceId,before)
   assert.equal(p.shards,shards+3)
 })
-test('All 30 floors can be cleared by a developed party without paid pulls',()=>{
+test('Tower expansion applies grade once and preserves growth across all chapter boundaries',()=>{
   const p=seed()
+  for(const [grade,hp,atk,def] of [['normal',1,1,0],['elite',1.4,1.08,2],['miniboss',2.6,1.22,4],['boss',8.4,1.92,6]]){
+    const sample={...monsters[0],hp:10000,atk:10000,grade}
+    let H=10000,A=10000
+    for(let floor=1;floor<=60;floor++){
+      const chapter=Math.floor((floor-1)/10)
+      if(floor>1){H+=1400*(chapter+1);A+=floor<=10?1300:2000}
+      const s=stageFor(p,floor)
+      assert.deepEqual(monsterStats(sample,s),{hp:Math.round(H*hp),atk:Math.round(A*atk),def:4+def+chapter*2})
+    }
+  }
+})
+test('Boss gear counts two equipped slots per wearer from the previous tier or higher only',()=>{
+  const p=seed(true),id=party(p)[0]
+  for(const [slot,setId] of ['greenveil','redrock','fanghollow'].entries()){
+    p.gear.push({role:definitionOf(p,id).class,slot,rarity:2,owner:null,setId})
+    assert.ok(equipItem(p,slot,id))
+  }
+  p.gear.push({role:'Tank',slot:3,rarity:2,owner:null,setId:'skyward'})
+  for(const [floor,count] of [[10,0],[19,0],[20,2],[30,2],[40,1],[50,0],[60,0]]){
+    const b=new Battle(p,stageFor(p,floor))
+    assert.deepEqual(b.allies.map(h=>h.bossGear),[count,0,0,0,0],String(floor))
+  }
+  assert.equal(new Battle(p,stageFor(p,1,0,1)).allies[0].bossGear,0)
+  equipItem(p,2,null)
+  assert.equal(new Battle(p,stageFor(p,40)).allies[0].bossGear,0)
+})
+test('Boss gear boosts damage against the boss only and reduces only pulse hits',()=>{
+  function hits(count){
+    const p=seed(true),b=new Battle(p,stageFor(p,20)),hero=b.allies[0],[boss,guard]=b.foes
+    Object.assign(hero,{crit:0,bossGear:count,hp:10000,max:10000,physicalDef:0})
+    boss.def=guard.def=0
+    const hit=(u,v,flags={})=>{
+      const hp=v.hp
+      b.damage(u,v,100,flags)
+      return hp-v.hp
+    }
+    return [hit(hero,boss),hit(hero,guard),hit(boss,hero),hit(boss,hero,{pulse:true})]
+  }
+  assert.deepEqual(hits(0),[100,100,100,100])
+  assert.deepEqual(hits(1),[115,100,100,85])
+  assert.deepEqual(hits(2),[130,100,100,70])
+})
+test('Boss preparation on Auto rewards mixed gear, skills and level without locking entry',()=>{
+  const {trial}=require('../tools/boss-balance.cjs')
+  // Kragor, no healer. Change just the main hand on each hero.
+  assert.equal(trial(1,3,'rare',{level:12}).win,false)
+  assert.equal(trial(1,3,'mixed',{level:12}).win,true)
+  // Ember Sovereign, starter trio with Selene and Aria.
+  assert.equal(trial(4,1,'mixed').win,true)
+  assert.equal(trial(4,1,'rare').win,false)
+  assert.equal(trial(4,1,'mixed',{skill:1}).win,false)
+  assert.equal(trial(4,1,'mixed',{level:24}).win,false)
+})
+test('Boss sustain rewards a healer but allows a prepared party to use potions instead',()=>{
+  const {trial}=require('../tools/boss-balance.cjs')
+  // Same four allies. Aria or Ren takes the final slot.
+  for(const chapter of [4,5]){
+    assert.equal(trial(chapter,2,'mixed').win,true)
+    assert.equal(trial(chapter,3,'mixed').win,false)
+    assert.equal(trial(chapter,3,'mixed',{potion:'full'}).win,true)
+  }
+})
+test('Tower expansion scales Epic recipes by tier for every class and slot',()=>{
+  assert.deepEqual(epicSets.map(s=>s.base),[10,13,16,19,22,25])
+  for(const role of roles)for(let slot=0;slot<7;slot++){
+    for(const [i,set] of epicSets.entries()){
+      const a=modifiers({rarity:2,setId:set.id,role,slot})
+      assert.equal(a.atk,[0,1,6].includes(slot)?set.base:i+2)
+      assert.equal(a.hp,slot>=3?set.base*7:0)
+      assert.equal(a.def,[2,3,4].includes(slot)?Math.ceil(set.base/2):0)
+      const specialty=['physicalDef','physicalAtk','criticalRate','attackSpeed','magicAtk','healingPower'][roles.indexOf(role)]
+      assert.equal(a[specialty],role==='Archer'?(i+3)*.009:role==='Assassin'?(i+3)*.65:role==='Support'?i+4:i+3)
+      const cost=recipe(slot,2,set.id)
+      assert.equal(cost.gold,1200+300*i)
+      assert.equal(cost.ore,16+4*i+(slot<2?2:0))
+    }
+  }
+})
+test('Tower expansion keeps v7 progress, earned materials and original set identities',()=>{
+  const old=seed()
+  Object.assign(old,{clear:30,quests:[4,5,6],cores:4,frost:2,ember:3})
+  for(const k of ['acorns','tusks','fangs'])delete old[k]
+  old.gear=['skyward','moonfrost','ashen'].map(setId=>({rarity:2,slot:0,setId,role:'Tank',owner:null}))
+  const p=decodeSave(JSON.stringify(old))
+  assert.equal(nextFloor(p),31)
+  assert.deepEqual(p.gear,old.gear)
+  assert.deepEqual(p.quests,old.quests)
+  assert.deepEqual([p.acorns,p.tusks,p.fangs,p.cores,p.frost,p.ember],[0,0,0,4,2,3])
+  complete(p,stageFor(p,10))
+  assert.equal(decodeSave(JSON.stringify(p)).acorns,1)
+  assert.equal(nextFloor(p),31)
+})
+test('Boss arenas are unique to their encounters and never replace chapter or Daily art',()=>{
+  const p=seed(true)
+  p.clear=30
+  const rooms=new Set()
+  for(const floor of [10,20,30,40,50,60]){
+    const stage=stageFor(p,floor),normal=stageFor(p,floor-1)
+    assert.ok(existsSync(__dirname+'/../'+stage.room.art))
+    assert.notEqual(stage.room.art,stage.theme.art)
+    assert.equal(normal.theme.art,stage.theme.art)
+    assert.ok(!normal.room)
+    rooms.add(stage.room.art)
+  }
+  assert.equal(rooms.size,6)
+  assert.ok(!stageFor(p,1,0,4).room)
+})
+test('All 60 floors can be cleared by a developed party without paid pulls',()=>{
+  const p=seed(true)
   p.autoBattle=true
   const themes=new Set(),enemies=new Set()
   for(const h of Object.values(p.heroes)){
     h.level=25
     h.skillLevels={active:5,ultimate:5}
   }
-  for(let floor=1;floor<=30;floor++){
+  for(let floor=1;floor<=60;floor++){
     const s=stageFor(p)
     assert.equal(s.floor,floor)
     assert.equal(s.chapter,Math.floor((floor-1)/10))
     assert.ok(existsSync(__dirname+'/../'+s.theme.art))
     themes.add(s.theme.art)
     s.ids.forEach(id=>enemies.add(id))
+    if(floor===31||floor===41||floor===51){
+      for(const h of Object.values(p.heroes)){
+        h.level=floor-1;h.ascensionRank=Math.max(0,(floor-31)/10*2)
+        h.skillLevels={active:Math.floor(h.level/5),ultimate:Math.floor(h.level/5),passive:5}
+      }
+      p.city[1]=p.city[5]=3
+    }
     const b=new Battle(p,s)
     b.step(121)
     assert.equal(b.result,'Victory','Floor '+floor)
@@ -61,27 +208,29 @@ test('All 30 floors can be cleared by a developed party without paid pulls',()=>
       assert.equal(replay.loot[s.theme.material],1)
     }
   }
-  assert.equal(themes.size,3)
-  assert.equal(enemies.size,16)
-  assert.equal(nextFloor(p),30)
+  assert.equal(themes.size,6)
+  assert.equal(enemies.size,41) // Hollow Knight is summoned, never in an initial formation.
+  assert.equal(nextFloor(p),60)
   assert.equal(dailyTier(p),4)
-  assert.throws(()=>stageFor(p,31),RangeError)
+  assert.throws(()=>stageFor(p,61),RangeError)
 })
 test('Challenge failures, sealed ultimates, frost nova, firestorm and frenzy',()=>{
-  const p=seed()
+  const p=seed(true)
   const blitz=new Battle(p,stageFor(p,28))
-  blitz.time=22;blitz.check()
+  blitz.time=30;blitz.check()
   assert.equal(blitz.result,'Defeat')
   const sealed=new Battle(p,stageFor(p,18))
   sealed.allies[0].energy=100
   assert.equal(sealed.use(2,true),false)
   assert.equal(sealed.allies[0].energy,100)
-  for(const floor of [20,30]){
+  for(const floor of [40,50]){
     const b=new Battle(p,stageFor(p,floor)),boss=b.foes[0],ally=b.allies[0]
+    // Keep the target alive through the opening pulse to isolate freeze and frenzy.
+    ally.max=ally.hp=10000
     boss.nextPulse=0
     b.tick()
     assert.ok(ally.hp<ally.max)
-    if(floor===20){
+    if(floor===40){
       assert.ok(ally.stun>b.time)
       assert.equal(b.use(ally.id),false)
     }else{
@@ -92,7 +241,7 @@ test('Challenge failures, sealed ultimates, frost nova, firestorm and frenzy',()
   }
 })
 test('Class gear refuses wrong roles, returns replaced gear, and protects scarce ingredients',()=>{
-  const p=seed(),base=stats(p,0)
+  const p=seed(true),base=stats(p,0)
   assert.ok(smith(p,'Warrior',0,0))
   assert.ok(equipItem(p,0,0))
   assert.ok(stats(p,0).physicalAtk>base.physicalAtk)
@@ -115,24 +264,37 @@ test('Class gear refuses wrong roles, returns replaced gear, and protects scarce
   for(const role of roles)for(let slot=0;slot<7;slot++)
     assert.ok(existsSync(__dirname+'/../assets/loot/'+gearIcon({role,slot})+'.webp'))
 })
-test('Construction prerequisites, recipes and single-battle effects',()=>{
+test('Crafted health potions share stock, require survival and allow two drinks per hero',()=>{
   const p=seed()
   assert.equal(buildSite(p,4),false)
-  assert.equal(brew(p,'vitality'),false)
+  assert.equal(brew(p,'less'),false)
   assert.ok(buildSite(p,3))
-  assert.ok(brew(p,'vitality'))
-  assert.equal(p.herbs,1)
-  assert.equal(brew(p,'focus'),false)
-  const run=potion=>new Battle(p,{...stageFor(p),potion})
-  assert.ok(run('vitality').allies[0].hp>run().allies[0].hp)
-  const h=run('focus').allies[0]
-  assert.equal(h.mp,h.maxMp)
-  const damage=b=>{
-    const m=b.foes[0]
-    b.damage(b.allies[0],m,100,{})
-    return m.max-m.hp
+  assert.ok(brew(p,'less'))
+  assert.equal(p.herbs,2)
+  assert.equal(brew(p,'half'),false)
+  for(const [potion,ratio] of [['less',.3],['half',.5],['full',1]]){
+    p[potion]=3
+    const b=new Battle(p,{...stageFor(p),potion,threshold:10})
+    const [h,v]=b.allies
+    const hit=(hero,hp)=>{hero.hp=hp;b.damage(b.foes[0],hero,1,{})}
+    hit(h,h.max*.15)
+    assert.equal(p[potion],3)
+    for(let i=0;i<2;i++){
+      hit(h,10)
+      assert.equal(h.hp,Math.min(h.max,9+Math.round(h.max*ratio)))
+    }
+    hit(h,10)
+    assert.equal(h.hp,9)
+    assert.equal(p[potion],1)
+    hit(v,10)
+    hit(v,10)
+    assert.equal(v.hp,9)
+    assert.equal(p[potion],0)
+    p[potion]=1
+    hit(v,1)
+    assert.equal(v.hp,0)
+    assert.equal(p[potion],1)
   }
-  assert.ok(damage(run('fury'))>damage(run()))
 })
 test('Formation swap, bench replacement and v3 gear survive save upgrade',()=>{
   const old=seed(true)
@@ -141,9 +303,9 @@ test('Formation swap, bench replacement and v3 gear survive save upgrade',()=>{
   old.gear.push({owner:3,slot:0,rarity:1})
   old.heroes[3].equipmentIds[0]=0
   const p=decodeSave(JSON.stringify(old))
-  assert.equal(p.version,5)
+  assert.equal(p.version,7)
   assert.equal(p.legacyHighestFloor,44)
-  assert.equal(nextFloor(p),30)
+  assert.equal(nextFloor(p),31)
   assert.equal(p.herbs,4)
   assert.equal(capFor(p.heroes[3]),60)
   assert.equal(p.gear[0].role,'Mage')
@@ -176,7 +338,7 @@ test('Sword and focus transfers keep owners, stats and saves consistent',()=>{
   complete(p,stageFor(p,2))
   assert.ok(smith(p,'Tank',0,0))
   assert.ok(smith(p,'Mage',0,0))
-  for(const id of [2,0,5]){
+  for(const id of [2,0,14]){
     const before=stats(p,id)
     assert.ok(equipItem(p,0,id))
     assert.ok(stats(p,id).physicalDef>before.physicalDef)
@@ -204,36 +366,47 @@ test('Old mute preference and separate volume settings survive reload',()=>{
   assert.deepEqual(decodeSave(JSON.stringify(migrated)),migrated)
 })
 
-test('An early natural 3-star ends the only guarantee. Singles and batches share a counter',()=>{
+test('Early 3-star pulls keep recurring pity. Singles and batches share a counter',()=>{
   const early=seed()
   early.gems=4200
   assert.equal(summon(early,1,()=>.01)[0].star,3)
-  for(let n=0;n<4;n++)assert.ok(summon(early,10,()=>.98).every(h=>h.star===1))
+  for(let n=0;n<4;n++)assert.deepEqual(summon(early,10,()=>.98).map(h=>h.star),[1,1,1,1,1,1,1,1,3,1])
   let p=seed()
   p.gems=2000
   for(let i=0;i<6;i++)summon(p,1,()=>.2)
   p=decodeSave(JSON.stringify(p))
-  assert.equal(p.introRemaining,4)
+  assert.equal(p.pityRemaining,4)
   assert.deepEqual(summon(p,10,()=>.8).map(x=>x.star),[1,1,1,3,1,1,1,1,1,1])
-  assert.equal(p.introRemaining,0)
+  assert.equal(p.pityRemaining,4)
+})
+test('Summon migrates incomplete and completed starter guarantees',()=>{
+  for(const left of [0,3]){
+    const old=seed()
+    delete old.pityRemaining
+    old.introRemaining=left
+    const p=decodeSave(JSON.stringify(old))
+    assert.equal(p.pityRemaining,left||10)
+    assert.deepEqual(summon(p,1),[])
+    assert.equal(p.pityRemaining,left||10)
+  }
 })
 test('v4 saves migrate pity, untyped weapons and retired rarity once without losing owners',()=>{
-  const old=seed()
-  old.version=4;delete old.introRemaining
+  const old=seed(true)
+  old.version=4;delete old.pityRemaining
   old.sinceEpic=6;old.sinceRare=2
   old.gear=[{slot:0,rarity:3,owner:3},{slot:0,rarity:2,owner:null}]
   old.heroes[3].equipmentIds[0]=0
   const p=decodeSave(JSON.stringify(old))
-  assert.equal(p.introRemaining,4)
+  assert.equal(p.pityRemaining,4)
   assert.deepEqual(p.gear[0],{role:'Mage',slot:0,owner:3,rarity:2,setId:'ashen'})
   assert.deepEqual(gearClasses(p.gear[1]),['Tank','Warrior','Assassin'])
   assert.equal(p.heroes[3].equipmentIds[0],0)
   assert.deepEqual(decodeSave(JSON.stringify(p)),p)
   old.sinceEpic=11
-  assert.equal(decodeSave(JSON.stringify(old)).introRemaining,0)
+  assert.equal(decodeSave(JSON.stringify(old)).pityRemaining,10)
   old.sinceEpic=0
   old.heroes[2].resonanceRank=1
-  assert.equal(decodeSave(JSON.stringify(old)).introRemaining,0)
+  assert.equal(decodeSave(JSON.stringify(old)).pityRemaining,10)
 })
 test('Chapter boss loot and matching Epic recipes use distinct art and exactly one matching material',()=>{
   assert.deepEqual(rarities,['Normal','Rare','Epic'])
@@ -256,7 +429,7 @@ test('Chapter boss loot and matching Epic recipes use distinct art and exactly o
 })
 test('Set effects stack at 2, 3, 5 and 7, independently per set and per equipped slot',()=>{
   for(const set of epicSets){
-    const p=seed()
+    const p=seed(true)
     p.city[2]=3
     Object.assign(p,{gold:50000,ore:500,[set.theme.material]:7})
     const expected={hp:0,def:0,atk:0,speed:0}
@@ -279,5 +452,278 @@ test('Set effects stack at 2, 3, 5 and 7, independently per set and per equipped
   }
   const mixed=['skyward','skyward','moonfrost','moonfrost','moonfrost','ashen','ashen']
     .map((setId,slot)=>({setId,slot,rarity:2}))
-  assert.deepEqual(setProgress(mixed).bonus,{hp:28,def:15,atk:10,speed:0})
+  assert.deepEqual(setProgress(mixed).bonus,{hp:34,def:15,atk:10,speed:0})
+})
+
+test('v5 merges duplicates, keeps upgrades, redirects gear and converts old potion stock',()=>{
+  const old=seed()
+  Object.assign(old,{version:5,vitality:2,focus:3,fury:4,avatar:8})
+  const v=old.heroes[8]=createInstance('dain',old.nextInstanceId++)
+  old.heroes[6].skillLevels.active=3
+  old.heroes[6].resonanceRank=1
+  Object.assign(v,{level:8,experience:40,resonanceRank:2,ascensionRank:1})
+  old.gear=[{role:'Warrior',slot:0,owner:6},{role:'Warrior',slot:0,owner:8},{role:'Warrior',slot:1,owner:8}]
+  old.heroes[6].equipmentIds[0]=0
+  v.equipmentIds.splice(0,2,1,2)
+  old.parties[1][0]=8
+  assert.equal(switchSlot(old,2,8),false)
+  party(old)[2]=8
+  assert.throws(()=>new Battle(old,stageFor(old)),/Duplicate/)
+  const p=decodeSave(JSON.stringify(old))
+  assert.deepEqual([p.less,p.half,p.full],[2,3,4])
+  assert.deepEqual(p.gear.map(g=>g.owner),[6,null,6])
+  assert.equal(p.avatar,6)
+  assert.deepEqual(p.parties[0],p.parties[1])
+  assert.equal(p.heroes[8],undefined)
+  const h=p.heroes[6]
+  assert.deepEqual([h.level,h.experience,h.skillLevels.active,h.resonanceRank,h.ascensionRank,p.fragments.dain],[8,40,3,2,1,2])
+  assert.deepEqual(decodeSave(JSON.stringify(p)),p)
+})
+test('Tower fatigue counts once, carries across presets and resets in real time. Daily is exempt',()=>{
+  const p=seed(),now=Date.now()
+  for(let i=0;i<10;i++){
+    assert.equal(exhausted(p,now),false)
+    const b=new Battle(p,stageFor(p))
+    recordFatigue(p,b,false,now)
+    b.allies[0].hp=0
+    b.result='Defeat'
+    recordFatigue(p,b,true,now+100)
+    assert.equal(recordFatigue(p,b,true,now+200),false)
+    for(const h of b.allies)assert.equal(p.heroes[h.id].fatigue,10*(i+1))
+  }
+  assert.equal(p.heroes[6].fatigue,100)
+  assert.equal(p.heroes[7].fatigue,100)
+  assert.equal(towerRestMs,360000)
+  p.preset=1
+  assert.ok(exhausted(p,now+500))
+  const daily=new Battle(p,stageFor(p,1,0,1))
+  assert.equal(recordFatigue(p,daily,true,now+500),false)
+  const copy=decodeSave(JSON.stringify(p))
+  refresh(copy,now+towerRestMs+99)
+  assert.equal(copy.heroes[6].fatigue,100)
+  refresh(copy,now+towerRestMs+100)
+  assert.equal(copy.heroes[6].fatigue,0)
+  assert.equal(copy.heroes[7].fatigue,0)
+})
+test('Dain must close the gap for either burst, never counters with skill or cleaves',()=>{
+  const p=seed()
+  for(const ult of [false,true]){
+    const b=new Battle(p,stageFor(p)),h=b.allies[0]
+    h.energy=100
+    const mp=h.mp
+    assert.equal(b.use(h.id,ult),false)
+    assert.deepEqual([h.energy,h.mp],[100,mp])
+    h.x=b.foes[0].x-100;h.y=b.foes[0].y
+    assert.ok(b.use(h.id,ult))
+    assert.equal(h.counter,0)
+    assert.equal(b.shots.length,1)
+    assert.equal(b.shots[0].v,b.foes[0])
+    assert.equal(b.shots[0].raw,h.physicalAtk*(ult?6.5:3.5))
+  }
+})
+test('Starter progression on auto without gear or potions',()=>{
+  const p=seed()
+  p.autoBattle=true
+  const run=s=>{const b=new Battle(p,s);b.step(123);return b.result}
+  for(let i=1;i<=3;i++)assert.equal(run(stageFor(p,i)),'Victory')
+  for(let i=0;i<4;i++)assert.equal(run(stageFor(p,1,0,1,()=>i/4)),'Victory')
+})
+test('Floor 10 benchmarks on auto allow potions or leveling without a healer',()=>{
+  const p=seed()
+  p.autoBattle=true
+  const run=s=>{const b=new Battle(p,s);b.step(123);return b.result}
+  switchSlot(p,2,7)
+  const train=level=>Object.values(p.heroes).forEach(h=>{
+    h.level=level;h.skillLevels={active:Math.min(3,level),ultimate:Math.min(3,level)}
+  })
+  train(5)
+  assert.equal(run(stageFor(p,10)),'Defeat')
+  for(const [slot,key] of [[1,'brann'],[3,'lio'],[4,'nera']])switchSlot(p,slot,grantHero(p,key).instanceId)
+  train(1)
+  assert.equal(run(stageFor(p,10)),'Defeat')
+  train(5)
+  assert.equal(run(stageFor(p,10)),'Defeat')
+  p.half=5
+  assert.equal(run({...stageFor(p,10),potion:'half',threshold:20}),'Victory')
+  assert.ok(p.half<5)
+  train(9)
+  assert.equal(run(stageFor(p,10)),'Victory')
+})
+
+test('A Tower victory with a KO and a retreat each add only 10, including on old saves',()=>{
+  const old=seed(),now=Date.now()
+  old.version=6
+  old.heroes[6].fatigue=10;old.heroes[6].restUntil=now+600000
+  const p=decodeSave(JSON.stringify(old))
+  assert.equal(p.heroes[6].restUntil,now+360000)
+  for(const result of ['Victory',null]){
+    const b=new Battle(p,stageFor(p))
+    recordFatigue(p,b,false,now)
+    b.allies[0].hp=0
+    b.result=result
+    recordFatigue(p,b,true,now+500)
+  }
+  assert.equal(p.heroes[6].fatigue,30)
+  assert.equal(p.heroes[7].fatigue,20)
+  assert.equal(p.heroes[7].restUntil,now+360500)
+})
+test('Daily encounters vary, tiers are capped and only wins roll the advertised reward ranges',()=>{
+  const p=seed()
+  assert.throws(()=>stageFor(p,1,2),/Unavailable/)
+  assert.throws(()=>stageFor(p,1,0,2),/Unavailable/)
+  for(const tier of [1,2,3,4]){
+    p.clear=(tier-1)*10
+    for(const dungeon of [0,1]){
+      const all=new Set()
+      for(let k=0;k<4;k++){
+        p.treasuryWins=0
+        const s=stageFor(p,1,dungeon,tier,()=>k/4)
+        all.add(s.encounter)
+        assert.equal(s.loot,undefined)
+        assert.equal(s.tier,tier)
+        assert.equal(s.cost,20)
+        assert.equal(s.boss,false)
+        assert.deepEqual(Object.keys(s.ranges),dungeon?['gold','gems']:['ore','stone','tomes','shards','herbs'])
+        for(const i of [0,1]){
+          complete(p,s,()=>i*.99999)
+          for(const [key,n] of Object.entries(s.loot))assert.equal(n,s.ranges[key][i])
+          assert.equal(p.clear,(tier-1)*10)
+        }
+        p.lastDailyEncounter=s.encounter
+        assert.notEqual(stageFor(p,1,dungeon,tier,()=>k/4).encounter,s.encounter)
+        delete p.lastDailyEncounter
+      }
+      assert.equal(all.size,4)
+    }
+  }
+})
+
+test('Mining survives reload, locks every preset, pays once and allows early recall',()=>{
+  const p=seed(),now=123000
+  p.city[4]=1
+  assert.ok(startMining(p,6,1,now))
+  assert.equal(startMining(p,7,1,now),false)
+  const saved=decodeSave(JSON.stringify(p))
+  for(let i=0;i<3;i++){
+    saved.preset=i
+    assert.ok(partyMining(saved))
+    assert.throws(()=>new Battle(saved,stageFor(saved,1)),/miners/)
+    assert.throws(()=>new Battle(saved,stageFor(saved,1,0)),/miners/)
+  }
+  const id=grantHero(saved,'brann').instanceId
+  assert.ok(switchSlot(saved,0,id))
+  assert.equal(partyMining(saved),false)
+  assert.equal(switchSlot(saved,0,6),false)
+  const ore=saved.ore
+  assert.deepEqual(recallMiner(saved,6,now+1800000),{ore:6,stone:2})
+  assert.equal(saved.ore,ore+6)
+  assert.equal(recallMiner(saved,6),false)
+  assert.ok(startMining(saved,id,1,now))
+  assert.deepEqual(recallMiner(saved,id,now+7200000),{ore:10,stone:5})
+})
+
+test('Dunfell and Vanguard activate once, without modifying inventory stats',()=>{
+  const p=seed(),brann=grantHero(p,'brann').instanceId
+  party(p)[2]=brann
+  party(p)[3]=grantHero(p,'marek').instanceId
+  const base=stats(p,6)
+  assert.deepEqual(activeBonds(p).map(b=>b.key),['dunfell','vanguard'])
+  const b=new Battle(p,stageFor(p,10)),[dain,fenna,guard]=b.allies
+  assert.equal(dain.physicalDef,base.physicalDef*1.05)
+  assert.equal(dain.atk,base.atk*1.04)
+  assert.equal(guard.threat,159)
+  assert.equal(guard.shieldStrength,4)
+  assert.equal(fenna.dunfell,undefined)
+  assert.deepEqual(stats(p,6),base)
+  p.preset=1
+  assert.deepEqual(activeBonds(p),[])
+})
+
+test('Independent orders respect range, interception risk and resource costs',()=>{
+  const p=seed()
+  switchSlot(p,2,7)
+  const b=new Battle(p,stageFor(p,4)),[dain,fenna]=b.allies
+  const front=b.foes[2],rear=b.foes[1]
+  b.focusOn(dain,front)
+  b.focusOn(fenna,rear)
+  assert.equal(b.target(dain),front)
+  assert.equal(b.target(fenna),rear)
+  fenna.energy=100
+  const mp=fenna.mp,x=fenna.x
+  assert.equal(b.use(7),false)
+  assert.equal(b.use(7,true),false)
+  assert.equal(fenna.mp,mp)
+  assert.equal(fenna.energy,100)
+  b.step(.4)
+  assert.ok(fenna.x>x)
+  Object.assign(fenna,{x:400,y:350})
+  Object.assign(dain,{x:340,y:350})
+  Object.assign(front,{x:480,y:350,focus:null})
+  assert.equal(b.target(front),fenna)
+  assert.ok(b.use(7))
+  assert.equal(b.shots.at(-1).v,rear)
+  b.focusOn(fenna,rear)
+  assert.equal(fenna.order,null)
+  assert.equal(b.target(front),dain)
+  assert.equal(dain.order,front)
+})
+
+test('Breakers interrupt at zero without knocking bosses back and stagger resets',()=>{
+  const p=seed(),b=new Battle(p,stageFor(p,10)),boss=b.foes[0],hero=b.allies[0]
+  b.auto=true
+  b.focusOn(hero,boss)
+  assert.equal(boss.stagger,100)
+  b.damage(hero,boss,10,{skill:true})
+  assert.equal(boss.stagger,92)
+  boss.cast={v:hero,release:1}
+  boss.stagger=8
+  b.damage(hero,boss,10,{skill:true})
+  assert.equal(boss.stun,2.5)
+  assert.equal(boss.vx,0)
+  assert.equal(boss.cast,null)
+  assert.equal(boss.stagger,0)
+  b.time=2.5;b.tick()
+  assert.equal(boss.stagger,100)
+  boss.hp=0;b.tick()
+  assert.equal(hero.order,null)
+})
+
+test('Passive levels increase debuff strength independently of active and ultimate',()=>{
+  const p=seed(true)
+  assert.ok(trainSkill(p,3,'passive'))
+  const b=new Battle(p,stageFor(p,10)),boss=b.foes[0]
+  b.damage(b.allies[3],boss,100,{skill:true})
+  assert.ok(Math.abs(boss.weakened-.023)<1e-8)
+  assert.equal(boss.weakenedUntil,4)
+  assert.deepEqual(p.heroes[3].skillLevels,{active:1,ultimate:1,passive:2})
+})
+
+test('First clear grants chapter gems on all 60 floors, including milestones',()=>{
+  const p=seed()
+  for(let floor=1;floor<=60;floor++){
+    const before=p.gems
+    complete(p,stageFor(p,floor))
+    assert.equal(p.gems-before,100*Math.ceil(floor/10))
+    assert.equal(stageFor(p,floor).loot.gems,floor%5===0?10:undefined)
+  }
+  assert.equal(p.gems,21000)
+  delete p.tonic
+  assert.equal(decodeSave(JSON.stringify(p)).tonic,0)
+})
+
+test('Treasury and replay gem bonuses stop without removing rewards and reset by day',()=>{
+  const p=seed()
+  p.clear=10
+  for(let i=0;i<3;i++)complete(p,stageFor(p,1,1),()=>0)
+  for(let i=0;i<5;i++)complete(p,stageFor(p,5))
+  assert.equal(p.gems,140)
+  const gold=p.gold
+  complete(p,stageFor(p,1,1))
+  complete(p,stageFor(p,10))
+  assert.ok(p.gold>gold)
+  assert.equal(p.gems,140)
+  assert.ok(stageFor(p,11).loot.gems)
+  refresh(p,p.regen+86400000)
+  assert.ok(stageFor(p,1,1).ranges.gems)
+  assert.equal(stageFor(p,5).loot.gems,10)
 })

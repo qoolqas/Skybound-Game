@@ -13,9 +13,22 @@ Coba lantai 2 dua kali dengan party awal. Pertama, biarkan Dire Wolf mengejar Ar
 - Simulasi berjalan per 1/60 detik. Kecepatan 2× mempercepat simulasi, termasuk regenerasi dan cooldown. Pause menghentikan simulasi. Efek slow motion saat ultimate dan benturan besar berlaku untuk semua unit.
 - Arena logis berukuran 1200 × 580. Titik kaki berada dalam batas x 70–1130 dan y 300–520. Jarak dihitung dari kedua titik kaki. Semua unit bergerak dengan kecepatan dan arah masing-masing. Pemisahan area pijakan mengurangi tumpang tindih. Unit dapat berpapasan dan mengapit.
 - Slot menentukan titik masuk, jalur pendekatan, dan prioritas musuh. Tank memprioritaskan garis depan. Warrior bisa berbalik untuk mengejar flanker. Assassin memprioritaskan Support/Healer, Mage, lalu Archer. Jalur flank bisa dipatahkan oleh taunt, penjaga, intercept, zona proteksi, atau aturan boss. Archer, Mage, dan Support menunggu 0,65 detik saat pembukaan lalu menahan posisi selama target dalam jangkauan. Ketika dikejar musuh melee dalam jarak 192 unit, hero yang terancam bisa mundur hingga 48 unit setiap 4 detik.
-- Setiap hero 1★ dan 2★ pendatang memiliki motion dan actions tersendiri. Setiap hero memiliki enam frame lari yang mengikuti jarak tempuh dan enam frame serangan yang mengikuti fase persiapan, kontak, dan pemulihan. Pivot mengikuti pinggul dan garis tanah. Posisi render diinterpolasi di antara tick simulasi.
+- Setiap hero pendatang 1★, 2★ dan 4★ memiliki motion dan actions tersendiri. Setiap hero memiliki enam frame lari yang mengikuti jarak tempuh dan enam frame serangan yang mengikuti fase persiapan, kontak, dan pemulihan. Pivot mengikuti pinggul dan garis tanah. Posisi render diinterpolasi di antara tick simulasi.
 - Serangan dasar memerlukan jangkauan. Persiapan serangan memakan 0,19 detik untuk melee hero, 0,23 untuk ranged hero, 0,39 untuk musuh biasa, dan 0,95 untuk serangan berat boss. Jika target mati atau bergerak lebih dari 48 unit di luar jangkauan saat dilepas, serangan dibatalkan. Proyektil tiba setelah 0,14–0,62 detik sesuai jarak. Stun dapat memutus persiapan serangan.
 - Skill dan ultimate manual dapat memotong persiapan serangan dasar. Durasi aksi masing-masing 0,42 dan 0,74 detik. Skill ofensif dapat dipakai dari jauh, dengan waktu tempuh tambahan untuk serangan tunggal di luar jangkauan. Kontrol tetap aktif untuk hero lain.
+
+## Elite 4★
+
+Light menentukan tema dan efek serangan. Damage Elian memakai Magic ATK melawan Magic DEF. Arthur memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
+
+| Hero | Skill | Efek |
+| --- | --- | --- |
+| Elian | Prism Lance | 40 MP, cooldown 8 detik. Laser 4,8× ke satu target. Laser dasar dan aktif langsung mengenai sasaran saat dilepas. |
+| Elian | Refraction | +4 poin crit. Laser berikutnya ke target yang sama memberi +10% damage, naik 1 poin persentase tiap level pasif. Berganti target mereset bonus. |
+| Elian | Heavenfall | Pilar 5,6× per musuh. Stun 1,5 detik pada musuh selain boss. |
+| Arthur | Dawn Cross | 25 MP, cooldown 5 detik. Dua hit melee masing-masing 1,9×, berselang 0,16 detik. |
+| Arthur | Sunforged Aegis | +5 poin shield strength. Tiap tiga hit dari serangan dasar dan Dawn Cross, perisai diperbarui sebesar 6% HP maksimum sebelum bonus shield. Nilai dasar naik 0,5 poin persentase tiap level pasif. |
+| Arthur | Solar Crown | Kunci posisi musuh dalam jangkauan melee. Setelah 0,4 detik, musuh yang masih berada atau baru masuk dalam radius 175 menerima 6,8×. Stun 1 detik pada musuh selain boss. Arthur termasuk Breaker dan menggandakan stagger boss. |
 
 ## Stat awal dan sumber daya
 
@@ -30,7 +43,16 @@ Tabel ini memuat enam hero original. Nilai HP, ATK, dan DEF adalah nilai 3★ le
 | Aria | Support | 412 / 24 / 11 | 6% | 1,70 | 710 | 156 | 32 | 6 | 4 | — |
 | Ren | Assassin | 412 / 40 / 10 | 24% | 1,35 | 121 | 310 | 30 | 5 | 3 | — |
 
-MP mulai dari 60 ditambah 10 per level Alchemy Workshop, maksimal sesuai Max MP dari basis dan INT (100 pada level awal). Skill menghabiskan MP dan memulai cooldown saat diterima. Energi mulai dari 0, bertambah 17 saat melepas basic, 10 saat terluka, dan 28 saat parry. Ultimate memakai 100 energi tanpa MP dan tidak mereset cooldown skill.
+MP mulai dari 60 ditambah 10 per level Alchemy Workshop, maksimal sesuai Max MP dari basis dan INT (100 pada level awal). Skill menghabiskan MP dan memulai cooldown saat diterima. Energi mulai dari 0. Ultimate memakai 100 energi tanpa MP dan tidak mereset cooldown skill.
+
+| Kelas | Serangan dasar | Terkena hit tanpa parry | Parry |
+|---|---:|---:|---:|
+| Tank | 10 | 6 | 17 |
+| Support | 12 | 7 | — |
+| Warrior | 14 | 9 | 24 |
+| Archer, Mage, Assassin | 14 | 9 | — |
+
+Setiap tambahan energi dibulatkan ke bilangan bulat terdekat setelah pengali kelas diterapkan. Batas energi tetap 100.
 
 ## Perhitungan
 
@@ -38,6 +60,14 @@ MP mulai dari 60 ditambah 10 per level Alchemy Workshop, maksimal sesuai Max MP 
 2. Damage mentah adalah ATK × pengali serangan × buff. Damage dan healing dari skill dan ultimate mendapat faktor `1 + 0,15 × (level skill − 1)`. Crit per hit memberi 1,6×. Serangan berat boss memberi 2×.
 3. Mitigasi DEF memakai `100 / (100 + 2 × DEF)`. Kalikan lagi dengan 0,35 jika dilindungi Aegis Wall, 0,5 untuk Kael selama taunt, dan 0,48 untuk Dread Knight selama armor aktif. Bulatkan ke bilangan terdekat, minimal 1 dan maksimal sisa HP. Parry diperiksa lebih dahulu dan membatalkan seluruh damage hit tersebut.
 4. Contoh serangan 60 ke Kael dengan DEF 21, tanpa buff dan ketika parry cooldown, menghasilkan 42 damage. Saat taunt aktif hasilnya 21.
+
+## Fokus, stagger dan sinergi
+
+Pilih potret hero atau ketuk hero di arena lalu ketuk musuh untuk mengarahkan serangan hero itu. Pilih hero yang sama dan ketuk targetnya lagi atau pilih ruang kosong untuk melepas fokus. Perintah tiap hero tetap aktif saat Auto menyala. Saat target di luar jangkauan, hero maju sebelum menyerang. Hero jarak jauh yang maju lebih dari 60 unit dari posisi awal lebih mudah menarik perhatian musuh melee di dekatnya. Taunt dan perlindungan frontline masih berlaku. Saat target mati, AI kembali memilih sendiri. Serangan yang sudah diluncurkan, heal, buff serta efek area tetap mengikuti aturannya.
+
+Boss tidak terpental atau masuk pose terluka saat menerima hit biasa. Stun biasa tidak menghentikan boss. Hit dasar, skill aktif, ultimate dan counter masing-masing mengurangi bar dari 100 sebanyak 1, 4, 6 dan 10 per hit. Breaker memberi dua kali lipat. Damage berkala tidak menambah stagger. Saat bar mencapai 0, serangan yang sedang disiapkan batal, boss berhenti selama 2,5 detik dan menerima 15% damage tambahan. Setelah Break, bar kembali ke 100. Pulse yang jatuh selama Break ditunda. Ward tetap bisa dihancurkan.
+
+Sinergi berlaku hanya untuk peserta yang cocok dan tiap kombinasi aktif sekali. Dunfell, Nehra, Skeld dan Ilyros menghubungkan pasangan hero. Vanguard, Overwatch dan Dawnlight berlaku menurut class. Daftar efek dan besaran di Formation memakai data yang sama dengan simulasi. Passive melemahkan serangan, memperkuat heal, atau mengubah damage sesuai kondisi. Debuff Weaken yang sama tidak ditumpuk.
 
 ## Skill dan ultimate
 
@@ -63,8 +93,44 @@ Target yang hendak dicapai dan hero yang menghalangi jalur dihitung terpisah. Ta
 AI hero mengevaluasi target setiap 0,18 detik, musuh sekitar 0,12 detik, dan keduanya memperbarui pilihan saat target gugur. Skor target saat ini mendapat bonus 38 pada AI monster agar tidak terlalu sering berbalik.
 
 - Musuh biasa memberi bobot −0,42 per unit jarak, +88 untuk slot depan, +42 untuk Tank.
-- Dire Wolf, Bone Archer, dan serangan berat Dread Knight memakai −0,12 per unit jarak, +215 untuk slot belakang, dan sampai +110 sesuai persentase HP yang hilang. Wolf memberi +47 ke Support dan Archer memberi +47 ke Mage.
-- Dread Knight menyelingi serangan biasa dan berat. Setiap serangan ketiga ia memanggil serigala bila ada tempat.
+- Serangan tunggal jarak jauh memilih slot depan selama masih ada yang hidup, termasuk saat kapasitas Tank penuh. Threat tidak menembus formasi. Melee biasa dapat menghukum hero belakang yang diperintahkan maju ke jangkauannya. AoE tetap mengikuti area serangan.
+- Flanker dan serangan berat khusus Dread Knight memakai −0,12 per unit jarak, +215 untuk slot belakang, dan sampai +110 sesuai persentase HP yang hilang. Flanker memberi +47 ke Support dan Crown Cleaver memberi +47 ke Mage.
+- Dread Knight menyelingi Iron Slash dan Crown Cleaver. Persiapan Crown Cleaver berlangsung 0,95 detik. Lich mengambil alih pemanggilan bala bantuan.
+
+## Boss dan pengawal
+
+| Grade | Bingkai HP | Aturan |
+| --- | --- | --- |
+| Normal | Perak tanpa berlian | Termasuk Hollow Knight yang dipanggil Lich. |
+| Elite | Biru muda ◆ | Penjaga berat dan target untuk Elite Hunt. |
+| Miniboss | Ungu ◆◆ | Pemimpin gelombang pertama Survival dan caster di samping boss. |
+| Boss | Emas ◆◆◆ | Memiliki stagger, ward dan ultimate. Kematian boss menentukan kemenangan. |
+
+Tarek mendapat bonus anti-Elite pada semua grade di atas Normal. [Pengali grade dan pertumbuhan tiap babak](tower-60.md#stat-monster) berlaku untuk Tower. Goblin Hexer, High Priest, Broodmother, Snow Priest, Pyre Seer dan Lich memimpin gelombang pertama Survival setiap pertengahan babak.
+
+### Aturan formasi lantai boss
+
+Boss selalu mendapat slot tengah meskipun berperan sebagai Mage. Mage, Support dan Archer pendamping mulai di belakang. Tank dan pendamping lain mulai di depan. Seperti formasi hero, slot menentukan posisi awal dan jalur pendekatan. Unit tetap bisa bergerak untuk menjangkau target. Summon mendapat slot tambahan.
+
+| Lantai | Depan | Tengah | Belakang |
+| --- | --- | --- | --- |
+| 10 | 2 Goblin Raider | Grimjaw | — |
+| 20 | Orc Grunt | Kragor | Orc Archer |
+| 30 | 2 Cave Viper | Vesperfang | — |
+| 40 | 2 Frostguard di jalur atas dan bawah | Winter Regent | Snow Priest |
+| 50 | Basalt Hulk | Ember Sovereign | Pyre Seer |
+| 60 | Citadel Tank | Dread Knight | Lich |
+
+Kalahkan boss untuk menang meski pendamping masih hidup. Penjaga Elite di antara penyerang dan caster mencegat satu hit tunggal dari depan dengan cooldown pribadi 4 detik. Jika keduanya siap, Frostguard yang paling dekat dengan jalur penyerang mencegat lebih dulu. Serangan area dan serangan dari belakang penjaga bisa melewatinya. Stun menghentikan penjagaan. Citadel Tank dan Frostguard memakai Shield Bash pada serangan kedua lalu setiap tiga serangan. Bash menghasilkan 1,25× ATK dan membuka celah minimal 2,5 detik pada penjaga tersebut.
+
+- **Lantai 10.** Grimjaw menggunakan Jawbreaker setiap serangan ketiga dengan persiapan 0,95 detik dan damage 145% ATK. War Cry mengenai seluruh tim setiap 12 detik sebesar 83% ATK. Kedua Raider memakai serangan biasa.
+- **Lantai 20.** Rift Axe milik Kragor memakai area kerucut dan waktu cast seperti Cinder Slam. Earthsplitter mengenai seluruh tim sebesar 95% ATK setiap 10 detik. Orc Archer mengincar barisan belakang.
+- **Lantai 30.** Dua Cave Viper mengejar backline. Gigitan Vesperfang meracuni target. Venom Tide menghasilkan 77% ATK setiap 9 detik disertai racun selama 3 detik sebesar 10% ATK per detik.
+- **Lantai 60.** Lich menembakkan proyektil magic. Mulai detik ke-6 ia dapat merapal Raise Knight selama 1,2 detik untuk mengisi slot keempat dengan satu Hollow Knight. Pemanggilan berikutnya menunggu minimal 9 detik dan knight sebelumnya harus gugur. Tidak ada summon selama ward atau peringatan Crown Pulse. Kematian atau stun Lich membatalkan rapalan. Knight yang sudah muncul tetap bertarung.
+- **Lantai 40.** Winter Regent adalah Frost Mage dengan jangkauan 630. Frostbolt, Glacial Spire, dan Frost Nova menghadapi Magic DEF. Frost Nova menghasilkan 74% ATK. Glacial Spire menandai radius 115 selama 1 detik. Hero yang masih berada di dalam menerima 0,85× ATK, penurunan kecepatan gerak 45% selama 2 detik dan penundaan serangan biasa 0,65 detik. Cooldown Spire 7 detik. Snow Priest menyembuhkan sekutu dan mengurangi damage yang diterima Regent sebesar 70% selama Priest hidup.
+- **Lantai 50.** Cinder Slam mengunci kerucut 90° sejauh 275 unit selama 1 detik lalu menghantam hero di dalamnya sebesar 1,35× ATK. Cooldown 5 detik. Firestorm menghasilkan 104% ATK. Basalt Hulk tidak memberikan stun dalam 1,2 detik menjelang Firestorm. Pyre Seer memberi Burn selama 3 detik.
+
+Spire dan Slam menggantikan serangan biasa ketika siap setelah serangan pertama. Keduanya menunggu hingga ada cukup waktu untuk menyelesaikan cast sebelum peringatan ultimate dan tidak dimulai saat ward aktif. Posisi area dikunci ketika cast dimulai. Break membatalkan cast boss.
 
 ## Battle UI
 
@@ -75,3 +141,15 @@ AI hero mengevaluasi target setiap 0,18 detik, musuh sekitar 0,12 detik, dan ked
 - Tombol 1–5 memakai skill sesuai urutan kartu, Shift + 1–5 memakai ultimate. Esc membuka rincian target. Layar hasil merangkum damage efektif, heal efektif, dan jumlah parry.
 - Aturan ada di `src/combat.js`, definisi karakter di `src/characters.js`, stage di `src/model.js`, kontrol di `src/battle-ui.js`, dan rendering di `src/battle-fx.js`.
 
+
+## Revisi 18 Desember 2026
+
+- Dain memakai Heartwood Chop (3,5×) dan Timberfall (6,5×) ke satu target dalam reach + 20 unit. Keduanya memakai Physical ATK. Counter empat detik dari skill Warrior tidak berlaku pada Dain. Auto-parry tetap berlaku.
+- Saat HP pertama kali mencapai 50%, serangan itu berhenti di ambang tersebut. Boss mendapat ward sebesar 8%, 10%, 12%, 15%, 20% dan 22% HP maksimum secara berurutan di lantai 10 hingga 60. Serangan area berikutnya dijadwalkan ulang ke empat detik kemudian. Jika ward masih tersisa, serangan itu menghasilkan dua kali damage dan ward hilang. Hancurkan ward untuk menerima damage biasa. Setelahnya Firestorm berulang tiap lima detik, sedangkan lima boss lain kembali ke interval normal.
+- Dread Knight menggunakan basis 710 HP dan 78 ATK sebelum pengali grade dan lantai. Crown Pulse memukul seluruh party setiap 12 detik sebesar 127% ATK sebelum pertahanan dan shield. Hit area ini tidak bisa ditangkis.
+- Hero yang selamat dari hit dapat meminum potion otomatis. Batas HP, stok, fatigue dan hasil simulasi dijelaskan di [README](../README.md).
+
+
+## Gauge selama ultimate Tank
+
+Saat Tank memakai ultimate, gauge kembali ke 0 dan tidak bertambah dari basic, damage atau parry selama 7 + 0,3 × (level ultimate − 1) detik. Setelah itu pengisian normal kembali tanpa menyimpan energi yang dilewatkan. Shield dari rekan, barrier dan taunt tidak memicu jeda ini. Berlaku untuk Auto dan manual.

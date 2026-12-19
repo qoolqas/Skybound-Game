@@ -5,14 +5,25 @@ const {readFileSync,existsSync}=require('node:fs')
 const {join}=require('node:path')
 const code=['originals','roster','characters','tower','economy','model','combat'].map(name=>readFileSync(join(__dirname,'../src',name+'.js'),'utf8')).join('\n')
 const {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,
-  createInstance,grantHero,grantExperience,ascend,fuse,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}=new Function(code+
-  '\nreturn {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,createInstance,grantHero,grantExperience,ascend,fuse,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}')()
+  createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}=new Function(code+
+  '\nreturn {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}')()
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b)
 
-test('Six originals, eleven Common Folk and eight supplied Mercenaries',()=>{
+test('Every hero has a complete identity and a distinct line of dialogue',()=>{
+  const heroes=Object.values(definitions)
+  for(const h of heroes){
+    for(const key of ['name','title','originWorld','personality','lore','line','gameplay']){
+      assert.ok(h[key]?.trim(),h.id+' missing '+key)
+    }
+  }
+  assert.equal(new Set(heroes.map(h=>h.line)).size,heroes.length)
+})
+test('Six originals, eleven Common Folk eight supplied Mercenaries and two Elites',()=>{
   assert.deepEqual(originalDefinitions.map(h=>[h.name,h.originStar]),
     [['Alden',3],['Lyra',3],['Kael',3],['Selene',3],['Aria',3],['Ren',3]])
-  assert.equal(Object.keys(definitions).length,25)
+  assert.equal(Object.keys(definitions).length,27)
+  assert.deepEqual(summonedDefinitions.filter(h=>h.originStar===4).map(h=>[h.name,h.class,h.element]),
+    [['Elian','Mage','Light'],['Arthur','Warrior','Light']])
   const common=summonedDefinitions.filter(h=>h.originStar===1)
   const mercenaries=summonedDefinitions.filter(h=>h.originStar===2)
   assert.deepEqual(mercenaries.map(h=>h.name),'Garrick Sella Rovan Marek Silas Veyra Briska Tarek'.split(' '))
@@ -21,6 +32,52 @@ test('Six originals, eleven Common Folk and eight supplied Mercenaries',()=>{
   assert.deepEqual(common.map(h=>h.class),Array(4).fill('Tank').concat(Array(4).fill('Warrior'),'Assassin','Archer','Archer'))
   assert.ok(summonedDefinitions.every(h=>h.originWorld&&h.appearanceDescription&&h.gameplay&&h.personality))
   assert.ok(Object.values(definitions).every(h=>!['Mage','Support'].includes(h.class)||h.originStar>=3))
+})
+test('Star premiums scale core stats once and growth stays linear before Ascension',()=>{
+  // Dain and Rovan both have +2 STR from their passive.
+  for(const [key,hp,atk,def,bonus,growth,passive] of [
+    ['dain',475,31,12,1,.082,2],['rovan',485,32,13,1.15,.087,2],
+    ['original-alden',490,32,13,1.32,.092,0],['original-selene',298,41,6,1.32,.092,0],
+    ['elian',310,42,7,1.52,.097,0],['arthur',500,34,14,1.52,.097,0]
+  ]){
+    const d=definitions[key],h=createInstance(key,0)
+    for(const [level,ascensionRank] of [[1,0],[20,0],[45,5]]){
+      const s=derivedStats(d,{...h,level,ascensionRank})
+      const factor=bonus*(1+(level-1)*growth*(1+.04*ascensionRank))
+      close(s.hp,hp*factor)
+      close(s.physicalDef,def*factor+passive*.5)
+      close(s.magicDef,(def+6)*factor)
+      close(d.class==='Mage'?s.magicAtk:s.physicalAtk,atk*factor+passive)
+    }
+  }
+})
+test('Power gaps survive class differences and identical Ashen gear',()=>{
+  const p=seed(true)
+  grantHero(p,'original-ren')
+  for(const [level,geared,min2,min3] of [
+    [1,false,1.15,1.07],[20,false,1.20,1.10],[20,true,1.10,1.07],[45,true,1.15,1.10]
+  ]){
+    p.gear=[]
+    const groups={}
+    for(const h of Object.values(p.heroes)){
+      const {class:role,originStar}=definitions[h.heroDefinitionId]
+      if(['Mage','Support'].includes(role))continue
+      h.level=level
+      h.ascensionRank=level===45?5:0
+      if(geared)for(let slot=0;slot<7;slot++){
+        p.gear.push({role,slot,rarity:2,setId:'ashen',owner:null})
+        assert.ok(equipItem(p,p.gear.length-1,h.instanceId))
+      }
+      const tiers=groups[role]??=[[],[],[],[]]
+      tiers[originStar-1].push(stats(p,h.instanceId).power)
+    }
+    for(const [role,[common,mercenary,original,elite]] of Object.entries(groups)){
+      const label=role+' Lv.'+level+(geared?' Ashen':'')
+      assert.ok(Math.min(...mercenary)>=min2*Math.max(...common),label+' 2★')
+      assert.ok(Math.min(...original)>=min3*Math.max(...mercenary),label+' 3★')
+      if(elite.length)assert.ok(Math.min(...elite)>Math.max(...original),label+' 4★')
+    }
+  }
 })
 test('Only immutable definitions carry rarity. Instances contain no star progression',()=>{
   for(const h of Object.values(definitions)){
@@ -48,48 +105,74 @@ test('Progression separates EXP, configurable ascension costs and permanent rari
     assert.equal(definitions[v.heroDefinitionId].originStar,1)
     assert.equal(v.resonanceRank,0)
   }
-  assert.equal(p.gold,92500)
-  assert.equal(p.shards,99980)
+  assert.equal(p.gold,82500)
+  assert.equal(p.shards,99970)
 })
 test('Tower and dailies give hero EXP only to deployed heroes, separately from account XP',()=>{
   const p=seed(true)
   p.parties[0]=[6,7,null,null,null]
   complete(p,stageFor(p,1))
+  p.clear=10
   complete(p,stageFor(p,1,1,2))
   assert.equal(p.xp,50)
   assert.equal(p.heroes[6].level,2)
-  assert.equal(p.heroes[7].experience,35)
+  assert.equal(p.heroes[7].experience,55)
   assert.equal(p.heroes[0].experience,0)
   grantExperience(p.heroes[6],230)
   assert.equal(p.heroes[6].level,4)
-  assert.equal(p.heroes[6].experience,5)
+  assert.equal(p.heroes[6].experience,25)
 })
-test('Fusion consumes one identical instance and never the last, equipped, avatar or deployed copy',()=>{
-  const p=seed(true),v=p.heroes[6],copy=grantHero(p,'brann'),id=copy.instanceId
-  assert.equal(fuse(p,6,6),false)
-  assert.equal(fuse(p,6,7),false)
-  assert.equal(fuse(p,6,1000),false)
-  p.parties[2][1]=id
-  assert.equal(fuse(p,6,id),false)
-  p.parties[2][1]=0
-  p.avatar=id
-  assert.equal(fuse(p,6,id),false)
-  p.avatar=0
-  p.gear.push({slot:0,owner:null,rarity:1})
-  equipItem(p,0,id)
-  assert.equal(fuse(p,6,id),false)
-  equipItem(p,0,null)
-  assert.equal(fuse(p,6,id),true)
-  assert.equal(p.heroes[id],undefined)
-  assert.equal(fuse(p,6,id),false)
-  assert.equal(v.resonanceRank,1)
-  for(let i=2;i<=5;i++)assert.ok(fuse(p,6,grantHero(p,'brann').instanceId))
-  const spare=grantHero(p,'brann')
-  assert.equal(fuse(p,6,spare.instanceId),false)
-  assert.equal(p.heroes[spare.instanceId],spare)
-  assert.equal(v.ascensionRank,0)
-  assert.equal(definitions[v.heroDefinitionId].originStar,1)
-  close(derivedStats(definitions.brann,v).hp,derivedStats(definitions.brann,spare).hp*1.05)
+test('Skills train independently with atomic costs and a final hero level gate',()=>{
+  for(const key of ['active','ultimate','passive']){
+    const p=seed(true),h=p.heroes[3]
+    h.ascensionRank=5
+    p.tomes=999
+    let previous=0
+    for(let level=1;level<15;level++){
+      const {heroLevel,tomes}=trainingCost(h,key),stock=p.tomes
+      assert.ok(tomes>=previous)
+      previous=tomes
+      if(level===14)assert.equal(heroLevel,capFor(h))
+      if(heroLevel>1){
+        h.level=heroLevel-1
+        assert.equal(trainSkill(p,3,key),false)
+        assert.equal(p.tomes,stock)
+      }
+      h.level=heroLevel
+      p.tomes=tomes-1
+      assert.equal(trainSkill(p,3,key),false)
+      assert.equal(p.tomes,tomes-1)
+      p.tomes=stock
+      assert.ok(trainSkill(p,3,key))
+      assert.equal(p.tomes,stock-tomes)
+      assert.deepEqual(h.skillLevels,{active:1,ultimate:1,passive:1,[key]:level+1})
+    }
+    assert.equal(trainingCost(h,key),null)
+    assert.equal(trainSkill(p,3,key),false)
+    assert.equal(trainSkill(p,3,'unknown'),false)
+  }
+  const old=seed(true)
+  old.heroes[3].skillLevels={active:10,ultimate:10}
+  assert.deepEqual(decodeSave(JSON.stringify(old)).heroes[3].skillLevels,{active:10,ultimate:10,passive:1})
+})
+test('Resonance spends matching fragments and caps at R5 without changing rarity',()=>{
+  const p=seed(true),h=p.heroes[6],hp=derivedStats(definitions.brann,h).hp
+  assert.equal(grantHero(p,'brann'),h)
+  assert.equal(resonate(p,6),false)
+  addFragments(p,h,9)
+  const shards=p.shards
+  assert.equal(addFragments(p,h),0)
+  assert.equal(p.shards,shards+3)
+  assert.equal(resonate(p,7),false)
+  for(let i=1;i<=5;i++){
+    assert.ok(resonate(p,6))
+    assert.equal(h.resonanceRank,i)
+    assert.equal(p.fragments.brann,[8,7,5,3,0][i-1])
+  }
+  assert.equal(resonate(p,6),false)
+  assert.equal(h.ascensionRank,0)
+  assert.equal(definitions[h.heroDefinitionId].originStar,1)
+  close(derivedStats(definitions.brann,h).hp,hp*1.05)
 })
 test('Each class applies STR and INT to the expected derived stats',()=>{
   for(const h of Object.values(definitions)){
@@ -163,7 +246,7 @@ test('v1 migration preserves old levels, trained skills, equipment, Ren and form
   Object.assign(legacy.heroes[2],{level:50,stars:5,skill:9})
   legacy.heroes[0].stars=4
   const p=decodeSave(JSON.stringify(legacy))
-  assert.equal(p.version,5)
+  assert.equal(p.version,7)
   assert.equal(p.heroes[2].level,50)
   assert.equal(p.heroes[2].ascensionRank,4)
   assert.equal(p.heroes[0].ascensionRank,1)
@@ -174,14 +257,15 @@ test('v1 migration preserves old levels, trained skills, equipment, Ren and form
   assert.equal(Object.keys(p.heroes).length,25)
   assert.deepEqual(decodeSave(JSON.stringify(p)),p)
 })
-test('Account snapshots preserve duplicate identities, ranks, equipment and stale-write protection',()=>{
+test('Account snapshots preserve fragments, ranks, equipment and stale-write protection',()=>{
   const values=new Map(),storage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)}
   const store=id=>accountStore(id,storage)
   const a=store('alice'),stale=store('alice'),p=a.read()
   stale.read()
   complete(p,stageFor(p,3))
   ascend(p,6)
-  fuse(p,6,grantHero(p,'brann').instanceId)
+  addFragments(p,p.heroes[6],2)
+  resonate(p,6)
   const copy=grantHero(p,'brann')
   grantExperience(copy,130)
   copy.skillLevels.active=4
@@ -198,11 +282,12 @@ test('New hero active skills use the configured effects and correct source stat'
     p.parties[0]=[id,null,null,null,null]
     const b=new Battle(p,stageFor(p,2)),a=b.allies[0],active=a.skillReferences.active
     a.hp-=100
+    if(active.melee){a.x=b.foes[0].x-80;a.y=b.foes[0].y}
     a.atk=999
     assert.ok(b.use(a.id))
     if(a.role==='Support')assert.equal(a.healed,Math.min(100,a.healingPower*active.factor))
     else{
-      assert.equal(b.shots.length,active.hits*(a.role==='Mage'?3:1))
+      assert.equal(b.shots.length,active.hits*(a.name==='Selene'?3:1))
       close(b.shots[0].raw,a[active.scaling]*active.factor/active.hits)
     }
     if(a.name==='Brann')assert.ok(a.barrier>0)
@@ -211,6 +296,127 @@ test('New hero active skills use the configured effects and correct source stat'
   }
 })
 
+test('Every Tank pauses all gauge gains only during its own ultimate',()=>{
+  for(const def of Object.values(definitions).filter(d=>d.class==='Tank')){
+    const p=seed(),hero=grantHero(p,def.id)
+    hero.skillLevels.ultimate=15
+    const partner=grantHero(p,def.id==='mara'?'sella':'mara')
+    p.parties[0]=[hero.instanceId,partner.instanceId,6,null,null]
+    const b=new Battle(p,stageFor(p,10)),[h,other,warrior]=b.allies,boss=b.foes[0]
+    h.energy=other.energy=100
+    assert.ok(b.use(other.id,true))
+    h.energy=0
+    b.damage(boss,h,50,{})
+    b.damage(boss,warrior,50,{})
+    assert.equal(h.energy,6)
+    assert.equal(warrior.energy,9)
+    h.energy=100
+    assert.ok(b.use(h.id,true))
+    b.time=11.19
+    Object.assign(h,{x:boss.x-50,y:boss.y,cast:{v:boss}})
+    b.release(h)
+    b.impact({u:boss,v:h,raw:60})
+    assert.equal(h.blocked,1)
+    b.damage(boss,h,50,{})
+    assert.equal(h.energy,0,def.name)
+    b.time=11.2
+    b.damage(boss,h,50,{})
+    assert.equal(h.energy,6,def.name)
+  }
+})
+
+test('Roadblock grants 8% max HP while Gate Brace keeps 14%, including Vanguard scaling',()=>{
+  for(const [key,percent] of [['garrick',8],['brann',14]]){
+    const p=seed(),hero=grantHero(p,key)
+    hero.level=6
+    p.parties[0]=[hero.instanceId,6,null,null,null]
+    const b=new Battle(p,stageFor(p,10)),tank=b.allies[0]
+    assert.ok(tank.skillReferences.active.description.includes(percent+'% max HP'))
+    assert.ok(b.use(tank.id))
+    assert.equal(tank.barrier,Math.round(tank.max*percent/100*1.04))
+  }
+})
+
+function lightBattle(key){
+  const p=seed()
+  p.parties[0]=[grantHero(p,key).instanceId,null,null,null,null]
+  const b=new Battle(p,{...stageFor(p,1),ids:[1,1,1]})
+  const [h]=b.allies
+  h.x=450;h.y=400;h.crit=0;h.energy=100
+  for(const [i,m] of b.foes.entries()){
+    m.x=570+160*i;m.y=400;m.hp=m.max=5000
+  }
+  for(const u of [h,...b.foes]){u.next=Infinity;u.speed=0}
+  return {b,h}
+}
+test('Elian fires instant single-target beams, refocuses and sends Heavenfall to every foe',()=>{
+  const {b,h}=lightBattle('elian'),[front,middle,rear]=b.foes
+  b.focusOn(h,rear)
+  assert.ok(b.use(h.id))
+  assert.equal(b.shots.length,1)
+  assert.equal(b.shots[0].v,rear)
+  assert.equal(b.shots[0].travel,false)
+  b.step(.2)
+  assert.ok(rear.hp<rear.max)
+  assert.equal(front.hp+middle.hp,10000)
+  assert.equal(rear.stun,0)
+  const basic=v=>{
+    const before=v.hp
+    h.cast={v}
+    b.release(h)
+    const shot=b.shots.pop()
+    assert.equal(shot.travel,false)
+    b.impact(shot)
+    return before-v.hp
+  }
+  const focused=basic(rear)
+  assert.ok(focused>basic(front))
+  assert.equal(b.events.filter(e=>e.kind==='beam').length,3)
+  b.step(.6)
+  assert.ok(b.use(h.id,true))
+  assert.deepEqual(b.shots.map(s=>s.v),b.foes)
+  b.step(.6)
+  assert.ok(b.foes.every(v=>v.stun>b.time&&v.hp<v.max))
+})
+test('Arthur gains a fresh barrier on every third basic or active hit',()=>{
+  const {b,h}=lightBattle('arthur')
+  const v=b.foes[0]
+  assert.ok(b.use(h.id))
+  assert.equal(b.shots.length,2)
+  b.step(.4)
+  assert.equal(h.sunHits,2)
+  assert.ok(!h.barrier)
+  const hit=()=>b.impact({u:h,v,raw:10})
+  hit()
+  const size=Math.round(h.max*.06*1.05)
+  assert.equal(h.barrier,size)
+  h.barrier--
+  hit();hit();hit()
+  assert.equal(h.barrier,size)
+})
+test('Solar Crown hits only enemies in the marked area at impact, even if the target dies',()=>{
+  for(const falls of [false,true]){
+    const {b,h}=lightBattle('arthur'),[front,near,far]=b.foes
+    b.focusOn(h,far)
+    assert.equal(b.use(h.id,true),false)
+    assert.equal(h.energy,100)
+    b.focusOn(h,front)
+    assert.ok(b.use(h.id,true))
+    assert.equal(b.shots[0].area.radius,175)
+    b.step(.25)
+    assert.equal(near.hp,near.max)
+    if(falls){
+      front.hp=0
+      near.x=746
+      far.x=570;far.y=505
+    }else near.x=745
+    b.step(.22)
+    assert.equal(near.hp<near.max,!falls)
+    assert.equal(far.hp<far.max,falls)
+    assert.ok((falls?far:near).stun>b.time)
+    assert.equal(h.sunHits,undefined)
+  }
+})
 test('Mara intercepts attacks for three seconds while normal parry rules still apply',()=>{
   const p=seed(true)
   p.parties[0]=[7,0,null,null,null]
@@ -229,32 +435,34 @@ test('Mara intercepts attacks for three seconds while normal parry rules still a
   assert.equal(ally.blocked,1)
 })
 
-test('v2 upgrade appends eight heroes once and preserves an existing copy at ID 17',()=>{
+test('v2 upgrade appends eight heroes once and merges a duplicate from ID 17',()=>{
   const old=seed(true)
   old.version=2
   for(const h of Object.values(old.heroes))if(h.instanceId>=17)delete old.heroes[h.instanceId]
   old.nextInstanceId=17
-  const copy=grantHero(old,'brann')
+  const copy=old.heroes[17]=createInstance('brann',old.nextInstanceId++)
   old.practiceClaimed=true
   copy.level=8
   old.parties[2][1]=17
   old.gear=[{owner:null,slot:4,rarity:2}]
   equipItem(old,0,17)
   const updated=decodeSave(JSON.stringify(old))
-  assert.equal(updated.version,5)
-  assert.deepEqual(updated.heroes[17],copy)
+  assert.equal(updated.version,7)
+  assert.equal(updated.heroes[17],undefined)
+  assert.equal(updated.heroes[6].level,8)
+  assert.equal(updated.fragments.brann,1)
   assert.equal(updated.heroes[18].heroDefinitionId,'garrick')
   assert.equal(updated.nextInstanceId,26)
-  assert.deepEqual(updated.parties,old.parties)
-  assert.deepEqual(updated.gear,[{...old.gear[0],role:'Tank',setId:'skyward'}])
+  assert.equal(updated.parties[2][1],6)
+  assert.deepEqual(updated.gear,[{...old.gear[0],owner:6,role:'Tank',setId:'skyward'}])
   assert.deepEqual(decodeSave(JSON.stringify(updated)),updated)
 })
 
 test('Mercenary hits use their own defense, poison, targeting and elite effects',()=>{
-  function scenario(name){
+  function scenario(name,floor=7){
     const p=seed(true),id=Object.values(p.heroes).find(h=>h.heroDefinitionId===name).instanceId
     p.parties[0]=[id,null,null,null,null]
-    const b=new Battle(p,stageFor(p,7)),h=b.allies[0],v=b.foes[1]
+    const b=new Battle(p,stageFor(p,floor)),h=b.allies[0],v=b.foes.find(m=>m.elite||m.grade==='miniboss')
     h.crit=0
     v.hp-=10
     return {b,h,v}
@@ -272,10 +480,53 @@ test('Mercenary hits use their own defense, poison, targeting and elite effects'
   assert.equal(axe.v.exposedUntil,5)
   const hunt=scenario('tarek')
   hunt.b.impact({u:hunt.h,v:hunt.v,raw:100,skill:true})
-  assert.equal(hunt.h.total,Math.round(13000/(100+2*hunt.v.def)))
+  assert.equal(hunt.h.total,Math.round(13000*1.05/(100+2*hunt.v.def)))
   const crossbow=scenario('briska')
   crossbow.h.energy=100
   crossbow.b.use(crossbow.h.id,true)
   assert.equal(crossbow.b.shots.length,1)
   assert.equal(crossbow.b.shots[0].v,crossbow.v)
+  const lich=scenario('tarek',5)
+  lich.b.impact({u:lich.h,v:lich.v,raw:100,skill:true})
+  assert.equal(lich.h.total,Math.round(13000*1.05/(100+2*lich.v.def)))
+  lich.b.foes[0].hp=1
+  lich.h.energy=100
+  lich.b.use(lich.h.id,true)
+  assert.equal(lich.b.shots[0].v,lich.v)
+})
+
+test('Every 1★ and 2★ ultimate hits its intended targets, including repeated strikes and defensive casts',()=>{
+  const p=seed(true)
+  const recruits=summonedDefinitions.filter(h=>h.originStar<=2)
+  assert.equal(recruits.length,19)
+  for(const def of recruits){
+    const id=Object.values(p.heroes).find(h=>h.heroDefinitionId===def.id).instanceId
+    p.parties[0]=[id,0,null,null,null]
+    const b=new Battle(p,stageFor(p,7)),[hero,ally]=b.allies
+    hero.x=b.foes[0].x-95;hero.y=b.foes[0].y
+    hero.energy=100
+    b.foes[2].markedUntil=5
+    assert.ok(b.use(id,true),def.name)
+    if(def.class==='Tank'){
+      assert.equal(b.shots.length,0)
+      assert.equal(hero.shield,7)
+      assert.equal(ally.shield,['mara','tilda','sella'].includes(def.id)?7:0,def.name)
+    }else{
+      const targets=new Set(b.shots.map(s=>s.v))
+      assert.equal(targets.size,def.id==='marek'?b.foes.length:1,def.name)
+      if(def.id==='tarek')assert.ok(targets.has(b.foes[1]))
+      if(def.id==='lio')assert.ok(targets.has(b.foes[2]))
+      if(def.id==='pell')assert.equal(b.shots.length,3)
+      if(def.id==='rovan')assert.equal(b.shots.length,4)
+    }
+  }
+})
+test('Hero Lodge only increases battle EXP, with a matching bonus on both Daily types',()=>{
+  const p=seed()
+  p.city[6]=4
+  for(const dungeon of [0,1])complete(p,stageFor(p,1,dungeon))
+  assert.equal(p.heroes[6].level,2)
+  assert.equal(p.heroes[6].experience,44)
+  complete(p,stageFor(p,1))
+  assert.equal(p.heroes[7].experience,86)
 })

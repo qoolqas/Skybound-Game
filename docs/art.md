@@ -1,12 +1,16 @@
 # Skybound Spire · Aset visual
 
+## Elite 4★
+
+[Master PNG dan prompt](elite-art.md) menggunakan satu kartu dan satu lembar transparan 4 × 4 per hero. Jalankan `node tools/pack-heroes.cjs --elite` dengan Sharp untuk membuat empat WebP per hero. Pengemas mengatur titik pinggul tiap pose secara manual dan menghasilkan ukuran sel yang sama dengan 1★ dan 2★.
+
 ## Arahan v0.4 untuk Common Folk
 
 Gunakan kamera sejajar mata, komposisi tengah dengan ruang untuk label nama dan bintang. Per hero, simpan arahan kamera dan titik crop di `visualReferences`. Pertahankan pakaian warga tanpa zirah dan senjata sederhana dalam versi HD maupun chibi. Equipment tidak mengganti penampilan. [README](../README.md) memuat arahan fisik. Seluruh Common Folk sekarang memakai kartu dan sprite dari pengguna.
 
 ### Format aktual aset pengguna · 1★ dan 2★
 
-Sumber ada di `assets/1star/` dan `assets/2star/`. Simpan satu set per nama. Contoh struktur untuk Brann menggunakan alias Dunfell.
+Sumber ada di `example/assets/1star/` dan `example/assets/2star/`. Simpan satu set per nama. Contoh struktur untuk Brann menggunakan alias Dunfell.
 
 | Folder | Contoh | Format aktual |
 | --- | --- | --- |
@@ -42,9 +46,9 @@ Gunakan [halaman prompt](hero-prompts.html) atau [contoh lengkap Brann](brann-pr
 
 ## Riwayat aset original
 
-Peta interaktif City memakai `example/Fantasy Tower City Game Map (1).png` langsung dari pengguna. Posisi label bangunan ditentukan dalam persentase gambar di `src/city.js`.
+Peta interaktif City memakai `assets/city.webp` dengan referensi `example/Fantasy Tower City Game Map (1).png` langsung dari pengguna. Posisi label bangunan ditentukan dalam persentase gambar di `src/city.js`.
 
-Ilustrasi dibuat dengan ImageGen bawaan. Referensi kartu dan sprite Alden ada di `example/`. Preview besar Alden memakai gambar kartu asli. `tools/pack.cjs` memotong dan mengemas hasil generasi ke WebP dengan Sharp. Tombol dan ornamen antarmuka memakai SVG lokal.
+Ilustrasi dibuat dengan ImageGen bawaan. Kartu Alden ada di `assets/alden-preview.png` dan referensi sprite di `example/`. Preview besar Alden memakai gambar kartu asli. `tools/pack.cjs` memotong dan mengemas hasil generasi ke WebP dengan Sharp. Tombol dan ornamen antarmuka memakai SVG lokal.
 
 ## assets/spire.webp
 
@@ -56,7 +60,7 @@ Beautiful original hand painted Japanese anime fantasy RPG 2D side-view battle b
 
 ## assets/hero0.webp – assets/hero5.webp
 
-Referensi — example/Alden_ Three-Star Crimson Swordmaster.png
+Referensi — assets/alden-preview.png
 
 Create a polished game portrait art sheet 3 columns and 2 rows, EXACTLY SIX equally sized vertical portrait illustrations side by side full bleed edge-to-edge panels. Overall 9:8 ratio. No margins, no gutters, NO frames, NO symbols, NO UI, NO words, no stars, no text. Use the reference image only for the beautiful anime illustration style and identity of the first hero. These are six different adult heroes in the same RPG. Highly detailed exquisite classic anime GACHA CARD art, regular adult anime proportions, NOT chibi. Dynamic waist-up closeups, hair near top, face centered horizontally at upper third inside every panel. Flowing fabrics, gold glints and flecks, rich colors, polished eyes and hair, painterly anime backgrounds tinted with each palette, atmospheric rimlighting. All equally prominent. Left to right top row 1 2 3, bottom row 4 5 6. 1. Alden a crimson red spiky short haired male Warrior in silver armor and red scarf cape with sword, red eyes like reference. 2. Lyra a female elven archer with long mint green hair, pointed ears, green ranger cloak and a bow. 3. Kael a muscular male tank knight with short dark navy hair, blue cape and heavy silver armor, large blue shield. 4. Selene a beautiful lavender long haired female mage with a wide brim deep violet witch hat with gold stars and purple orb staff. 5. Aria a female cleric with long blonde hair, white and gold headband and white gold high collar priestess robes, blue jewel, holy staff. 6. Ren a young man assassin with silver short messy hair, black scarf covering lower face and black armor with purple trim, dual daggers.
 
@@ -83,7 +87,102 @@ Row 3 HIT REACTION: Same six heroes flinching and leaning back, eyes squeezed sh
 Row 4 DEFEATED: Same six heroes knocked out, lying fully horizontally on the ground, eyes closed, head on left and feet to the right. 
 Exactly FOUR rows and SIX evenly spaced columns in each row, same order as reference. No magic effects or particles.
 
-## assets/monsters.webp
+## Arena khusus boss
+
+Ketiga ilustrasi memakai ImageGen bawaan dan dikemas ke WebP kualitas 91. Setiap prompt terdiri dari bagian umum diikuti arahan untuk satu arena. Berkas di bawah ini dipakai untuk pratinjau lantai dan pertarungan.
+
+```text
+Create one ultrawide landscape 2:1 edge-to-edge game BACKGROUND illustration for a lavish 2D side-view fantasy JRPG boss battle. High-end hand painted anime environment, luminous layered atmospheric perspective, refined painterly edges, rich jewel colors, spectacular scale. Perfectly centered horizon, straight-on symmetrical view across an empty arena, camera slightly elevated. CRITICAL game layout: top 48% is spectacular epic architecture, a clearly recognizable ornate empty high-backed throne on a shallow distant dais centered around 36% image height, framed by huge flanking features. LOWER 52% must be an uninterrupted, perfectly flat wide walkable stone floor extending from left edge to right edge all the way to camera, subtle perspective slabs, a very understated inlaid elliptical ornament, quiet midtone underfoot. All steps, hazards, pillars, lights and clutter stay behind the far edge of the floor entirely in upper half. Absolutely no people, monsters, characters or silhouettes, no UI, lettering, symbols of text, borders or watermarks. No foreground objects, no foreground stairs.
+```
+
+[black-crown.webp](../assets/black-crown.webp)
+
+```text
+The Black Crown, a fallen sky citadel's immense Gothic throne hall high above luminous clouds at a golden eclipse. Towering black and gilded flying buttresses and ribs soar out of view. Cascades of long torn black velvet banners with embroidered gold wing crests and deep burgundy lining. Behind the imposing empty black iron and gold spiked throne a radiant pale gold eclipse halo through a vast broken lancet arch, floating castle spires in the luminous mist. Twin colossal winged stone reliefs integrated into flanking pillars. Diagonal warm shafts of light across deep blue violet shadows, tiny drifting gold dust. Aged slate blue-grey marble battlefield with restrained antique gold filigree and soft honey reflections. Majestic, solemn, ominous.
+```
+
+[winter-throne.webp](../assets/winter-throne.webp)
+
+```text
+Throne of Winter. Ethereal moonlit palace of the frost sorceress. An extravagant empty throne carved from a fan of translucent sapphire ice blades in a vast open cathedral of frozen crystal and silver. Towering faceted blue crystal columns, sweeping silver filigree arches, hanging icicles and fine chains with teardrop jewels, tiny glimmering snow motes. A huge luminous pale moon behind the central crown of ice, through open arches a flowing turquoise and lavender aurora over midnight mountains. Refractions and elegant argent detailing. Calm blue periwinkle glacial floor made from wide polished frost stone slabs, muted moonlit reflections and faint delicate inset snowflake pattern. Keep floor medium blue, no white glare. Breathtaking and regal.
+```
+
+[cinder-altar.webp](../assets/cinder-altar.webp)
+
+```text
+Crown of Cinders, the volcanic dragon king's caldera throne altar. Monumental obsidian citadel built into a volcano above a sea of molten gold lava. Enormous sculpted black basalt DRAGON WINGS sweeping out symmetrically behind the central empty black and bronze throne with a blazing molten crown, towering jagged spires and heavy suspended iron chains, curtains of lava falling from impossibly high ledges far behind the platform. Through the opening a violent glowing orange red volcanic sky with smoke. Ember sparks in the distant air, exquisite brass ornament. Dramatic orange rim lighting separates layered shapes. Dark cool charcoal plum basalt slab floor, dim bronze inlays, muted reflected furnace light, no lava or bright cracks on the fighting surface. Intimidating, apocalyptic grandeur.
+```
+
+## Motion dan actions musuh
+
+Setiap monster dan boss memakai [satu atlas WebP](../assets/monsters/) dengan nama sesuai ID di [tower.js](../src/tower.js). Gunakan `node tools/pack-monsters.cjs` dengan Sharp untuk mengemas ulang. Jalankan `node tests/monster-motion.cjs` dengan Playwright dan Chrome untuk mengecek ukuran atlas, garis kaki, dan pemilihan frame.
+
+| Baris | Kolom 1 | Kolom 2 | Kolom 3 | Kolom 4 |
+| --- | --- | --- | --- | --- |
+| 1 | Langkah 1 | Langkah 2 | Langkah 3 | Langkah 4 |
+| 2 | Diam | Ancang-ancang | Kontak | Pemulihan |
+| 3 | Persiapan kekuatan | Bertahan | Terpukul | Tumbang |
+
+Semua sel berukuran 340 × 288 dengan titik acuan (170, 276). Skala ditentukan sekali per monster dari pose diam dan ruang yang dibutuhkan keseluruhan set. Dread Knight memakai titik pinggul manual agar ayunan pedang dan jubah tidak menggeser badan. Pose dipilih oleh [battle-fx.js](../src/battle-fx.js) berdasarkan jarak tempuh dan waktu simulasi. Gambar diam musuh dari atlas lama tidak digunakan lagi.
+
+### Sumber dan prompt ImageGen bawaan
+
+Tiap PNG transparan memuat dua karakter. Referensi memakai atlas lama yang diperkecil ke lebar 900 piksel. Gabungkan prompt umum dan baris Monster A / Monster B untuk masing-masing file.
+
+```text
+Create ONE portrait 1024x1536 TRANSPARENT PNG video game sprite atlas. EXACTLY 4 columns and 6 rows of equally sized square cells. EXACTLY 24 isolated small full-body chibi sprites, no grid lines, no text, no effects, no ground shadow, no other objects. Attached art is the identity and line art reference for TWO specific monsters. Preserve chibi proportions, bold dark outline, detailed clean cel shading, costume and palette. ALL characters face LEFT in all cells, side-on orthographic, feet near bottom, same head and body size in every frame. Keep every weapon, horn, and cape within its cell, generous transparent gutters between all drawings. No clipping or touching.
+TOP THREE ROWS repeat monster A ONLY. BOTTOM THREE ROWS repeat monster B ONLY. Each block of 12 sprites has the same order:
+First row of FOUR: four distinct phases of a run cycle moving left, legs apart, passing, opposite stride, airborne.
+Second row of FOUR: idle ready standing, windup lifting weapon or limb, ATTACK contact extended toward left, follow-through recovery.
+Third row of FOUR: charging power pose, defensive brace, knocked back flinching in pain, defeated flat on ground.
+```
+
+- [0.png](../example/assets/monsters/source/0.png) · winter.webp · Monster A: Winter Regent, blue-caped ice queen with silver horned crown and icy lance (rightmost column), thrusts lance. Monster B: Rimecaller, little blue wizard with broad hat and crystal staff (first column), points staff to cast.
+- [1.png](../example/assets/monsters/source/1.png) · cinder.webp · Monster A: Ember Sovereign, massive black dragon king with crimson bat wings, gold-trimmed black armor and fiery greatsword (rightmost column), swings blade. Monster B: Cinder Imp, small red winged devil with flaming hair and trident (first column), thrusts fork.
+- [2.png](../example/assets/monsters/source/2.png) · monsters.webp · Monster A: Dread Knight in black and gold horned closed helmet with red eye slit, long red cape and wide crimson sword (last column), swings sword. Monster B: Green goblin with brown hood and spiked wooden club (second column), swings club.
+- [3.png](../example/assets/monsters/source/3.png) · monsters.webp · Monster A: hooded skeleton Bone Archer with wooden bow and arrows (third column), draws bow then shoots. Monster B: moss green stone golem (fifth column), huge rock fist punch.
+- [4.png](../example/assets/monsters/source/4.png) · monsters.webp · Monster A: Azure Slime angry jelly blob (first column), bounces and spits. Monster B: Dire Wolf, gray shaggy wolf on four paws (fourth column), gallops on all fours then lunges to bite.
+- [5.png](../example/assets/monsters/source/5.png) · winter.webp · Monster A: Glacier Guard, ice golem holding ice shield (second column), punches. Monster B: Snow Priest, purple hooded white owl with holy book (fourth column), opens book to cast.
+- [6.png](../example/assets/monsters/source/6.png) · cinder.webp · Monster A: Pyre Seer, purple witch carrying fireball (second column), projects fire with her hand. Monster B: Basalt Hulk, coal golem with orange lava cracks (third column), massive punch.
+- [7.png](../example/assets/monsters/source/7.png) · winter.webp dan cinder.webp · Monster A: Frostfang, white fox with turquoise tail on four paws (third column of winter image), pounces. Monster B: Ash Prowler, black panther with flaming tail on four paws (fourth column of fire image), pounces.
+
+### Pengawal dan Winter Regent
+
+Empat sumber ini dibuat dengan ImageGen bawaan. Gabungkan prompt umum berikut dengan deskripsi A dan B di bawahnya. Kemas khusus empat sumber ini dengan `node tools/pack-monsters.cjs 8 9 10 11`, lalu uji dengan `node tests/monster-motion.cjs --escorts`. Winter Regent versi tombak dalam 0.png diarsipkan. Versi mage dari 10.png memakai ID 10.
+
+```text
+Create ONE portrait 1024x1536 TRANSPARENT PNG game animation atlas exactly following reference layout and art style. EXACTLY 4 columns and 6 rows of uniform square cells, 24 separated full body chibi sprites total. Pure alpha background, NO grid lines, text, effects, floor or ground shadows. ALL sprites look LEFT side on, detailed crisp cel shading with bold dark outlines. Same body scale and costume in all poses. Generous transparent gutters all around each sprite including weapons. No clipping. Replace the two reference characters according to descriptions below.
+TOP THREE ROWS ONLY character A. BOTTOM THREE ROWS ONLY character B. Each character has 12 distinct poses in this order:
+First row of FOUR: run cycle moving left legs spread, passing, opposite stride, airborne, cloth animating.
+Second row of FOUR: standing idle ready, windup raising weapon or arm, strong ATTACK extending to left, follow-through recovery.
+Third row of FOUR: charging power pose raised arms, defensive brace, hit knocked back in pain, defeated lying flat on ground.
+```
+
+- [8.png](../example/assets/monsters/source/8.png) dengan referensi [2.png](../example/assets/monsters/source/2.png)
+
+```text
+A: Citadel Tank, broad heavily armored black iron sentinel, closed barrel helmet with narrow red eye slit and red plume, gold trim, enormous tall dark gothic tower shield bearing red and gold wing emblem held in front, performs shield bash. B: Lich, sinister ivory skull face with luminous violet eye sockets in deep purple hood, spiked antique golden crown, ragged flowing purple robes, bony hands, short purple orb scepter, extends hand to summon. No sword.
+```
+
+- [9.png](../example/assets/monsters/source/9.png) dengan referensi [2.png](../example/assets/monsters/source/2.png)
+
+```text
+A: Hollow Knight, a tiny foot soldier in dented silver steel kettle helmet with narrow black visor and two purple eyes, purple torn scarf streaming behind, lightweight steel armor, short steel sword slashes. No horns or shield. B: Frostguard, imposing bulky white and blue armored polar bear warrior with snarling white furry bear head, ears, sapphire pauldrons, and oversized blue crystal shield marked with white snowflake, bashes with shield.
+```
+
+- [10.png](../example/assets/monsters/source/10.png) dengan referensi [0.png](../example/assets/monsters/source/0.png)
+
+```text
+A: Winter Regent as a regal adult Frost Mage. Keep her reference A white hair, elegant silver horned crown, blue eyes, snowflake blue cape with white fur mantle. NEW full length layered blue and white sorceress gown, oversized silver CRESCENT staff with floating cyan orb in its center. She floats gracefully, sweeps staff in arcs and casts ice with outstretched open hand. NO spear or lance, no blades. B: Snow Priest, small round white snowy owl cleric with amber eyes, purple bishop's hood with gold edging, ornate open blue spellbook held in front with wings. Raises book to heal.
+```
+
+- [11.png](../example/assets/monsters/source/11.png) dengan referensi [6.png](../example/assets/monsters/source/6.png)
+
+```text
+A: Pyre Seer, upgrade reference A into a formidable fire oracle with flowing lavender hair, sweeping crimson pointed headdress with gold sunburst tiara, gold trimmed long flame-red and dark violet robes and bright orange fire orb in hand, casts flame with open hand. B: Basalt Hulk upgrade reference B to a massive volcanic guardian with obsidian rocky muscles, glowing lava fissures, heavy bronze bands on both wrists, horned magma head and spiny black crystal shoulders, charges one giant fist for a stunning punch.
+```
+
+## example/assets/monsters.webp (arsip)
 
 Atlas baru dibuat dengan ImageGen bawaan dari baris musuh di `assets/atlas.webp`. Jalankan `node tools/pack.cjs <folder-output> --monsters` untuk mengemas empat baris animasi dari hasil generasi.
 

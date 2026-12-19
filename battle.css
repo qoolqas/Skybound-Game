@@ -12,6 +12,16 @@
   position:absolute;inset:2.6% 2% auto;font-size:clamp(14px,1.24vw,24px);pointer-events:none
 }
 #battleHUD .row{pointer-events:auto}
+.finalBlow{
+  position:absolute;inset:auto 0 0;height:var(--bar);pointer-events:none;
+  display:grid;align-content:center;justify-items:center;text-align:center;gap:5px;
+  color:#fff5da;background:linear-gradient(90deg,#041027db,#081429fa,#041027db);
+  font-size:clamp(14px,1.45vw,22px);border-top:1px solid #f0c36d88
+}
+.finalBlow b{font:700 clamp(22px,2.6vw,36px) var(--serif);color:#ffda83;letter-spacing:.04em}
+.finalBlow.loss{border-color:#ff9279}
+.finalBlow.loss b{color:#ff9279}
+.finalBlow span{padding:0 12px}
 #battleHUD .sub,.timepiece {
   font-weight:bold;line-height:1;min-width:3em;padding:.68em .85em;
   color:#ffedbf;border:1px solid #d5b87f;border-radius:8px;background:#091f42e8;box-shadow:0 2px 6px #041b385e
@@ -25,6 +35,7 @@
 #progress{font-size:.88em}
 .boss{top:3em;text-align:center;font-weight:700;text-shadow:0 1px 3px #000;width:min(30vw,420px);padding:.4em 1em .7em;border-radius:6px;background:#280e23db}
 .boss span{display:block;margin-bottom:.4em;font-size:.9em}
+.boss.incoming{background:#540f1cf5;box-shadow:0 0 0 2px #ff9749,0 0 20px #ff382587;color:#fff0bc}
 .boss b{background:linear-gradient(#ff9575,#de263b)}
 #commands {
   display:flex;align-items:center;justify-content:center;gap:1vw;padding:0 1.6%;
@@ -72,6 +83,13 @@
 .recap{display:grid;grid-template-columns:1.25fr repeat(3,1fr);text-align:right;gap:6px;padding:12px;background:#04112466;border-radius:6px;font-variant-numeric:tabular-nums}
 .recap :nth-child(4n+1){text-align:left}
 .recap b{color:var(--gold)}
+.defeatView .body{gap:10px;padding-block:14px 0}
+.defeatCause{background:linear-gradient(100deg,#54263cc9,#191c36);border-left:3px solid #f59179;padding:12px 14px;border-radius:5px}
+.defeatCause h3{color:#ffb499}
+.defeatView .defeatCause p{color:#ffefde;font-size:.94em}
+.defeatTips .entry{font-size:.92em;line-height:1.4;padding:9px 0;color:#deedff}
+.defeatTips .sub{padding:.5em .7em;color:var(--gold)}
+.defeatView .body>.between:last-child{position:sticky;bottom:0;padding:10px 0 14px;background:#101f3e;border-top:1px solid #b399625e}
 @media(max-width:990px){
   #commands{gap:.6vw;padding:0 .6%}
   .command{padding:.35em}
@@ -169,3 +187,7 @@
   #battleHUD .battleTools{gap:.25em}
 }
 
+
+.command .unit{position:relative;width:100%;text-align:left;border-radius:6px}
+.command .unit.focused .combatFace{box-shadow:0 0 0 2px #ffda74}
+.command .unit[aria-pressed=true]{outline:2px solid #69cfff;box-shadow:0 0 14px #359aff77}
