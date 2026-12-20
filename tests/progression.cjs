@@ -17,7 +17,7 @@ test('Original stars, reserved Ren slot and stable summon pools',()=>{
   assert.equal(summon(p,1,()=>.99)[0].id,7)
   assert.equal(p.fragments.fenna,1)
   assert.equal(p.nextInstanceId,8)
-  complete(p,stageFor(p,2))
+  complete(p,stageFor(p,2),()=>.9)
   assert.equal(p.heroes[5],undefined)
   assert.equal(poolFor(p,3).length,6)
   assert.equal(stageFor(p,1,1,1).cost,20)
@@ -73,7 +73,14 @@ test('Tower expansion applies grade once and preserves growth across all chapter
       const chapter=Math.floor((floor-1)/10)
       if(floor>1){H+=1400*(chapter+1);A+=floor<=10?1300:2000}
       const s=stageFor(p,floor)
-      assert.deepEqual(monsterStats(sample,s),{hp:Math.round(H*hp),atk:Math.round(A*atk),def:4+def+chapter*2})
+      const scale=(normal,boss)=>s.boss?boss[chapter]:
+        normal[Math.max(0,chapter-1)]*(10-floor%10)/10+normal[chapter]*(floor%10)/10
+      const h=scale([1,1.04,1.09,1.15,1.24,1.44],[1,1.08,1.18,1.40,2.10,1.95])
+      const a=scale([1,1.02,1.06,1.12,1.22,1.35],[1,1.04,1.10,1.20,1.48,2])
+      const actual=monsterStats(sample,s)
+      assert.ok(Math.abs(actual.hp-H*hp*h)<=.50001)
+      assert.ok(Math.abs(actual.atk-A*atk*a)<=.50001)
+      assert.equal(actual.def,4+def+chapter*2)
     }
   }
 })
@@ -105,48 +112,46 @@ test('Boss gear boosts damage against the boss only and reduces only pulse hits'
     return [hit(hero,boss),hit(hero,guard),hit(boss,hero),hit(boss,hero,{pulse:true})]
   }
   assert.deepEqual(hits(0),[100,100,100,100])
-  assert.deepEqual(hits(1),[115,100,100,85])
-  assert.deepEqual(hits(2),[130,100,100,70])
+  assert.deepEqual(hits(1),[105,100,100,95])
+  assert.deepEqual(hits(2),[110,100,100,90])
 })
 test('Boss preparation on Auto rewards mixed gear, skills and level without locking entry',()=>{
   const {trial}=require('../tools/boss-balance.cjs')
-  // Kragor, no healer. Change just the main hand on each hero.
-  assert.equal(trial(1,3,'rare',{level:12}).win,false)
-  assert.equal(trial(1,3,'mixed',{level:12}).win,true)
-  // Ember Sovereign, starter trio with Selene and Aria.
-  assert.equal(trial(4,1,'mixed').win,true)
-  assert.equal(trial(4,1,'rare').win,false)
-  assert.equal(trial(4,1,'mixed',{skill:1}).win,false)
-  assert.equal(trial(4,1,'mixed',{level:24}).win,false)
+  // Same mixed 2★ and 3★ party. Upgrade main hand, off hand and chest only.
+  assert.equal(trial(5,2,'prepared').win,true)
+  assert.equal(trial(5,2,'rare').win,false)
+  assert.equal(trial(5,2,'prepared',{skill:1}).win,false)
+  assert.equal(trial(5,2,'prepared',{level:30}).win,false)
 })
-test('Boss sustain rewards a healer but allows a prepared party to use potions instead',()=>{
+test('Boss sustain rewards a healer but allows prepared teams to use potions instead',()=>{
   const {trial}=require('../tools/boss-balance.cjs')
-  // Same four allies. Aria or Ren takes the final slot.
-  for(const chapter of [4,5]){
-    assert.equal(trial(chapter,2,'mixed').win,true)
-    assert.equal(trial(chapter,3,'mixed').win,false)
-    assert.equal(trial(chapter,3,'mixed',{potion:'full'}).win,true)
+  for(const chapter of [3,4]){
+    assert.equal(trial(chapter,2,'full').win,true)
+    assert.equal(trial(chapter,3,'full').win,false)
+    assert.equal(trial(chapter,3,'full',{potion:'full'}).win,true)
   }
 })
 test('Tower expansion scales Epic recipes by tier for every class and slot',()=>{
-  assert.deepEqual(epicSets.map(s=>s.base),[10,13,16,19,22,25])
-  for(const role of roles)for(let slot=0;slot<7;slot++){
+  assert.deepEqual(epicSets.map(s=>s.base),[10,15,24,40,64,96])
+  for(const role of roles)for(let slot=0;slot<6;slot++){
     for(const [i,set] of epicSets.entries()){
       const a=modifiers({rarity:2,setId:set.id,role,slot})
-      assert.equal(a.atk,[0,1,6].includes(slot)?set.base:i+2)
-      assert.equal(a.hp,slot>=3?set.base*7:0)
-      assert.equal(a.def,[2,3,4].includes(slot)?Math.ceil(set.base/2):0)
-      const specialty=['physicalDef','physicalAtk','criticalRate','attackSpeed','magicAtk','healingPower'][roles.indexOf(role)]
-      assert.equal(a[specialty],role==='Archer'?(i+3)*.009:role==='Assassin'?(i+3)*.65:role==='Support'?i+4:i+3)
+      const shield=slot===1&&['Tank','Warrior'].includes(role)
+      if(slot<2)assert.equal(a[shield?'def':'atk'],Math.round(set.base*(slot===0?1.5:.8)))
+      else{
+        assert.equal(a.atk,undefined)
+        assert.deepEqual(a,modifiers({rarity:2,setId:set.id,role:'Tank',slot}))
+      }
       const cost=recipe(slot,2,set.id)
-      assert.equal(cost.gold,1200+300*i)
-      assert.equal(cost.ore,16+4*i+(slot<2?2:0))
+      const m=[130,115,85,120,100,75][slot]
+      assert.equal(cost.gold,[1800,2700,4100,6100,9100,13700][i]*m/100)
+      assert.equal(cost.ore,Math.round([18,24,33,45,60,81][i]*m/100))
     }
   }
 })
 test('Tower expansion keeps v7 progress, earned materials and original set identities',()=>{
   const old=seed()
-  Object.assign(old,{clear:30,quests:[4,5,6],cores:4,frost:2,ember:3})
+  Object.assign(old,{version:7,clear:30,quests:[4,5,6],cores:4,frost:2,ember:3})
   for(const k of ['acorns','tusks','fangs'])delete old[k]
   old.gear=['skyward','moonfrost','ashen'].map(setId=>({rarity:2,slot:0,setId,role:'Tank',owner:null}))
   const p=decodeSave(JSON.stringify(old))
@@ -193,7 +198,11 @@ test('All 60 floors can be cleared by a developed party without paid pulls',()=>
         h.level=floor-1;h.ascensionRank=Math.max(0,(floor-31)/10*2)
         h.skillLevels={active:Math.floor(h.level/5),ultimate:Math.floor(h.level/5),passive:5}
       }
-      p.city[1]=p.city[5]=3
+      p.city[1]=p.city[5]=p.city[3]=4
+      for(const id of party(p))for(const slot of [0,1,2,3,4,5]){
+        p.gear.push({role:definitionOf(p,id).class,slot,rarity:2,setId:epicSets[s.chapter-1].id,owner:null})
+        assert.ok(equipItem(p,p.gear.length-1,id))
+      }
     }
     const b=new Battle(p,s)
     b.step(121)
@@ -256,12 +265,12 @@ test('Class gear refuses wrong roles, returns replaced gear, and protects scarce
   p.city[2]=4;p.ember=0
   assert.equal(smith(p,'Mage',1,3),false)
   assert.equal(p.gold,3000)
-  p.ember=1
+  Object.assign(p,{gold:12000,ore:100,ember:1})
   assert.equal(smith(p,'Mage',1,3),false)
   assert.equal(smith(p,'Mage',1,2,'unknown'),false)
   assert.ok(smith(p,'Mage',1,2,'ashen'))
   assert.deepEqual([p.cores,p.frost,p.ember],[1,1,0])
-  for(const role of roles)for(let slot=0;slot<7;slot++)
+  for(const role of roles)for(let slot=0;slot<6;slot++)
     assert.ok(existsSync(__dirname+'/../assets/loot/'+gearIcon({role,slot})+'.webp'))
 })
 test('Crafted health potions share stock, require survival and allow two drinks per hero',()=>{
@@ -303,7 +312,7 @@ test('Formation swap, bench replacement and v3 gear survive save upgrade',()=>{
   old.gear.push({owner:3,slot:0,rarity:1})
   old.heroes[3].equipmentIds[0]=0
   const p=decodeSave(JSON.stringify(old))
-  assert.equal(p.version,7)
+  assert.equal(p.version,8)
   assert.equal(p.legacyHighestFloor,44)
   assert.equal(nextFloor(p),31)
   assert.equal(p.herbs,4)
@@ -320,22 +329,22 @@ test('Formation swap, bench replacement and v3 gear survive save upgrade',()=>{
 
 test('Every forge filter agrees with hero equipment rules across all sets and rarities',()=>{
   const p=seed(true)
-  complete(p,stageFor(p,2))
-  for(const role of roles)for(let slot=0;slot<7;slot++)for(let rarity=0;rarity<3;rarity++){
+  complete(p,stageFor(p,2),()=>.9)
+  for(const role of roles)for(let slot=0;slot<6;slot++)for(let rarity=0;rarity<3;rarity++){
     const g={role,slot,rarity,owner:null}
-    const expected=role==='Tank'&&slot===0?['Tank','Warrior','Assassin']:
-      ['Mage','Support'].includes(role)&&[0,1,6].includes(slot)?['Mage','Support']:[role]
+    const expected=slot>=2?roles:role==='Tank'&&slot===0?['Tank','Warrior','Assassin']:
+      ['Mage','Support'].includes(role)&&slot<2?['Mage','Support']:[role]
     assert.deepEqual(gearClasses(g),expected)
     for(const h of Object.values(p.heroes)){
       const wearer=definitionOf(p,h.instanceId).class
       assert.equal(canEquip(p,g,h.instanceId),expected.includes(wearer))
-      assert.equal(recipesFor(wearer,slot).includes(role),expected.includes(wearer))
+      assert.equal(recipesFor(wearer,slot).includes(role),slot>=2?wearer===role:expected.includes(wearer))
     }
   }
 })
 test('Sword and focus transfers keep owners, stats and saves consistent',()=>{
   const p=seed(true)
-  complete(p,stageFor(p,2))
+  complete(p,stageFor(p,2),()=>.9)
   assert.ok(smith(p,'Tank',0,0))
   assert.ok(smith(p,'Mage',0,0))
   for(const id of [2,0,14]){
@@ -408,18 +417,18 @@ test('v4 saves migrate pity, untyped weapons and retired rarity once without los
   old.heroes[2].resonanceRank=1
   assert.equal(decodeSave(JSON.stringify(old)).pityRemaining,10)
 })
-test('Chapter boss loot and matching Epic recipes use distinct art and exactly one matching material',()=>{
+test('Chapter boss loot and matching Epic recipes use distinct art and one matching material per piece',()=>{
   assert.deepEqual(rarities,['Normal','Rare','Epic'])
   for(const [i,set] of epicSets.entries()){
     const p=seed()
-    p.city[2]=3;p.ore=40
+    p.city[2]=3;p.ore=100;p.gold=20000
     const first=stageFor(p,set.floor)
     assert.equal(first.drop.setId,set.id)
     assert.equal(first.loot[set.theme.material],2)
     assert.equal(smith(p,'Tank',2,2,set.id),false)
-    complete(p,first)
+    complete(p,first,()=>.9)
     assert.equal(stageFor(p,set.floor).loot[set.theme.material],1)
-    assert.equal(recipe(2,2,set.id)[set.theme.material],1)
+    for(let slot=0;slot<6;slot++)assert.equal(recipe(slot,2,set.id)[set.theme.material],1)
     assert.ok(smith(p,'Tank',2,2,set.id))
     assert.equal(p.gear[1].setId,set.id)
     assert.equal(p[set.theme.material],1)
@@ -427,32 +436,31 @@ test('Chapter boss loot and matching Epic recipes use distinct art and exactly o
     assert.equal(set.floor,(i+1)*10)
   }
 })
-test('Set effects stack at 2, 3, 5 and 7, independently per set and per equipped slot',()=>{
+test('Set effects stack at 2, 3, 5 and 6, independently per set and per equipped slot',()=>{
   for(const set of epicSets){
     const p=seed(true)
     p.city[2]=3
-    Object.assign(p,{gold:50000,ore:500,[set.theme.material]:7})
-    const expected={hp:0,def:0,atk:0,speed:0}
-    for(let slot=0;slot<7;slot++){
+    Object.assign(p,{gold:100000,ore:600,[set.theme.material]:6})
+    const expected={hp:0,def:0,atk:0,speed:0,atkPercent:0,cooldownReduction:0}
+    for(let slot=0;slot<6;slot++){
       assert.ok(smith(p,'Warrior',slot,2,set.id))
       assert.ok(equipItem(p,slot,0))
-      const step=[2,3,5,7].indexOf(slot+1)
+      const step=[2,3,5,6].indexOf(slot+1)
       if(step!==-1){
-        const [key,n]=set.bonuses[step]
-        expected[key]+=n
+        Object.assign(expected,set.bonuses[step])
       }
       assert.deepEqual(stats(p,0).setBonus,expected)
     }
     const full=stats(p,0)
-    assert.equal(full.sets[set.id],7)
+    assert.equal(full.sets[set.id],6)
     assert.equal(stats(p,1).sets[set.id],0)
     assert.deepEqual(stats(decodeSave(JSON.stringify(p)),0),full)
-    assert.ok(equipItem(p,6,null))
+    assert.ok(equipItem(p,5,null))
     assert.notDeepEqual(stats(p,0).setBonus,expected)
   }
   const mixed=['skyward','skyward','moonfrost','moonfrost','moonfrost','ashen','ashen']
     .map((setId,slot)=>({setId,slot,rarity:2}))
-  assert.deepEqual(setProgress(mixed).bonus,{hp:34,def:15,atk:10,speed:0})
+  assert.deepEqual(setProgress(mixed).bonus,{hp:170,def:10,atk:45,speed:0,atkPercent:0,cooldownReduction:0})
 })
 
 test('v5 merges duplicates, keeps upgrades, redirects gear and converts old potion stock',()=>{
@@ -703,10 +711,10 @@ test('First clear grants chapter gems on all 60 floors, including milestones',()
   for(let floor=1;floor<=60;floor++){
     const before=p.gems
     complete(p,stageFor(p,floor))
-    assert.equal(p.gems-before,100*Math.ceil(floor/10))
-    assert.equal(stageFor(p,floor).loot.gems,floor%5===0?10:undefined)
+    assert.equal(p.gems-before,[100,200,350,600,1000,1750][Math.floor((floor-1)/10)])
+    assert.equal(stageFor(p,floor).loot.gems,floor%5===0?[10,15,22,32,48,70][Math.floor((floor-1)/10)]:undefined)
   }
-  assert.equal(p.gems,21000)
+  assert.equal(p.gems,40000)
   delete p.tonic
   assert.equal(decodeSave(JSON.stringify(p)).tonic,0)
 })

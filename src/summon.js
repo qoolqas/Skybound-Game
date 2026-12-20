@@ -25,7 +25,8 @@ function summonPanel(){
 function pullHeroes(count){
   if(page!=='summon')return
   const results=summon(p,count)
-  if(!results.length)return toast('Not enough gems')
+  if(!results.length)return toast('Not enough Diamonds')
+  for(const roll of results)if(roll.label==='New hero')p.heroes[roll.id].arrivedAt=Date.now()
   // Commit the roll before the cinematic. Skip and replay of the UI never reroll.
   save()
   pendingPull=results

@@ -58,11 +58,25 @@ tactics.push(
   {reach:140,speed:305,def:9,flanker:true}
 )
 // Sum the extra growth for floors completed in each band. No reset at boundaries.
+// Interpolate between chapter ends. Boss rooms include their guards and summons.
+// Keep short objective timers playable with partial sets between bosses.
+const towerCurve=[
+  // HP, ATK, boss room HP, boss room ATK
+  [1,1,1,1],
+  [1.04,1.02,1.08,1.04],
+  [1.09,1.06,1.18,1.10],
+  [1.15,1.12,1.40,1.20],
+  [1.24,1.22,2.10,1.48],
+  [1.44,1.35,1.95,2.00]
+]
 function towerGrowth(floor){
   const chapter=Math.floor((floor-1)/10)
   let hp=1+.14*(floor-1)
   for(let band=1;band<=chapter;band++)hp+=.14*(floor-10*band)
-  return {hp,atk:1+.13*(floor-1)+.07*Math.max(0,floor-10),def:2*chapter}
+  const atk=1+.13*(floor-1)+.07*Math.max(0,floor-10)
+  const end=towerCurve[chapter],start=towerCurve[Math.max(0,chapter-1)]
+  const scale=i=>floor%10===0?end[i+2]:start[i]+(end[i]-start[i])*(floor%10)/10
+  return {hp:hp*scale(0),atk:atk*scale(1),def:2*chapter}
 }
 function monsterStats(m,stage){
   const n=stage.floor-1,def=tactics[m.family].def
@@ -112,7 +126,7 @@ class Battle {
     this.inventory=p
     const ids=party(p).filter(id=>id!==null).map(id=>p.heroes[id].heroDefinitionId)
     if(new Set(ids).size!==ids.length)throw Error('Duplicate hero in party')
-    this.time=this.elapsed=this.kills=this.parries=0
+    this.time=this.elapsed=this.kills=this.parries=this.ultimates=this.breaks=0
     this.result=null
     this.events=[]
     this.shots=[]
@@ -128,7 +142,8 @@ class Battle {
       const kit=kits[role]
       return [unitAt(...anchors[slot],{
         ...h,...kit,...s,id,role,slot,heroDefinitionId:h.id,passive:passivePower(h,p.heroes[id].skillLevels.passive||1)/100,enemy:false,ai:classAI[role],
-        bossGear:bossGear(p,id,stage),spriteIndex:h.assetReferences.battle.column,skill:active.name,ult:ultimate.name,
+        bossGear:bossGear(p,id,stage),bossResistance:bossResistance(p,id,stage),
+        spriteIndex:h.assetReferences.battle.column,skill:active.name,ult:ultimate.name,
         effect:active.description,bonus:ultimate.description,rate:1/s.attackSpeed,
         crit:s.criticalRate,regen:s.mpRegen,cooldown:kit.cooldown*(1-s.cooldownReduction/100),
         drinks:0,mp:Math.min(s.maxMp,60+10*p.city[3]),skillLevels:p.heroes[id].skillLevels,next:.26+slot*.115
@@ -518,6 +533,7 @@ class Battle {
       v.weakened=u.passive;v.weakenedUntil=t+4
       this.event('intercept',v,{text:'Weaken',color:'#c7b8ff'})
     }
+    if(v.boss&&u.bossResistance)n*=1-u.bossResistance/100
     if(v.boss&&u.bossGear)n*=1+bossGearBonus.damage*u.bossGear
     if(flags.pulse&&v.bossGear)n*=1-bossGearBonus.pulse*v.bossGear
     if(v.boss&&v.stun>t)n*=1.15
@@ -549,6 +565,7 @@ class Battle {
       const amount=flags.counter?10:flags.ult?6:flags.skill?4:1
       v.stagger=Math.max(0,v.stagger-amount*(u.specialty==='Breaker'?2:1))
       if(v.stagger===0){
+        this.breaks++
         v.stun=t+2.5;v.cast=null;v.until=t
         v.nextPulse=Math.max(v.nextPulse,v.stun+.25)
         this.event('intercept',v,{text:'Break! +15%',color:'#ffe284'})
@@ -599,7 +616,7 @@ class Battle {
     if(this.result||!h||!foes.length||h.stun>t||h.busy>t||!this.inReach(h,ult))return false
     if(ult&&this.stage.type==='Sealed')return false
     if(ult?h.energy<100:h.mp<h.cost||t<h.cd)return false
-    if(ult)h.energy=0
+    if(ult){h.energy=0;this.ultimates++}
     else {h.mp-=h.cost;h.cd=t+h.cooldown}
     const key=ult?'ultimate':'active',ability=h.skillReferences[key]
     const preferred=ability.target==='elite'?foes.filter(isEliteTarget):

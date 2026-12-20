@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="battle.css">
 <link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="city.css">
+<link rel="stylesheet" href="districts.css">
 </head>
 <body>
 <main id="home">
@@ -47,13 +49,23 @@
 <section id="town" hidden aria-label="Floating City">
   <div id="mapView">
     <div id="map">
-      <img src="assets/city.webp" alt="Floating City" draggable="false">
+      <img src="assets/districts.webp" alt="Floating City" draggable="false">
+      <div class="country west"></div><div class="country east"></div>
+      <div id="oldTown" aria-hidden="true"></div>
+      <div id="outskirts"></div>
+      <div id="districtLayer"></div>
+      <div id="residents"></div>
+      <div id="skyLight"></div>
       <div id="sites"></div>
     </div>
   </div>
+  <button class="pin" id="cityClock" data-do="districts"></button>
   <div id="siteActions" hidden></div>
+  <div id="cityGoals" hidden></div>
   <div class="zoom row">
-    <button class="sub" data-do="locate">Find plot</button>
+    <button class="sub" data-do="overview">Overview</button>
+    <button class="sub" data-do="targets" id="targetToggle">Goals</button>
+    <button class="sub" data-do="locate">Find site</button>
     <button class="sub" data-do="zoom -1" aria-label="Zoom out">−</button>
     <button class="sub" data-do="zoom 0">Center</button>
     <button class="sub" data-do="zoom 1" aria-label="Zoom in">+</button>
@@ -72,15 +84,20 @@
 <script src="src/tower.js"></script>
 <script src="src/economy.js"></script>
 <script src="src/model.js"></script>
+<script src="src/quests.js"></script>
+<script src="src/quest-ui.js"></script>
 <script src="src/combat.js"></script>
 <script src="src/defeat.js"></script>
 <script src="src/heroes-ui.js"></script>
 <script src="src/workshop.js"></script>
+<script src="src/inventory.js"></script>
+<script src="src/targets.js"></script>
 <script src="src/music.js"></script>
 <script src="src/audio.js"></script>
 <script src="src/summon.js"></script>
 <script src="src/app.js"></script>
 <script src="src/drag.js"></script>
+<script src="src/residents.js"></script>
 <script src="src/city.js"></script>
 <script src="src/battle-ui.js"></script>
 <script src="src/abilities-fx.js"></script>

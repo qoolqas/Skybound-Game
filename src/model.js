@@ -10,14 +10,14 @@ const facilities = [
   ['Market',8,'Exchange gold for ore. Higher levels yield more.'],
   ['Airship Dock',6,'+10% gold from tower battles per level.']
 ]
-const keys={tonic:'Stamina Tonic',gold:'Gold',gems:'Gems',energy:'Stamina',ore:'Arcane ore',stone:'Sky stone',tomes:'Tomes',shards:'Star shards',acorns:'Verdant acorns',tusks:'War tusks',fangs:'Venom fangs',cores:'Crown cores',frost:'Frost hearts',ember:'Ember shards',herbs:'Herbs'}
+const keys={tonic:'Stamina Tonic',gold:'Gold',gems:'Diamonds',energy:'Stamina',ore:'Arcane ore',stone:'Sky stone',tomes:'Tomes',shards:'Star shards',acorns:'Verdant acorns',tusks:'War tusks',fangs:'Venom fangs',cores:'Crown cores',frost:'Frost hearts',ember:'Ember shards',herbs:'Herbs'}
 const icons={tonic:10,gold:8,gems:9,energy:10,ore:11,stone:4,tomes:5,shards:6,cores:1}
 for(const [id,potion] of Object.entries(potions))keys[id]=potion.name
 const newResources={tonic:0,acorns:0,tusks:0,fangs:0,herbs:4,frost:0,ember:0,less:0,half:0,full:0,pityRemaining:summonRules.interval}
 const day=(now=Date.now())=>new Date(now).toLocaleDateString('sv-SE')
 function seed(fullRoster=false){
   const p=populateInventory({
-    version:7,mineConverted:true,fragments:{},...newResources,name:'Skyfarer', avatar:0, xp:0, gold:3000, gems:0, energy:120, ore:18, stone:12, tomes:4, shards:3, cores:0,
+    version:8,mineConverted:true,fragments:{},...newResources,name:'Skyfarer', avatar:0, xp:0, gold:3000, gems:0, energy:120, ore:18, stone:12, tomes:4, shards:3, cores:0,
     clear:0, wins:0, parries:0,
     parties:[[2,0,1,3,4],[0,2,3,4,1],[2,0,4,1,3]],preset:0,
     gear:[],city:[1,0,1,0,0,0,0,0,0], gathered:0, quests:[], mail:false,
@@ -98,12 +98,12 @@ function decodeSave(raw){
   if(raw==null)return seed()
   let p=JSON.parse(raw)
   if(p.version===1)p=populateInventory({...p,version:3},p.heroes)
-  if(![2,3,4,5,6,7].includes(p.version))throw Error('Unknown save version')
+  if(![2,3,4,5,6,7,8].includes(p.version))throw Error('Unknown save version')
   const ids=Object.keys(p.heroes)
   for(const id of ids){
     const h=p.heroes[id]
     if(h.instanceId!==Number(id)||!definitionOf(p,id)||!capFor(h)||progression.resonance[h.resonanceRank]==null||
-       h.equipmentIds.length!==7||h.instanceId>=p.nextInstanceId)throw Error('Invalid hero')
+       !(p.version===8?[8]:[7,8]).includes(h.equipmentIds.length)||h.instanceId>=p.nextInstanceId)throw Error('Invalid hero')
   }
   if(!p.heroes[p.avatar]||p.parties.some(team=>team.length!==5||team.some(id=>id!==null&&!p.heroes[id])))throw Error('Invalid formation')
   if(p.version===2){
@@ -136,6 +136,20 @@ function decodeSave(raw){
     }
     p.version=5
   }
+  if(p.version<8){
+    // Rebuild slot indexes from the original item owners before merging old copies.
+    for(const h of Object.values(p.heroes))h.equipmentIds=Array(8).fill(null)
+    p.gear.forEach((g,index)=>{
+      if(g.slot===6){
+        if(['Warrior','Archer'].includes(g.role))g.slot=7
+        // Stable even if the same legacy snapshot is imported twice.
+        g.substat??=rollSubstat(g,()=>((index*37+g.slot*13)%101)/101)
+      }
+      if(g.owner!==null)p.heroes[g.owner].equipmentIds[g.slot]=index
+    })
+    if(p.targets)p.targets=[...new Set(p.targets.filter(t=>!/^forge:\d+:[67]:/.test(t))
+      .map(t=>t.replace(/^forge:\d+:([2-5]):\d+:/,'forge:0:$1:0:')))]
+  }
   if(p.version===5){
     mergeCopies(p)
     for(const [old,key] of [['vitality','less'],['focus','half'],['fury','full']]){
@@ -154,6 +168,7 @@ function decodeSave(raw){
     p.version=7
     p.daily=[]
   }
+  p.version=8
   for(const h of Object.values(p.heroes))h.skillLevels.passive??=1
   if(p.city[4]&&!p.mineConverted){
     p.ore+=Math.max(0,Math.min(12,Math.floor((Date.now()-(p.gathered||Date.now()))/3600000)))*p.city[4]
@@ -208,11 +223,42 @@ function recordFatigue(p,battle,finished=false,now=Date.now()){
   battle.settled=finished
   return true
 }
+const routineDaily=[
+  ['dungeons','Second Wind','Win a Daily dungeon',1,{tonic:1},'dailies'],
+  ['wins','On Patrol','Win battles',3,{gold:300}],
+  ['kills','Monster Hunt','Defeat enemies',30,{ore:4}],
+  ['ultimates','Unleashed','Cast ultimates',5,{tomes:2}],
+  ['parries','Steady Hands','Auto-parry hits',5,{stone:5}],
+  ['shifts','Clocking Out','Collect a finished mining shift',1,{herbs:3},'mine'],
+  ['stamina','Full Stride','Spend stamina',40,{shards:1},'dailies']
+]
+function mondayOf(date){
+  const d=new Date(date+'T12:00:00')
+  d.setDate(d.getDate()-(d.getDay()+6)%7)
+  return day(d)
+}
+function questLog(p){
+  const log=p.journal??={total:{},regions:{}}
+  if(log.today?.date!==p.date){
+    const week=mondayOf(p.date)
+    if(log.week?.date!==week)log.week={date:week,claimed:[]}
+    else if(log.today)log.week.tasks=(log.week.tasks||0)+routineDaily.filter(([key,,,n])=>log.today[key]>=n).length
+    log.today={date:p.date,claimed:[],dungeons:p.daily.length}
+  }
+  return log
+}
+function countActivity(p,changes){
+  const log=questLog(p)
+  for(const record of [log.total,log.today,log.week]){
+    for(const [key,n] of Object.entries(changes))if(n)record[key]=(record[key]||0)+n
+  }
+}
 function refresh(p,now=Date.now()){
   for(const h of Object.values(p.heroes))if(h.restUntil&&now>=h.restUntil){
     h.fatigue=0;h.restUntil=0
   }
   if(p.date!==day(now)){p.daily=[];p.date=day(now);p.treasuryWins=0;p.replayGems=0}
+  questLog(p)
   const gain=Math.floor((now-p.regen)/300000)
   if(p.energy>=120)return
   else if(gain>0){p.energy=Math.min(120,p.energy+gain);p.regen+=gain*300000}
@@ -225,30 +271,37 @@ function equipItem(p,index,owner){
   if(!g||owner!==null&&!canEquip(p,g,owner))return false
   if(g.owner!==null)p.heroes[g.owner].equipmentIds[g.slot]=null
   if(owner!==null){
+    delete g.fresh
     const ids=p.heroes[owner].equipmentIds
     if(ids[g.slot]!==null)p.gear[ids[g.slot]].owner=null
     ids[g.slot]=index
   }
   g.owner=owner
+  if(owner!==null){
+    const totals=questLog(p).total
+    const items=p.gear.filter(item=>item.owner===owner)
+    totals.equipped=Math.max(totals.equipped||0,items.filter(g=>g.slot<6).length)
+    totals.setPieces=Math.max(totals.setPieces||0,...Object.values(setProgress(items).counts))
+  }
   return true
 }
-function stats(p,id){
+function stats(p,id,items=p.gear.filter(g=>g.owner===id)){
   const def=definitionOf(p,id),s=derivedStats(def,p.heroes[id])
-  const items=p.gear.filter(g=>g.owner===id)
-  const {counts,bonus}=setProgress(items)
-  for(const item of items){
-    const add=modifiers(item)
-    for(const key of ['physicalAtk','magicAtk','healingPower'])s[key]+=add.atk
-    for(const key of ['physicalDef','magicDef'])s[key]+=add.def
-    s.hp+=add.hp
-    for(const stat of specialties)if(add[stat])s[stat]+=add[stat]
+  const {counts,bonus,pair}=setProgress(items)
+  const attacks=['physicalAtk','magicAtk','healingPower']
+  for(const add of [...items.map(modifiers),bonus]){
+    for(const key of attacks)s[key]+=add.atk||0
+    for(const key of ['physicalDef','magicDef'])s[key]+=add.def||0
+    for(const key of ['hp',...specialties,'magicDef','cooldownReduction'])s[key]+=add[key]||0
   }
-  s.hp*=1+p.city[5]*.05+bonus.hp/100
+  s.hp*=1+p.city[5]*.05
   s.attackSpeed*=1+bonus.speed/100
-  for(const key of ['physicalDef','magicDef'])s[key]*=1+bonus.def/100
-  for(const key of ['physicalAtk','magicAtk','healingPower'])s[key]*=1+p.city[1]*.05+bonus.atk/100
+  for(const key of attacks)s[key]*=1+p.city[1]*.05+bonus.atkPercent/100
   for(const key of ['hp','physicalAtk','physicalDef','magicAtk','magicDef','maxMp','healingPower'])s[key]=Math.round(s[key])
   const atk=['Mage','Support'].includes(def.class)?s.magicAtk:s.physicalAtk
-  return {...s,atk,def:s.physicalDef,sets:counts,setBonus:bonus,power:Math.round(s.hp*.45+atk*9+s.physicalDef*6)}
+  const offense=def.class==='Support'?(atk+s.healingPower)/2:atk
+  const power=Math.round(s.hp*.45+(s.physicalDef+s.magicDef)*3+
+    offense*9*(1+s.criticalRate*.006+s.cooldownReduction*.005)*(.7+.3*s.attackSpeed))
+  return {...s,atk,def:s.physicalDef,sets:counts,pair,setBonus:bonus,power}
 }
 const power=p=>party(p).reduce((n,id)=>n+(id===null?0:stats(p,id).power),0)

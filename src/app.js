@@ -16,13 +16,16 @@ function toast(message){
 }
 function save(){
   refresh(p)
+  updateBag()
+  const book=questBook(p)
+  updateTargets(book)
   try{
     if(!saveReady)throw Error()
     if(!saveStore.write(p))toast('New save in another tab · Reload to resume saving')
   }
   catch{toast('Local save unavailable · Playing in memory')}
-  hud()
-  if(!$('#town').hidden)updateMap()
+  hud(book)
+  if(!$('#town').hidden)updateMap(book)
 }
 const fmt=n=>n.toLocaleString('en-US')
 const icon=id=>'<img alt="" src="assets/i'+id+'.webp">'
@@ -30,23 +33,14 @@ const btn=(label,action,cls='',disabled=false)=>`<button class="${cls}" data-do=
 const action=(label,doIt,disabled=false)=>btn(label,doIt,'gold',disabled)
 const rich=loot=>Object.entries(loot).map(([k,v])=>`<span class="loot" title="${keys[k]}">${resourceIcon(k)}${fmt(v)} ${v===1&&keys[k].endsWith('s')?keys[k].slice(0,-1):keys[k]}</span>`).join('')
 const bar=n=>`<i class="meter"><b style="width:${Math.min(100,n)}%"></b></i>`
-const tonicReady=()=>p.daily.length>0&&p.tonicClaimDate!==p.date
-const quests=[
-  ['First Steps','Clear floor 1',()=>p.clear>=1,{gold:600,gems:50,tonic:1}],
-  ['Blade Master','Block 3 hits with auto-parry',()=>p.parries>=3,{ore:10,shards:4}],
-  ['Armed for Battle','Own a piece of equipment',()=>p.gear.length>0,{tomes:6}],
-  ['Forest Watch','Clear floor 5',()=>p.clear>=5,{stone:30,gems:200}],
-  ...epicSets.map((set,i)=>[set.boss+' defeated','Clear floor '+set.floor,()=>p.clear>=set.floor,
-    {[set.theme.material]:i===0?3:2,...(i===0?{shards:8}:{gems:i===1?200:300})}])
-]
-function hud(){
+function hud(book=questBook(p)){
   const menu=([name,id,target,dot])=>btn((target==='gear'?'<img class="dockHelm" src="assets/loot/skyward/12.webp" alt="">':icon(id))+name,target,'menu'+(dot?' dot':''))
   $('#hud').innerHTML=btn(face(p.avatar)+`<div class="who"><strong></strong><span><small>Lv. ${rank(p)}</small>${bar(p.xp%100)}</span></div>`,'profile','profile')+
    '<div class="wallet">'+['energy','gold','gems'].map(k=>btn(icon(icons[k])+fmt(p[k])+(k==='energy'?'/120':'')+'<i>+</i>','resource '+k,'resource')).join('')+
    `<button class="round" aria-label="Settings" data-do="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 1h4l.7 3 2 .9 2.7-1.5 2.8 3-1.7 2.5.6 1.7 2.9 1v3.3l-3 1-1 1.7 1.2 2.5-3 2.3-2.5-1.7-1.6.6-.8 2.6H9.5l-.8-3-1.8-.8-2.6 1.2-2.5-2.8 1.6-2.5-.6-1.7-2.7-1V10l3-1 .8-1.7L2.7 5l2.8-2.5L8 4l1.5-.6ZM12 7.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg></button></div>`
   $('.who strong').textContent=p.name
   $('#floor').textContent='Floor '+nextFloor(p)
-  $('#quick').innerHTML=[['Quests',5,'quests',tonicReady()||quests.some((q,i)=>q[2]()&&!p.quests.includes(i))],['Dailies',6,'dailies'],['Summon',9,'summon'],['Mail',7,'mail',!p.mail]].map(menu).join('')
+  $('#quick').innerHTML=[['Quests',5,'quests',book.some(canClaimQuest)],['Dailies',6,'dailies'],['Summon',9,'summon'],['Mail',7,'mail',!p.mail]].map(menu).join('')
   $('#dock').innerHTML=[['Heroes',0,'heroes'],['Formation',1,'formation'],['Inventory',2,'inventory'],['Gear',3,'gear']].map(menu).join('')
 }
 $('.motes').innerHTML=Array.from({length:30},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100+15}%;animation-delay:-${Math.random()*9}s"></i>`).join('')
@@ -62,7 +56,7 @@ function dismiss(){
   if(page==='summoning')return revealPull()
   if(page==='pause')return resumeBattle()
   if(page==='result')return leaveBattle()
-  page='';chosenPotion=null;modal.close()
+  page='';chosenPotion=undefined;modal.close()
 }
 const list=(a,b)=>`<div class="entry"><div>${a}</div>${b}</div>`
 const heading=(label,value='')=>`<div class="between"><h3>${label}</h3><span>${value}</span></div>`
@@ -106,7 +100,7 @@ function formation(resetScroll=false){
   <small id="bondHint" hidden></small>
   <div class="between formationHelp">${fatigueInfo()}
     <p>${selected===null?'Drag a card or tap a position to assign.':'Select a hero or another position.'}</p>
-    <div class="cluster">${selected!==null?btn('Remove','remove','sub',slots[selected]===null||slots.filter(x=>x!==null).length<2):''}
+    <div class="cluster">${partyMining(p)?btn('Recall miners','mine','sub'):''}${selected!==null?btn('Remove','remove','sub',slots[selected]===null||slots.filter(x=>x!==null).length<2):''}
     ${action(stage?'Continue':'Done',stage?'brief':'close')}</div>
   </div></section>
   <section class="rosterScroll" aria-label="Filter and choose heroes">
@@ -127,7 +121,7 @@ function towerMap(){
         return btn(number+'<small>'+type+'</small>','browse '+n,n===stage.floor?'active':n<=p.clear?'cleared':'',n>nextFloor(p))
       }).join('')}</div></section>`).join('')+
     gradeLegend()+
-    '<p>Choose an unlocked floor to preview rewards. Farm every fifth floor for gems and shards. Every tenth floor grants a rare crafting material, even on replays.</p>','brief',true)
+    '<p>Choose an unlocked floor to preview rewards. Farm every fifth floor for Diamonds and shards. Every tenth floor grants a rare crafting material, even on replays.</p>','brief',true)
 }
 function gradeLegend(){
   return '<small class="gradeList">'+Object.values(monsterGrades).map(g=>
@@ -158,28 +152,34 @@ function dailyPanel(){
   const exp=progression.victoryExp({dungeon:0,tier},p)
   panel('Daily Dungeons',`
     ${heading(btn('‹','tier '+(tier-1),'sub',tier===1)+' Tier '+tier+' '+btn('›','tier '+(tier+1),'sub',tier>=cap),btn(rich({energy:p.energy})+' +','resource energy','sub'))}
-    <p>Random encounters · +${exp} hero EXP on victory · No fatigue. ${cap<4?'Next tier at floor '+cap*10+'.':'All tiers unlocked.'}</p>
+    <p>Random encounters · +${exp} hero EXP on victory · No fatigue. ${cap<4?'Next tier at floor '+cap*10+'.':'All tiers unlocked. Tier 4 Diamonds increase after F40, F50 and F60.'}</p>
     <div class="dailyChoices">${dungeons.map(({name,icon,description},i)=>`<section class="dailyChoice">
       <h3>${resourceIcon(icon)}${name}</h3><p>${description}</p>
       <div>${lootRanges(dailyRanges(i,tier,p))}</div>
       ${action('Enter · '+dailyCost+' stamina','daily '+i,p.energy<dailyCost)}
     </section>`).join('')}</div>
-    <small>Treasury gem rewards left today · ${Math.max(0,3-(p.treasuryWins||0))}/3. Gold and EXP continue after that.</small>`,'',true)
+    <small>Treasury Diamond rewards left today · ${Math.max(0,3-(p.treasuryWins||0))}/3. Gold and EXP continue after that.</small>`,'',true)
 }
 function bossGearSummary(s){
   if(!s.boss||!s.chapter)return ''
   const set=epicSets[s.chapter-1]
   const team=party(p).filter(id=>id!==null)
   const active=team.map(id=>bossGear(p,id,s))
-  return `<details class="enemyStats"><summary>${set.name} Epic or higher · ${active.filter(Boolean).length}/${team.length} heroes boosted</summary>
-    <small>Craft with ${keys[set.theme.material]} from Floor ${set.floor}. ${bossGearText()}</small>
-    <div class="gradeList">${team.map((id,i)=>`<span>${copyName(id)} · ${active[i]}/${bossGearBonus.limit}</span>`).join('')}</div></details>`
+  const reduced=team.map(id=>bossResistance(p,id,s))
+  return `<details class="enemyStats"><summary>${set.name} Epic or higher · ${active.filter(Boolean).length}/${team.length} heroes boosted${reduced.some(Boolean)?' · '+reduced.filter(Boolean).length+' resisted':''}</summary>
+    <small>Craft with ${keys[set.theme.material]} from Floor ${set.floor}. Prioritize Main Hand for damage and Chest Armor for survival. ${bossGearText()}</small>
+    ${s.chapter>=3?'<p>Boss resistance · Equip one '+epicSets[s.chapter-2].name+' or higher core piece per hero to avoid reduced damage. Each tier below costs 20%, up to 40%.</p>':''}
+    <div class="gradeList">${team.map((id,i)=>{
+      const resist=reduced[i]
+      return `<span>${copyName(id)} · ${active[i]}/${bossGearBonus.limit}${resist?' · −'+resist+'% damage':''}</span>`
+    }).join('')}</div></details>`
 }
 function briefing(){
   // Recompute the first-clear equipment class after formation edits.
   if(stage.dungeon<0)stage=stageFor(p,stage.floor)
   const s=stage
   const tower=s.dungeon<0
+  if(chosenPotion===undefined)chosenPotion=p.defaultPotion&&p[p.defaultPotion]?p.defaultPotion:null
   if(chosenPotion&&!p[chosenPotion])chosenPotion=null
   panel(tower?'Floor '+s.floor+' · '+s.name:s.name+' · Tier '+s.tier,`
   <div class="chapter" style="--scene:url(${arenaArt(s)})">
@@ -190,7 +190,8 @@ function briefing(){
   <div class="between partySummary"><h3>Party · ${fmt(power(p))} power</h3><div class="cluster">${tower?fatigueInfo():''}${btn('Edit formation','edit','link')}</div></div>
   <div class="squad">${party(p).map(id=>id===null?'<div></div>':'<div>'+card(id,'edit')+(tower?fatigueBadge(id):'')+'</div>').join('')}</div>
   ${heading(tower?s.first?'First clear':'Replay rewards':'Victory rewards','+'+progression.victoryExp(s,p)+' hero EXP')}
-  ${tower&&!s.first&&s.floor%5===0?'<small>Gem rewards on replays of every fifth floor · '+Math.max(0,5-(p.replayGems||0))+'/5 left today across the tower</small>':''}
+  ${tower&&!s.first&&s.floor%5===0?'<small>Diamond rewards on replays of every fifth floor · '+Math.max(0,5-(p.replayGems||0))+'/5 left today across the tower</small>':''}
+  ${tower?'<small>'+epicSets[s.chapter].name+' Necklace or Ring · '+accessoryChance(s.floor)+'% per win · equal chance, including replays</small>':''}
   <div>${tower?rich(s.loot):lootRanges(s.ranges)}${s.drop?'<span class="loot r'+s.drop.rarity+'">'+gearImage(s.drop)+rarities[s.drop.rarity]+' · '+gearName(s.drop)+'</span>':''}</div>
   ${heading('Auto potion',btn('Alchemy','prepare','link'))}
   <div class="cluster filters potionRow">${btn('Off','potion off','sub '+(!chosenPotion?'active':''))}
@@ -215,18 +216,29 @@ function go(command){
   if(page==='heroes'&&cmd==='hero')collectionScroll=$('.collection').scrollTop
   if(cmd==='filter'||(cmd==='heroes'&&page!=='hero'))collectionScroll=0
   refresh(p)
-  if(!['plot','develop','locate','buy','hidePlot'].includes(cmd))closePlot()
+  if(!['plot','develop','locate','buy','hidePlot','pin'].includes(cmd))closePlot()
   switch(cmd){
+    case 'bagTab':case 'stock':case 'favorite':case 'defaultDose':case 'drinkTonic':case 'confirmTonic':
+    case 'stockForge':case 'supply':case 'amount':return inventoryAction(cmd,arg)
+    case 'targets':case 'hideGoals':case 'trackedForge':case 'trackedQuest':case 'trackAmount':
+    case 'pin':case 'unpin':return targetAction(cmd,arg)
+    case 'overview':case 'indicators':case 'autoMine':case 'collectMine':case 'repeatMine':return cityAction(cmd,i)
     case 'close':return dismiss()
     case 'back':return go(back)
     case 'home':return enterCity()
-    case 'locate':locateIndex=(locateIndex+1)%points.length;return selectPlot(locateIndex)
+    case 'locate':return locatePlot()
+    case 'districts':return districtPanel()
+    case 'district':return visitDistrict(i)
+    case 'expand':return openDistrict(i)
+    case 'resident':return visitResident(i)
+    case 'follow':return followResident(i)
     case 'plot':return selectPlot(i)
     case 'hidePlot':return closePlot()
     case 'develop':return buildPlot(i)
     case 'mine':
-      mineBack=page==='brief'?'brief':page==='mine'?mineBack:''
-      page='mine';return miningPanel(arg===undefined?1:i)
+      if(!p.city[4])return go('site 4')
+      if(page!=='mine')mineBack=['brief','edit','formation','overview'].includes(page)?page:''
+      page='mine';return miningPanel(arg===undefined?mineIndex:i)
     case 'worker':
       if(!startMining(p,i,j))return toast('Check capacity and fatigue. Keep one party hero available.')
       save();return miningPanel(j)
@@ -317,15 +329,21 @@ function go(command){
       p[cmd]=!p[cmd];soundscape.sync();save()
       if(page==='pause')return battleControl('pause')
       return go('settings')
-    case 'claim':if(quests[i][2]()&&!p.quests.includes(i)){reward(p,quests[i][3]);p.quests.push(i);save()}return go('quests')
+    case 'qtab':case 'qchapter':case 'qfilter':case 'claim':case 'qgo':return questAction(cmd,arg)
     case 'gift':if(!p.mail){p.mail=true;reward(p,{gold:1500,gems:150000});save()}return go('mail')
-    case 'claimTonic':
-      if(tonicReady()){p.tonic++;p.tonicClaimDate=p.date;save()}
-      return go('quests')
     case 'refill':
       if(p.energy<120&&p.tonic>0){p.tonic--;p.energy=Math.min(120,p.energy+60);save()}
       return go('resource energy')
 
+    case 'gearTab':gearView.tab=i;gearView.slot=-1;return go('gear')
+    case 'gearLock':p.gear[i].locked=!p.gear[i].locked;save();return gearDetails(i)
+    case 'salvage':
+      if(salvageOre(p,p.gear[i]))panel('Dismantle duplicate',itemText(p.gear[i])+'<p>Permanently remove this copy? Only ore is returned.</p>'+
+        action('Dismantle · +'+salvageOre(p,p.gear[i])+' ore','salvageConfirm '+i),'item '+i)
+      return
+    case 'salvageConfirm':
+      if(dismantle(p,i)){save();go('gear');toast('Ore recovered')}
+      return
     case 'gearFilter':
       gearFilter=i
       if(i>=0){craftRole=i;recipeIndex=0}
@@ -338,16 +356,16 @@ function go(command){
     case 'epicSet':craftSet=i;return go('forge')
     case 'craft':
       if(!smith(p,recipesFor(roles[craftRole],gearSlot)[recipeIndex],gearSlot,quality,epicSets[craftSet].id))return toast('Check materials and Blacksmith level')
+      p.targets=p.targets.filter(t=>t!==recipeKey())
       gearTarget=null;save();go('item '+(p.gear.length-1));return celebrate('Equipment forged')
     case 'wear':case 'unwear':
       if(!equipItem(p,i,cmd==='wear'?j:null))return toast('Requires '+classLabel(p.gear[i]))
       if(gearTarget===null)equipmentBack='gear'
       save();go('equip '+(gearTarget??j));return celebrate(cmd==='wear'?'Equipped to '+copyName(j):'Returned to Gear')
-    case 'build':
-      if(!buildSite(p,i))return toast('Check materials and city level')
-      save();go(page==='prepare'?'prepare':'site '+i);return celebrate(facilities[i][0]+' Lv. '+p.city[i])
+    case 'build':return startConstruction(i)
     case 'brew':
       if(!brew(p,arg))return toast('Check materials and workshop level')
+      p.targets=p.targets.filter(t=>t!=='brew:'+arg)
       save();go(page==='prepare'?'prepare':'alchemy');return celebrate(potions[arg].name+' +1')
     case 'pull':return pullHeroes(i)
     case 'skipSummon':return revealPull()
@@ -361,10 +379,11 @@ function go(command){
       if(stage.dungeon<0&&exhausted(p))return toast('Rest or swap exhausted heroes')
       if(chosenPotion&&!p[chosenPotion])return toast('Potion unavailable')
       if(!spend({energy:stage.cost}))return
+      if(stage.cost)countActivity(p,{stamina:stage.cost})
       if(stage.dungeon>=0)p.lastDailyEncounter=stage.encounter
       stage.potion=chosenPotion
       stage.threshold=potionThreshold
-      chosenPotion=null
+      chosenPotion=undefined
       save();return startBattle()
     case 'advice':case 'skill':case 'ult':case 'auto':case 'speed':case 'pause':case 'resume':case 'retreat':case 'next':return battleControl(cmd,i)
   }
@@ -383,7 +402,7 @@ function go(command){
     case 'profile':
       panel('Adventurer',`<div class="bench">${roster('avatar',p.avatar)}</div><label>Player name <input id="name" maxlength="14" autocomplete="off"></label>
       ${p.legacyHighestFloor?'<small>Previous tower record · Floor '+p.legacyHighestFloor+'</small>':''}<p>Level ${rank(p)} · ${p.xp%100}/100 XP · 25 XP per victory</p>${bar(p.xp%100)}
-      <p>${p.wins} victories · ${p.clear} floors cleared · ${p.parries} parries</p>${action('Save name','rename')}`)
+      <p>${p.wins} victories · ${p.clear} floors cleared · ${p.parries} parries</p>${action('Save name','rename')}${accountRecords()}`)
       $('#name').value=p.name
       return
     case 'settings':return panel('Settings',`${audioControls()}
@@ -392,15 +411,14 @@ function go(command){
     case 'resource':return panel(keys[arg],`<div>${rich({[arg]:p[arg]})}</div>`+({
       energy:'<p>Recover 1 stamina every 5 minutes, up to 120. Each Daily attempt costs 20 stamina.</p>'+rich({tonic:p.tonic})+action('Use 1 tonic · +'+Math.min(60,120-p.energy)+' stamina','refill',p.energy>=120||!p.tonic)+btn('Quests','quests','sub'),
       gold:'<p>Earn gold from tower battles, quests and the Treasury.</p>'+action('Daily dungeons','dailies'),
-      gems:'<p>Earn gems on challenge floors or in the Treasury.</p>'+action('Daily dungeons','dailies')
+      gems:'<p>Earn Diamonds from Tower clears, milestone replays, Treasury, quests and achievements. Daily and Weekly rewards grow every 10 floors cleared.</p>'+action('Daily dungeons','dailies')
     })[arg])
     case 'heroes':return collection()
     case 'hero':return detail(i)
     case 'preview':return preview(i,b)
     case 'resonate':return resonancePanel(i)
     case 'mail':return panel('Mail',list(icon(7)+'<h3>Welcome to Skybound Spire</h3><p>A gift for your first ascent.</p>'+rich({gold:1500,gems:150000}),action(p.mail?'Claimed':'Claim','gift',p.mail)))
-    case 'quests':return panel('Quests',list('<h3>Daily · Second Wind</h3><p>Win one Daily dungeon today.</p>'+rich({tonic:1}),
-      action(p.tonicClaimDate===p.date?'Claimed':tonicReady()?'Claim':'In progress','claimTonic',!tonicReady()))+quests.map(([name,desc,ready,loot],k)=>list('<h3>'+name+'</h3><p>'+desc+'</p>'+rich(loot),action(p.quests.includes(k)?'Claimed':ready()?'Claim':'In progress','claim '+k,p.quests.includes(k)||!ready()))).join(''))
+    case 'quests':return questPanel()
     case 'dailies':tier=dailyTier(p);return dailyPanel()
     case 'inventory':return inventoryPanel()
     case 'gear':return gearPanel()
@@ -429,6 +447,8 @@ modal.addEventListener('click',e=>{
 setInterval(()=>{if(!modal.open&&!$('#home').hidden)save()},60000)
 // Update timers without replacing the panel during a drag or losing scroll.
 setInterval(()=>{
+  updateCityTimers()
+  if(page==='quests'&&modal.open&&p.date!==day()){save();questPanel()}
   if(page==='mine'&&modal.open)for(const node of modal.querySelectorAll('[data-shift]')){
     const job=p.heroes[node.dataset.shift].mine
     node.textContent=shiftTime(job)

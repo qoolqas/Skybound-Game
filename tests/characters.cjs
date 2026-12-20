@@ -55,16 +55,17 @@ test('Power gaps survive class differences and identical Ashen gear',()=>{
   const p=seed(true)
   grantHero(p,'original-ren')
   for(const [level,geared,min2,min3] of [
-    [1,false,1.15,1.07],[20,false,1.20,1.10],[20,true,1.10,1.07],[45,true,1.15,1.10]
+    [1,false,1.15,1.07],[20,false,1.20,1.10],[20,true,1.06,1.05],[45,true,1.10,1.08]
   ]){
     p.gear=[]
     const groups={}
     for(const h of Object.values(p.heroes)){
       const {class:role,originStar}=definitions[h.heroDefinitionId]
       if(['Mage','Support'].includes(role))continue
+      h.equipmentIds.fill(null)
       h.level=level
       h.ascensionRank=level===45?5:0
-      if(geared)for(let slot=0;slot<7;slot++){
+      if(geared)for(let slot=0;slot<6;slot++){
         p.gear.push({role,slot,rarity:2,setId:'ashen',owner:null})
         assert.ok(equipItem(p,p.gear.length-1,h.instanceId))
       }
@@ -85,7 +86,7 @@ test('Only immutable definitions carry rarity. Instances contain no star progres
     assert.throws(()=>{h.originStar=4},TypeError)
     assert.equal(Object.keys(v).some(k=>/star/i.test(k)),false)
     assert.ok(Object.isFrozen(h.skillReferences.active))
-    assert.equal(v.equipmentIds.length,7)
+    assert.equal(v.equipmentIds.length,8)
   }
 })
 test('Progression separates EXP, configurable ascension costs and permanent rarity',()=>{
@@ -193,6 +194,7 @@ test('Backline Hunter prioritizes healer, mage, archer and respects defensive co
   const b=new Battle(p,stageFor(p,3)),a=b.allies[0]
   const [tank,mage,archer,healer]=b.foes
   assert.equal(a.name,'Nera')
+  archer.role='Archer'
   Object.assign(mage,{role:'Mage'})
   healer.role='Healer'
   assert.equal(b.target(a),healer)
@@ -214,18 +216,18 @@ test('Backline Hunter prioritizes healer, mage, archer and respects defensive co
   b.use(a.id)
   assert.equal(b.shots[0].v,archer)
 })
-test('Gear, owner replacement and seven slots change stats without touching any visual reference',()=>{
+test('Gear, owner replacement and eight slots change stats without touching any visual reference',()=>{
   const p=seed(true),base=stats(p,6),before=JSON.stringify(definitions.brann.assetReferences)
-  for(let i=0;i<8;i++){
-    p.gear.push({owner:null,slot:i%7,rarity:2})
+  for(let i=0;i<9;i++){
+    p.gear.push({owner:null,slot:i%8,rarity:2})
     equipItem(p,i,6)
   }
-  assert.deepEqual(p.heroes[6].equipmentIds,[7,1,2,3,4,5,6])
+  assert.deepEqual(p.heroes[6].equipmentIds,[8,1,2,3,4,5,6,7])
   assert.equal(p.gear[0].owner,null)
   assert.ok(stats(p,6).atk>base.atk)
-  equipItem(p,7,7)
+  equipItem(p,8,7)
   assert.equal(p.heroes[6].equipmentIds[0],null)
-  assert.equal(p.heroes[7].equipmentIds[0],7)
+  assert.equal(p.heroes[7].equipmentIds[0],8)
   assert.equal(JSON.stringify(definitions.brann.assetReferences),before)
 })
 test('All definitions resolve local card, preview and chibi assets',()=>{
@@ -246,7 +248,7 @@ test('v1 migration preserves old levels, trained skills, equipment, Ren and form
   Object.assign(legacy.heroes[2],{level:50,stars:5,skill:9})
   legacy.heroes[0].stars=4
   const p=decodeSave(JSON.stringify(legacy))
-  assert.equal(p.version,7)
+  assert.equal(p.version,8)
   assert.equal(p.heroes[2].level,50)
   assert.equal(p.heroes[2].ascensionRank,4)
   assert.equal(p.heroes[0].ascensionRank,1)
@@ -447,7 +449,7 @@ test('v2 upgrade appends eight heroes once and merges a duplicate from ID 17',()
   old.gear=[{owner:null,slot:4,rarity:2}]
   equipItem(old,0,17)
   const updated=decodeSave(JSON.stringify(old))
-  assert.equal(updated.version,7)
+  assert.equal(updated.version,8)
   assert.equal(updated.heroes[17],undefined)
   assert.equal(updated.heroes[6].level,8)
   assert.equal(updated.fragments.brann,1)

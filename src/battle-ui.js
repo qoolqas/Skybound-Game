@@ -222,8 +222,17 @@ function finish(now=performance.now()){
   ended.ending=true
   const won=game.result==='Victory'
   recordFatigue(p,game,true)
-  p.parries+=game.parries
+  if(stage.dungeon<0)for(const unit of game.allies)p.heroes[unit.id].lastLoss=!won
+  refresh(p)
+  const previous=new Set(questBook(p).filter(canClaimQuest).map(q=>q.id))
+  const goals=trackedRows()
+  recordQuestBattle(p,game)
   const drop=won&&complete(p,stage)
+  ended.newQuests=questBook(p).filter(q=>canClaimQuest(q)&&!previous.has(q.id))
+  ended.goalChanges=trackedRows().flatMap(t=>{
+    const before=goals.find(old=>old.key===t.key)
+    return before&&before.progress!==t.progress?[t.name+' · '+before.progress+' → '+t.progress]:[]
+  })
   save()
   const hit=decidingHit(ended,won)
   const strip=document.createElement('div')
@@ -268,8 +277,11 @@ function showResult(won,drop){
   soundscape.cue(won?'win':'loss')
   panel(game.result,`<h3>${stage.name} · ${game.time.toFixed(1)}s</h3>
     <p>${game.kills} enemies defeated · ${game.parries} auto-parries</p>
+    ${game.newQuests?.length?'<small>✦ Quests completed · '+game.newQuests.map(q=>q.name).join(' · ')+'</small>':''}
+    ${game.goalChanges?.length?'<small>★ Tracked goals<br>'+game.goalChanges.join('<br>')+'</small>':''}
     ${won?'<div>'+rich(stage.loot)+'</div><b>+25 Adventurer XP · +'+progression.victoryExp(stage,p)+' EXP per party hero below cap</b>':defeatPanel()}
     ${drop?itemText(drop):''}
+    ${won&&stage.accessory?'<h3>Rare drop · '+accessoryChance(stage.floor)+'% pool</h3>'+itemText(stage.accessory):''}
     ${recap()}
     ${stage.dungeon<0?'<small>Tower fatigue +'+towerFatigueCost+' · '+game.allies.map(h=>h.name+' '+p.heroes[h.id].fatigue+'/100').join(' · ')+'</small>':''}
     ${stage.potion?'<p>'+potions[stage.potion].name+' · Used '+game.allies.reduce((n,h)=>n+h.drinks,0)+' · Left '+p[stage.potion]+'</p>':''}

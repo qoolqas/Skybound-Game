@@ -30,6 +30,8 @@ function defeatAdvice(p,battle,now=Date.now()){
     else if(s.type==='Elite Hunt')facts.push('Focus the remaining Elite enemies.')
     else facts.push(enemies.length===1?enemies[0].name+' had '+hp(enemies[0])+' left.':enemies.length+' enemies remained.')
   }
+  const resisted=allies.filter(h=>h.bossResistance)
+  if(resisted.length)facts.push('Reduced boss damage for '+resisted.map(h=>h.name+' (−'+h.bossResistance+'%)').join(', ')+'. Equip one '+epicSets[s.chapter-2].name+' or higher core piece each.')
   const tank=allies.find(h=>h.role==='Tank')
   const healer=allies.find(h=>h.role==='Support')
   if(battle.failedWard)facts.push('The ward doubled the ultimate. Save burst damage for the 4s window at half HP.')
@@ -66,7 +68,7 @@ function defeatAdvice(p,battle,now=Date.now()){
     const open=`Only ${allies.length}/5 slots filled. `
     if(Object.keys(p.heroes).length>allies.length)suggest('Formation',open+'Check resting or mining heroes.','edit')
     else suggest('Summon',open+(p.gems<summonRules.price?
-      `Collect ${summonRules.price-p.gems} more gems for a summon.`:'Try a summon to expand your roster.'),'summon')
+      `Collect ${summonRules.price-p.gems} more Diamonds for a summon.`:'Try a summon to expand your roster.'),'summon')
   }else if(!tank&&first?.slot<2&&first.ranged&&allies.some(h=>h.slot>=2&&h.role==='Warrior')){
     suggest('Formation',`Move a Warrior up front and keep ${first.name} in the backline.`,'edit')
   }else if(firstKO?.flank&&first.slot>=2&&tank&&first!==tank){
@@ -77,16 +79,18 @@ function defeatAdvice(p,battle,now=Date.now()){
 
   const gearTip=()=>{
     const set=s.boss&&s.chapter?epicSets[s.chapter-1]:null
-    const priority=timeout?[0,6,1,3,4,2,5]:[3,4,2,6,5,0,1]
+    const priority=timeout?[0,1,3,4,2,5]:[3,4,2,5,0,1]
     const worn=(h,slot)=>p.gear[hero(h).equipmentIds[slot]]
     const rank=g=>!g?0:g.rarity===2?2+epicSet(g).tier:g.rarity+1
-    const current=g=>g&&set&&epicSet(g)?.tier>=set.tier
-    const target=set&&(team.find(h=>!h.bossGear)||team.find(h=>h.bossGear<bossGearBonus.limit))
+    const current=g=>g&&g.slot<6&&set&&epicSet(g)?.tier>=set.tier
+    // Two cheap armor pieces can cap the boss bonus while the main hand is outdated.
+    const primary=set&&team.find(h=>!current(worn(h,priority[0]))&&(!timeout||damageDealers.includes(h)))
+    const target=set&&(primary||team.find(h=>!h.bossGear)||team.find(h=>h.bossGear<bossGearBonus.limit))
     const candidates=p.gear.filter(g=>g.owner===null)
     for(const h of team){
       const spare=best(candidates.filter(g=>canEquip(p,g,h.id)&&rank(g)>rank(worn(h,g.slot))&&
-        (!target||current(g)&&!current(worn(h,g.slot))&&h.bossGear<bossGearBonus.limit)),
-        g=>rank(g)*10-priority.indexOf(g.slot))
+        (!target||current(g)&&!current(worn(h,g.slot))&&(h.bossGear<bossGearBonus.limit||g.slot===priority[0]))),
+        g=>rank(g)*10-[...priority,6,7].indexOf(g.slot))
       if(spare){
         suggest('Equip',`Give ${h.name} the unused ${gearName(spare)} in your bag.`,'equip '+h.id)
         return
@@ -96,7 +100,7 @@ function defeatAdvice(p,battle,now=Date.now()){
     const upgrade=(a,k)=>!worn(a,k)||smith>=2&&worn(a,k).rarity===0
     const h=target||team.find(a=>priority.some(k=>upgrade(a,k)))
     if(!h)return
-    const slot=priority.find(k=>upgrade(h,k))??priority.find(k=>!current(worn(h,k)))
+    const slot=target?priority.find(k=>!current(worn(h,k))):priority.find(k=>upgrade(h,k))
     if(target&&smith<3){
       suggest('Blacksmith',`Upgrade Blacksmith Lv. ${smith} to Lv. 3 to craft ${set.name} Epic gear for ${h.name}.`,'site 2')
       return
@@ -113,7 +117,7 @@ function defeatAdvice(p,battle,now=Date.now()){
       const amount=n-p[key]
       return amount+' '+(amount===1?keys[key].replace(/s$/,''):keys[key])
     }).join(', ')
-    const source=target&&!p[set.theme.material]?' Replay Floor '+set.floor+' for the material.':''
+    const source=target&&p[set.theme.material]<cost[set.theme.material]?' Replay Floor '+set.floor+' for the material.':''
     const gear=target?set.name+' Epic':rarities[rarity]
     suggest('Forge',`${h.name} · ${gear} ${slots[slot]}.`+(need?' Need '+need+'.':' Ready to craft.')+source,'forge',item)
   }

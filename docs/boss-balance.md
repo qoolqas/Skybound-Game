@@ -1,6 +1,6 @@
 # Persiapan boss Tower
 
-Tujuan penyesuaian ini adalah memberi alasan untuk mengembangkan tim dan crafting di tiap babak. Pemain tetap bisa menantang boss dengan komposisi apa pun. Stat dasar HP dan ATK enam boss serta kekuatan War Cry, Venom Tide, Frost Nova, Firestorm dan Crown Pulse naik. Waktu Blitz, Daily, drop, resep, peluang summon dan stat dasar hero tetap. [Stat akhir boss](tower-60.md#stat-monster) · [Data simulasi](boss-balance.csv).
+Tujuan penyesuaian ini adalah memberi alasan untuk mengembangkan tim dan crafting di tiap babak. Pemain tetap bisa menantang boss dengan komposisi apa pun. Stat dasar HP dan ATK enam boss serta kekuatan War Cry, Venom Tide, Frost Nova, Firestorm dan Crown Pulse naik. Waktu Blitz, Daily, drop, resep, peluang summon dan stat dasar hero tetap. [Arsip stat boss](tower-60.md#stat-monster) · [Data simulasi](boss-balance.csv).
 
 ## Aturan Epic
 
@@ -13,9 +13,13 @@ Tujuan penyesuaian ini adalah memberi alasan untuk mengembangkan tim dan craftin
 | 50 | Ember Sovereign | Moonfrost Lv.40 |
 | 60 | Dread Knight | Ashen Lv.50 |
 
-Level Epic mengikuti lantai asal material. Satu item yang memenuhi syarat memberi pemakainya +15% damage ke boss dan −15% damage dari hit ultimate boss. Dua slot berbeda memberi +30% dan −30%. Ini berlaku juga untuk Epic hasil drop. Bonus set 2/3/5/7 bagian tetap dihitung terpisah. Equipment lain tetap berguna lewat stat biasa. Damage dari pengawal, serangan biasa, skill dan racun susulan tidak mendapat reduksi ini.
+Level Epic mengikuti lantai asal material. Satu item inti yang memenuhi syarat memberi pemakainya +5% damage ke boss dan −5% damage dari hit ultimate boss. Dua slot berbeda memberi +10% dan −10%. Ini berlaku juga untuk Epic inti hasil drop. Bonus set 2/3/5/6 bagian dan pasangan aksesori dihitung terpisah. Equipment lain tetap berguna lewat stat biasa. Damage dari pengawal, serangan biasa, skill dan racun susulan tidak mendapat reduksi ini.
+
+Mulai F40, resistansi boss terhadap tiap penyerang turun ke nol jika hero memakai setidaknya satu item inti dua babak sebelumnya atau lebih baru. F40 membutuhkan Redrock untuk menghapus reduksi, F50 Fanghollow dan F60 Moonfrost. Setiap tier yang kurang mengurangi damage hero ke boss sebesar 20%, maksimal 40%. Aksesori tidak dihitung. Semua formasi tetap dapat masuk. Lihat [kurva dan hasil pengujian terbaru](../README.md#equipment-v8).
 
 ## Simulasi dari akun baru
+
+Hasil di bawah merupakan arsip sebelum revamp equipment v8. Lihat [simulasi terbaru](../README.md#equipment-v8) untuk versi aktif.
 
 Jalankan `node tools/tower-run.cjs 4 prepared`. Empat akun memakai seed gacha dan Daily berbeda, Auto, tanpa Mail, tanpa mining dan tanpa pembelian. Formasi memprioritaskan Tank, Warrior, Archer, Mage dan Support, lalu mengisi slot kosong dari koleksi. Tim memakai reward aktual dan menaikkan skill, level melalui EXP battle, Ascension dan Resonance. Town Hall dan Blacksmith Lv.3 diprioritaskan. Mulai babak berikutnya, crafting mengutamakan Epic terbaru lalu mengisi slot kosong dengan Rare jika stok cukup. Sebelum menantang F20 ke atas, simulasi mencoba sampai lima replay persiapan jika belum ada tiga Epic babak sebelumnya. Potion dibuat sesuai kemampuan Alchemy dan saldo, sampai stok lima untuk tipe terpilih, dengan ambang auto 20%.
 

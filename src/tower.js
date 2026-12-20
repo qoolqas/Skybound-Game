@@ -117,6 +117,18 @@ const floors = [
 const lastFloor=floors.length
 const nextFloor=p=>Math.min(p.clear+1,lastFloor)
 const dailyTier=p=>Math.min(4,1+Math.floor(p.clear/10))
+// Keep the original gems save key. Regional rewards follow the floor being played,
+// while repeatable quests follow the highest completed chapter.
+const diamondRewards={
+  first:[100,200,350,600,1000,1750],
+  replay:[10,15,22,32,48,70],
+  bossQuest:[0,250,400,700,1200,2040],
+  chest:[50,100,160,270,440,700],
+  daily:[30,45,65,95,140,210,300],
+  treasury:[1,1.5,2,2.5,3.5,5,7],
+  achievement:[100,200,400,800]
+}
+const clearedChapters=p=>Math.min(chapters.length,Math.floor(p.clear/10))
 const dailyCost=20
 const dungeons=[
   {name:'Material',icon:'ore',description:'Craft, build and train skills.',
@@ -133,8 +145,10 @@ const dailyEncounters=[
 ]
 function dailyRanges(dungeon,tier,p){
   const scale=1+(tier-1)*.5
+  // Only the highest dungeon tier benefits from F40, F50 and F60.
+  const treasury=tier===4&&p?Math.max(3,clearedChapters(p)):tier-1
   return Object.fromEntries(Object.entries(dungeons[dungeon].ranges).filter(([key])=>key!=='gems'||!(p?.treasuryWins>=3)).map(([key,range])=>
-    [key,range.map(n=>Math.round(n*scale))]))
+    [key,range.map(n=>Math.round(n*(key==='gems'?diamondRewards.treasury[treasury]:scale)))]))
 }
 function dailyStage(p,dungeon,tier,random){
   if(!dungeons[dungeon]||!Number.isInteger(tier)||tier<1||tier>dailyTier(p))throw RangeError('Unavailable daily')
@@ -155,18 +169,19 @@ function stageFor(p,floor=nextFloor(p),dungeon=-1,tier=dailyTier(p),random=Math.
   const gold=Math.round((185+floor*38)*(first?1.4:1)*(1+p.city[8]*.1))
   const loot=
     {gold,ore:2+chapter+(challenge?1:0),stone:2+chapter,herbs:1+chapter,
-      ...(first?{gems:100*(chapter+1)}:{}),
+      ...(first?{gems:diamondRewards.first[chapter]}:{}),
       ...(floor%3===0||first?{tomes:1+chapter}:{}),
-      ...(floor%5===0?{shards:3+chapter,...(!first&&!(p.replayGems>=5)?{gems:10}:{})}:{}),
+      ...(floor%5===0?{shards:3+chapter,...(!first&&!(p.replayGems>=5)?{gems:diamondRewards.replay[chapter]}:{})}:{}),
       ...(boss?{[theme.material]:first?2:1}:{}),
     }
   const duration=type==='Survival'?[30,35,40,35,40,45][chapter]:({14:28,22:24,28:30,34:28,42:24,48:30,58:35})[floor]||120
   const drop=first&&(floor%3===0||boss)?
-    {rarity:boss?2:1,...(boss?{setId:epicSets[chapter].id}:{}),slot:(floor+2)%7,owner:null,role:definitionOf(p,party(p).filter(id=>id!==null)[0]).class}:null
+    {rarity:boss?2:1,...(boss?{setId:epicSets[chapter].id}:{}),slot:Math.floor(floor/3)%6,owner:null,role:definitionOf(p,party(p).filter(id=>id!==null)[0]).class}:null
   return {floor,dungeon,tier,boss,loot,cost:0,chapter,theme,first,drop,
     duration,quota:chapter?3:2,name,type,ids,reinforcements,huntId:type==='Hunt'?ids[1]:null,room:boss?bossRooms[ids[0]]:null,
     hint:boss?hint+' At half HP, break the ward in 4s or take double area damage.':hint}
 }
+function accessoryChance(floor){return floor%10===0?5:floor%5===0?3:2}
 function reward(p,loot){for(const [key,n] of Object.entries(loot))p[key]+=n}
 function complete(p,stage,random=Math.random){
   if(stage.dungeon>=0){
@@ -181,9 +196,18 @@ function complete(p,stage,random=Math.random){
     else p.replayGems=(p.replayGems||0)+1
   }
   reward(p,stage.loot)
+  if(stage.loot.gold)countActivity(p,{battleGold:stage.loot.gold})
   p.xp+=25;p.wins++
   for(const id of party(p))if(id!==null)grantExperience(p.heroes[id],progression.victoryExp(stage,p))
   if(stage.dungeon>=0){if(!p.daily.includes(stage.dungeon))p.daily.push(stage.dungeon);return}
   p.clear=Math.max(stage.floor,p.clear)
-  if(stage.drop){p.gear.push({...stage.drop});return stage.drop}
+  if(stage.drop)p.gear.push({...stage.drop,fresh:true})
+  stage.accessory=null
+  if(random()<accessoryChance(stage.floor)/100){
+    const g={rarity:2,setId:epicSets[stage.chapter].id,slot:random()<.5?6:7,owner:null,fresh:true}
+    g.substat=rollSubstat(g,random)
+    stage.accessory=g
+    p.gear.push(g)
+  }
+  return stage.drop??undefined
 }

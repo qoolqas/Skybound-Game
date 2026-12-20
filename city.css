@@ -1,0 +1,64 @@
+/* Inventory */
+dialog.bagView{height:min(90dvh,790px)}
+.bagView .body{display:flex;flex-direction:column;min-height:0;overflow:hidden;gap:12px;padding:14px 18px}
+.bagTools,.bagTabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bagTools input[type=search],.bagTools select,#targetQty{min-width:0;padding:9px;border-radius:7px;border:1px solid #486590;background:#0d203d}
+.bagTools input[type=search]{flex:1}
+.bagTools label{white-space:nowrap}
+.bagTools input[type=checkbox]{width:auto;accent-color:var(--gold)}
+.bagTabs{gap:0;border-bottom:1px solid #60799c}
+.bagTabs button{flex:1;padding:10px 4px;color:#d0dff3;border-bottom:2px solid transparent}
+.bagTabs .selected{border-color:var(--gold);background:#ffd87516;color:var(--gold)}
+#bagItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px;overflow:auto;scrollbar-width:thin;align-content:start;padding:4px}
+#bagItems>p{grid-column:1/-1}
+.bagTile{--tone:#7193bb;position:relative;display:grid;justify-items:center;align-content:start;gap:4px;min-height:134px;padding:13px 4px 8px;background:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--tone) 35%,#132846),#091b36 88%);border-radius:11px;border:1px solid var(--tone);box-shadow:inset 0 0 0 3px #07142a44}
+.bagTile.rank1{--tone:#52bdcb}.bagTile.rank2{--tone:#ac8ff1}.bagTile.rank3{--tone:#e5b75f}.bagTile.rank4{--tone:#ff9080}
+.bagTile img,.bagTile .face{width:52px;height:52px;object-fit:contain;margin:0}
+.bagTile span{font-size:.86em;color:#e5edfc}
+.bagTile strong{color:#ffdf9a}
+.bagTile b,.bagTile em{position:absolute;top:5px;left:6px;color:var(--gold)}
+.bagTile em{left:auto;right:5px;font:700 10px 'Segoe UI';color:#96ffd1}
+.emptyStock img,.emptyStock .face{opacity:.42;filter:grayscale(.6)}
+.stockHero{display:flex;align-items:center;gap:16px;padding:14px;background:#0c1b3377;border:1px solid #7294b558;border-radius:10px}
+.stockHero img,.stockHero .face{width:68px;height:68px;flex:none}
+.stockHero>div{flex:1}
+.costLine button{text-align:left;border-bottom:1px dashed #88aac477;padding:3px 0;overflow-wrap:anywhere}
+.pinTarget{color:#ffdb85;font-size:.88em;padding:6px 3px;justify-self:start}
+.qControls,.mineActions{display:grid;gap:4px;justify-items:center;flex:none}
+.sitePreview{color:#a6eadc;font-weight:600}
+.siteBadge{position:absolute;top:4%;right:0;padding:3px 7px;border:1px solid #90edcc;border-radius:14px;color:#aeffe0;background:#08343c;font-size:14px}
+.cityGrid,.cityTotals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cityTotals{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cityGrid button,.cityTotals button{padding:12px;background:#0d213f;border:1px solid #557494;border-radius:10px}
+.cityGrid button{display:flex;align-items:center;gap:10px;text-align:left}
+.cityGrid .available{border-color:#5cbba1}
+.cityGrid img{width:52px}
+.cityGrid small,.cityTotals b{display:block;margin-top:3px}
+.cityTotals b{font: bold 1.35em Georgia;margin-bottom:4px;color:var(--gold)}
+.cityGrid strong{margin-left:auto;white-space:nowrap;color:#a1eacb}
+#cityGoals{position:absolute;right:2%;top:15%;z-index:1;width:min(240px,30vw);display:grid;gap:4px}
+#cityGoals button{text-align:left;padding:7px 10px;border-radius:6px;background:#071831de;border-left:3px solid #d8b36c;font-size:13px}
+#cityGoals small,#cityGoals b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cityGoals small{color:#ffdc92;margin-top:2px}
+#cityGoals .ready small{color:#98edbd}
+@media(max-width:740px){
+ .bagView .body{padding:10px;gap:7px}
+ .bagTools{display:grid;grid-template-columns:minmax(0,1fr) auto;font-size:13px;gap:6px}
+ .bagTabs{display:grid;grid-template-columns:repeat(3,1fr);font-size:13px}
+ .bagTabs button{padding:7px 2px}
+ #bagItems{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .bagTile{min-height:112px}
+ .bagTile img,.bagTile .face{width:42px;height:42px}
+ .cityTotals{grid-template-columns:1fr 1fr}
+ .cityGrid{grid-template-columns:1fr}
+ #cityGoals{width:40vw;top:14%}
+ #cityGoals button{font-size:11px;padding:5px}
+ #town .zoom{gap:3px;font-size:clamp(10px,3.15vw,13px)}
+ #town .zoom button{padding:8px 5px}
+}
+@media(max-height:500px){
+ #cityGoals{display:none}
+ .bagView .body{padding:6px 12px;gap:4px}
+ .bagTools,.bagTabs{font-size:12px}
+ .bagTabs button{padding:5px 3px}
+}

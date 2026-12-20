@@ -142,7 +142,7 @@ function detail(id){
       <div class="talentAction"><div><strong>${value(level)}</strong>${cost?' → <strong>'+value(level+1)+'</strong>':''}
       <small>${unit}${ability.hits>1?' · '+ability.hits+' hits':''}</small></div>
       ${!v?'':cost?'<div>'+btn('Upgrade · '+cost.tomes+' tome'+(cost.tomes===1?'':'s'),'train '+id+' '+key,'sub',locked||p.tomes<cost.tomes)+
-        (locked?'<small>Requires hero Lv. '+cost.heroLevel+'</small>':'')+'</div>':'<b>MAX</b>'}</div></section>`
+        (locked?'<small>Requires hero Lv. '+cost.heroLevel+'</small>':'')+trackButton('train:'+id+':'+key+':'+(level+1))+'</div>':'<b>MAX</b>'}</div></section>`
   }).join('')+(kit.parryCD?'<small>Auto-parry · '+kit.parryCD+'s cooldown</small>':'')+'</div>'
   const artwork=`<div class="heroArt">${card(id,'preview '+id)}<small class="artNote">View art & animations</small></div>`
   const profile=`<div class="split heroProfile">${artwork}${intro}</div>`
@@ -160,11 +160,12 @@ function detail(id){
       ${bar(max?100:v.experience/need*100)}
       <small>${max?'Level cap reached':v.experience+' / '+need+' EXP · Earned in Tower & Daily victories'}</small>
       <div>${rich({gold:p.gold,shards:p.shards})}</div>
+      ${cost?trackButton('ascend:'+id+':'+(v.ascensionRank+1)):''}
       ${upgrade(btn(cost?'Ascend · A'+(v.ascensionRank+1):'Max A5','ascend '+id,'sub',!cost||!canPay(p,cost)),
         cost?fmt(cost.gold)+' gold + '+cost.shards+' shards · Cap '+cap+' → '+capFor({...v,ascensionRank:v.ascensionRank+1})+' · Growth +4%':'Ascension complete')}
       ${upgrade(btn('Resonance','resonate '+id,'sub'),v.resonanceRank===5?'Max R5 · +5%':fragments+'/'+progression.fragmentCosts[v.resonanceRank]+' fragments · R'+(v.resonanceRank+1)+' grants +1% core stats')}
     </div>
-    <div class="loadout">${action('Equipment · '+v.equipmentIds.filter(n=>n!==null).length+'/7','equip '+id)}
+    <div class="loadout">${action('Equipment · '+v.equipmentIds.filter(n=>n!==null).length+'/8','equip '+id)}
       <small>${options} compatible items available</small></div>
     ${statTable(h,v,s)}
     </div><div class="heroSkills">

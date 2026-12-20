@@ -24,10 +24,10 @@ function trial(i,group,gear,options={}){
     while(h.ascensionRank<5&&level>capFor(h))h.ascensionRank++
     h.level=Math.min(level,capFor(h))
     h.skillLevels={active:skill,ultimate:skill,passive:skill}
-    // Same slots in each geared comparison. Replace only the main hand with Epic.
-    const slots=[0,3,6,1,4,2,5].slice(0,gear==='none'?0:Math.min(i+1,7))
+    // Mixed uses one current weapon, prepared also adds the matching chest and off-hand.
+    const slots=[0,3,1,4,2,5].slice(0,gear==='none'?0:Math.min(i+1,6))
     for(const slot of slots){
-      const set=i&&gear==='mixed'&&slot===0?epicSets[i-1]:null
+      const set=i&&(gear==='mixed'&&slot===0||gear==='prepared'&&[0,1,3].includes(slot)||gear==='full')?epicSets[i-1]:null
       p.gear.push({slot,role:definitionOf(p,id).class,rarity:set?2:i?1:0,setId:set?.id,owner:null})
       equipItem(p,p.gear.length-1,id)
     }
@@ -40,14 +40,14 @@ function trial(i,group,gear,options={}){
 }
 if(require.main===module){
   console.log('W = win time in seconds, - = remaining boss HP %. Party index follows groups above.')
-  console.log('Party | unequipped | Rare (Normal on F10) | mixed | mixed skill 1 | mixed 70% level | mixed with potions')
+  console.log('Party | unequipped | Rare (Normal on F10) | mixed | prepared | prepared skill 1 | prepared 70% level | prepared with potions | full')
   for(let i=0;i<6;i++){
     const stage=stageFor(seed(),10*(i+1))
     console.log(stage.floor,monsterStats(monsters[stage.ids[0]],stage))
     for(let g=0;g<groups.length;g++){
       const runs=[trial(i,g,'none'),trial(i,g,'rare'),trial(i,g,'mixed'),
-        trial(i,g,'mixed',{skill:1}),trial(i,g,'mixed',{level:Math.ceil(levels[i]*.7)}),
-        trial(i,g,'mixed',{potion:i===0?'less':'full'})]
+        trial(i,g,'prepared'),trial(i,g,'prepared',{skill:1}),trial(i,g,'prepared',{level:Math.ceil(levels[i]*.7)}),
+        trial(i,g,'prepared',{potion:i===0?'less':'full'}),trial(i,g,'full')]
       console.log(g,runs.map(r=>r.win?'W'+r.seconds:'-'+r.left).join(' '))
     }
   }

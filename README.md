@@ -1,5 +1,123 @@
 # Skybound Spire
 
+## Diamond · 19 Desember 2026
+
+Pemain menghabiskan 50.000 gems untuk dua hero 4★ dan meminta pendapatan yang naik lebih cepat di lantai tinggi. Nama mata uang di UI menjadi Diamonds. Key `gems`, saldo, ID klaim dan riwayat replay tetap kompatibel dengan save lama. Hadiah yang telah diklaim tidak dibayar ulang. Hero baru ditunda. Harga 100 per pull, peluang 4★ 1%, jaminan 3★ atau lebih tinggi setiap 10 pull dan Mail 150.000 tetap. Mail tidak masuk angka berikut.
+
+[Kurva reward](src/tower.js) bertumbuh mendekati eksponensial dalam enam babak dengan angka bulat. First clear dan replay mengikuti lantai yang dimainkan. Kolom Daily dan Weekly menunjukkan nilai saat klaim setelah boss babak tersebut dikalahkan. Treasury memakai tier tertinggi yang tersedia.
+
+| Babak | First clear per lantai | Journey satu babak | Replay kelipatan 5 | Daily chest | Weekly Consistency | Treasury per win |
+|---|---:|---:|---:|---:|---:|---:|
+| Sebelum F10 | — | — | — | 30 | 150 | 20–32 |
+| F1–10 | 100 | 400 | 10 | 45 | 225 | 30–48 |
+| F11–20 | 200 | 550 | 15 | 65 | 325 | 40–64 |
+| F21–30 | 350 | 880 | 22 | 95 | 475 | 50–80 |
+| F31–40 | 600 | 1.510 | 32 | 140 | 700 | 70–112 |
+| F41–50 | 1.000 | 2.520 | 48 | 210 | 1.050 | 100–160 |
+| F51–60 | 1.750 | 4.140 | 70 | 300 | 1.500 | 140–224 |
+
+- First clear 40.000 dan Journey 10.000 memberi 500 summon jika semuanya selesai. [Achievement](src/quests.js) hanya memberi Diamond sebesar 100 / 200 / 400 / 800 sesuai urutan tier. Total 33 target bernilai 9.400, menggantikan 360 tomes dan 144 shards. Total sekali klaim di luar Mail 59.400.
+- Setelah F60, Daily chest (5 dari 7), tiga kemenangan Treasury Tier 4 dan lima replay milestone babak terakhir menghasilkan 1.070–1.322 Diamond per hari. Weekly Consistency terpisah. Batas replay dan Treasury tetap reset tengah malam lokal.
+- Pada roster dua Elite saat ini, peluang mendapat kedua hero berbeda dalam 500 pull adalah 1 − 2 × 0,995^500 + 0,99^500 ≈ 84,34%. Tidak ada jaminan 4★ spesifik. Evaluasi ulang saat roster berubah.
+- `node tools/tower-run.cjs 4 prepared` tanpa Mail, Market dan mining menghasilkan 477–484 pull sebelum kemenangan F60. Keempat akun menang dalam 102,8–118 detik. Semuanya gagal F50 dan F60 bila Epic diganti Rare dan aksesori dilepas. Simulator mengulang boss setelah satu percobaan farming dan mencatat 39–51 kekalahan F60. Pantau beban farming setelah perubahan hadiah Achievement.
+- 80 tes terkait lulus termasuk verifikasi Chrome untuk Quest Journal dan city, cek saldo lama, klaim sekali, pembatas harian dan total hadiah.
+
+## Equipment v8
+
+Keputusan 19 Desember 2026. Enam set Epic, tanpa Gloves. Main Hand dan Off Hand mengikuti aturan senjata class dan resep bersama. Helmet, Chest Armor, Leg Armor, Boots, Necklace dan Ring universal memakai ikon 12–17 berurutan di folder loot dasar dan tiap region. Enam slot inti bisa dibuat di Blacksmith. Dua aksesori punya slot sendiri. Enhancement tetap ditunda.
+
+Save v1–v7 dimigrasi saat dibaca. Urutan tas dan owner dipertahankan. Aksesori lama Warrior dan Archer menjadi Ring sesuai ikon lama, lainnya Necklace. Item Normal/Rare lama tetap bisa dipakai. Roll migrasi stabil bila snapshot yang sama dimuat ulang. Target resep armor yang setara digabung, target crafting aksesori dihapus. Quest Battle Ready terakhir cukup enam slot inti. Set dan bonus boss mengabaikan kedua aksesori.
+
+**Gear** menyediakan filter class, slot, region, rarity dan status, tab Accessories, label NEW, serta perbandingan stat akhir termasuk bonus yang hilang atau aktif saat transfer. Lock melindungi dari dismantle. Hanya duplikat resep inti yang tidak dipakai dan tidak dikunci dapat dibongkar setelah konfirmasi. Pemain mendapat 25% ore dibulatkan ke unit terdekat, tanpa gold atau material boss. Aksesori dilindungi karena tiap roll bisa berbeda.
+
+### Stat dan sumber
+
+Base Normal/Rare 3/6. Main Hand memberi ATK ×1,5. Off Hand memberi ATK ×0,8 kecuali shield dan buckler memberi DEF ×0,8. Specialty mengikuti class resep senjata. Helmet memberi DEF ×0,6 dan Magic DEF tambahan, Chest HP ×12 dan Physical DEF, Legs DEF ×0,8 dan HP, Boots HP ×6 dan Magic DEF. Bonus set kumulatif dihitung per hero dan region. ATK berlaku untuk Physical ATK, Magic ATK dan Healing. DEF berlaku untuk kedua pertahanan. Tambahan tetap masuk sebelum pengali persentase. Persen ATK kota dan set dijumlahkan.
+
+| Region | Base | 2 ATK | 3 DEF / HP | 5 ASPD | 6 ATK | Necklace HP / MDEF | Ring ATK / Crit | Pair HP / CDR |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Greenveil | 10 | 8 | 5 / 80 | 3% | 4% | 80 / 4 | 7 / 1% | 60 / 2% |
+| Redrock | 15 | 10 | 6 / 100 | 3,5% | 6% | 100 / 5 | 9 / 1,4% | 80 / 2,5% |
+| Fanghollow | 24 | 13 | 8 / 130 | 4% | 9% | 130 / 7 | 11 / 1,8% | 100 / 3% |
+| Moonfrost | 40 | 17 | 10 / 170 | 4,5% | 14% | 165 / 9 | 14 / 2,2% | 130 / 3,5% |
+| Ashen | 64 | 22 | 13 / 220 | 5% | 20% | 210 / 11 | 18 / 2,6% | 170 / 4% |
+| Skyward | 96 | 28 | 17 / 280 | 6% | 24% | 270 / 14 | 24 / 3% | 220 / 5% |
+
+Setiap kemenangan Tower mengundi satu aksesori Epic dari region itu, termasuk replay. Peluang 2% biasa, 3% di angka akhir 5 dan 5% di boss. Hasilnya 50% Necklace atau 50% Ring. Undian terpisah dari gear first clear. Daily dan summon tidak memberi aksesori. Rata-rata dari nol sampai mendapat kedua jenis di region sama adalah 150, 100 atau 60 kemenangan jika hanya mengulang satu jenis lantai. Ini nilai harapan tanpa jaminan.
+
+Setiap aksesori menyimpan satu substat permanen. Untuk tier t dari 1 sampai 6, pilih satu dari empat opsi berbobot sama. Necklace punya ATK atau Physical DEF sebesar t+1, Ring punya HP sebesar 12×(t+1) atau Magic DEF sebesar t+1. Dua opsi lain untuk keduanya berupa tambahan 0,005×(t+1) serangan/detik atau CDR sebesar (0,5+0,25×t) poin persen.
+
+### Biaya enam slot inti per hero
+
+Semua resep Epic memakai tepat 1 material boss regional per item, atau 6 untuk satu set lengkap. Boss memberi 2 saat first clear dan 1 per replay. Quest boss dan peti progres bab juga memberi bonus sekali klaim.
+
+Pengali gold dan ore berurutan 1,30 / 1,15 / 0,85 / 1,20 / 1 / 0,75. Diskon Blacksmith Lv.4 sebesar 10% hanya untuk gold. Pembulatan per resep. Kolom replay mengasumsikan stok nol, Dock dan smith maksimal, hanya mengulang boss region terkait (F10 untuk Normal/Rare), tanpa first clear, mining, Market, Daily atau quest.
+
+| Tier | Gold | Gold Lv.4 | Ore | Material boss | Replay |
+|---|---:|---:|---:|---:|---:|
+| Normal | 2500 | 2250 | 38 | 0 | 13 |
+| Rare | 6250 | 5625 | 75 | 0 | 25 |
+| Greenveil | 11250 | 10125 | 113 | 6 | 38 |
+| Redrock | 16875 | 15189 | 150 | 6 | 38 |
+| Fanghollow | 25625 | 23064 | 207 | 6 | 42 |
+| Moonfrost | 38125 | 34314 | 282 | 6 | 47 |
+| Ashen | 56875 | 51189 | 375 | 6 | 54 |
+| Skyward | 85625 | 77064 | 506 | 6 | 64 |
+
+Ore menjadi pembatas jika hanya replay. Skyward dari nol untuk lima hero memerlukan 2530 ore atau 317 replay F60. Farming satu set penuh per hero perlu dipantau, terutama setelah tamat.
+
+### Balancing gear dan Tower · 19 Desember 2026
+
+Pemain ingin hero langka dan tambahan gems di masa depan tetap memberi alasan untuk upgrade gear. Sebelumnya 2 dari 7 formasi menang F50 tanpa gear, 4 dengan Rare dan 5 dengan Greenveil. Brann, Dain, Fenna dan Nera adalah 1★, Aria adalah Support 3★. Kombinasi ini sebelumnya menang dalam 102,9 detik dengan Greenveil.
+
+- Base Epic dan ATK enam bagian naik sesuai tabel di atas. Harga, syarat satu material per item, aksesori, stat hero, gems dan Daily tetap. Tidak ada gear wajib untuk masuk.
+- [Kurva Tower](src/combat.js) memakai interpolasi per lantai biasa. Ruang boss termasuk pengawal dan summon memakai pengali khusus terhadap kurva lama. Pengali HP F10–60 berturut-turut 1 / 1,08 / 1,18 / 1,40 / 2,10 / 1,95. ATK 1 / 1,04 / 1,10 / 1,20 / 1,48 / 2. HP akhir F60 tetap lebih besar dari F50.
+- Mulai F40, boss mengurangi damage yang diterima dari tiap hero berdasarkan **satu item inti Epic terbaik** miliknya. Ambang bebas reduksi F40 Redrock, F50 Fanghollow, F60 Moonfrost. Tiap tier di bawah ambang mengurangi damage 20% hingga maksimal 40%. Normal, Rare dan slot kosong dihitung tier 0. Aturan ini hanya berlaku pada serangan ke boss. Bonus persiapan +5% damage dan −5% pulse per slot dari babak sebelumnya atau lebih tinggi tetap berlaku, maksimal dua. Briefing dan saran kalah menjelaskan efeknya.
+- Jalankan `node tools/equipment.cjs` untuk tujuh formasi Auto tanpa potion atau aksesori, R0, kota maksimal dan seed combat bawaan. F50 memakai Lv.35 A3 skill 8. F60 memakai Lv.42 A5 skill 11. Angka adalah jumlah formasi menang, bukan probabilitas kemenangan. Gear dari lantai yang diuji atau lebih tinggi hanya untuk perbandingan replay.
+
+| Gear setiap hero | F50 | F60 |
+|---|---:|---:|
+| Kosong, Rare, Greenveil atau Redrock | 0/7 | 0/7 |
+| Fanghollow | 2/7 | 0/7 |
+| Moonfrost | 5/7 | 3/7 |
+| Ashen | 5/7 | 5/7 |
+| Skyward | 7/7 | 7/7 |
+| Dua senjata babak sebelumnya + armor Greenveil | 3/7 | 1/7 |
+| 2+2+2 dari tiga babak sebelumnya | 3/7 | 2/7 |
+
+Tim acuan, tim 3★ dan tim campuran 3★/4★ menang dengan Moonfrost di F50 dalam 102,3 / 102,6 / 73,4 detik, dengan Ashen di F60 dalam 92 / 83,9 / 69,5 detik. Tim 1★ murni tanpa healer gagal di kedua boss dengan set rekomendasi. Di Lv.45 A5 skill 11, tim premium gagal F50 dengan Greenveil tetapi menang dengan Redrock dalam 89 detik. Lima pasangan aksesori Ashen pada tim acuan F60 menghasilkan 50/50 kemenangan dengan median 79,1 detik.
+
+**Arsip uji akun sebelum revisi Diamond.** Jalankan `node tools/tower-run.cjs 4 prepared` dan tambahkan `double-gems` untuk menggandakan gems yang diperoleh khusus simulasi. Kedua skenario tanpa Mail, Market dan mining. Simulator menabung ore untuk senjata damage dealer terlebih dahulu, lalu slot lain. Tim berubah mengikuti hasil summon. Semua akun dari empat seed yang sama tamat di kedua skenario. Jika Epic diganti Rare dan aksesori dilepas pada snapshot kemenangan, seluruh tim gagal F50 dan F60.
+
+| Skenario | Pull sampai F60 | Menang F50 | Menang F60 | Kekalahan F60 sebelum menang |
+|---|---:|---:|---:|---:|
+| Gems sebelum revisi | 223–225 | 4/4 | 4/4 | 33–44 |
+| Gems ×2 | 447–449 | 4/4 | 4/4 | 13–48 |
+
+Simulator mencoba ulang setiap satu percobaan farming, sehingga jumlah kalah bukan syarat progres. Jalur `node tools/tower-run.cjs 1 cheap` yang langsung membelanjakan ore begitu cukup untuk item apa pun membutuhkan 90 kekalahan sebelum menang F60 dengan sisa 0,4 detik. Pantau beban farming dan akses ore dalam playtest manual. Belum menguji hero baru yang belum tersedia.
+
+Verifikasi mencakup 118 tes terkait, termasuk aturan resistansi, komposisi premium, gear campuran, UI Gear dan reward. Perbedaan Power relatif antar-rarity mengecil saat semua memakai Ashen karena bonus tetap lebih besar. Batas uji 2★/1★ dan 3★/2★ dengan Ashen kini 6% dan 5% di Lv.20, 10% dan 8% di Lv.45. Stat dasar hero tetap.
+
+### Arsip simulasi Auto sebelum balancing gear
+
+Tim acuan Brann, Dain, Fenna, Nera, Aria Lv.35 A3 R0, semua skill Lv.8, kota maksimal, tanpa potion, seed combat bawaan. Angka lama dari benchmark tujuh item per hero sebelum revamp. Angka v8 hasil simulasi enam inti tanpa aksesori. Waktu dalam detik, tanda – berarti kalah.
+
+| Floor | Versi | Greenveil | Redrock | Fanghollow | Moonfrost | Ashen | Skyward |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 40 | Lama | 60,1 | 51,5 | 40,6 | 39,9 | 33,6 | 32,6 |
+| 40 | v8 | 63,2 | 62,3 | 58,8 | 52,8 | 49,8 | 45,8 |
+| 50 | Lama | 108,5 | 68,6 | 63,2 | 44,9 | 37,4 | 39,5 |
+| 50 | v8 | 102,9 | 90,1 | 75,2 | 70,9 | 59,6 | 54,9 |
+| 60 | Lama | – | – | 89,6 | 78,9 | 60,4 | 50,4 |
+| 60 | v8 | – | – | – | – | 93,3 | 82,0 |
+
+- Tim acuan dan enam formasi di `tools/boss-balance.cjs` diuji dengan Rare di F10 lalu set babak sebelumnya di F20–60. Level 5/10/16/24/34/35, skill 3/4/5/7/8/8, A3 dan kota maksimal sebagai kontrol. Berturut-turut 7/7, 7/7, 6/7, 6/7, 6/7 dan 5/7 tim menang. Dua tim yang kalah di F60 tidak membawa Support.
+- F60 dengan senjata Ashen, kepala dan dada Moonfrost, kaki dan sepatu Fanghollow memberi 52 ATK flat. Campuran 2+2+2 menang 4/7, Ashen lengkap 5/7. Tim acuan 96,4 vs 93,3 detik. Garrick/Marek/Briska/Selene/Aria 74,2 vs 81,1 detik. Set campuran tetap menarik jika butuh damage. Hasil Auto bisa berubah ketika urutan serangan bergeser.
+- Di F60 dengan lima pasangan Ashen, tim acuan menang 76,9 detik saat substat dinonaktifkan sebagai kontrol. Dengan 50 variasi roll seluruh tim menang 50/50, rentang 71,3–82,9 dan median 78,1 detik. Ini mengisolasi efek roll, bukan simulasi peluang mendapatkan sepuluh aksesori.
+- `node tools/tower-run.cjs 4 prepared` memakai empat akun dari awal tanpa Mail. Semuanya mencapai F60. Waktu kemenangan terakhir 118,6 / 114,3 / 119,0 / 103,2 detik. Dua akun tersisa kurang dari dua detik. Pertahankan angka awal untuk playtest, pantau timer F60 dan kebutuhan ore sebelum mengubah boss lagi.
+
+Verifikasi mencakup 121 tes terkait melalui Node termasuk Chrome untuk city, rewards dan Gear (1366 dan 390 px), serta `node tests/browser.cjs` untuk alur desktop/mobile dan persistence. Fixture Backline Hunter kini menetapkan role Archer secara eksplisit karena lineup F3 berubah. Batas regresi selisih Power 2★ terhadap 1★ untuk Ashen disesuaikan menjadi 9% di Lv.20 dan 14% di Lv.45 mengikuti hasil enam slot. Belum ada playtest manual jangka panjang.
+
 ## Ukuran game offline
 
 Untuk mengukur game tanpa gambar sumber, 94 file (194,17 MB) dipindahkan ke `example/assets/`. Preview Alden kini ada di `assets/alden-preview.png`. Paket offline berisi `index.html`, tiga CSS di root, `src/` dan `assets/` dengan total 50,40 MB tanpa kompresi arsip. Skrip pengemasan membaca sumber dari `example/assets/`.
@@ -8,7 +126,7 @@ Verifikasi setelah pemindahan mencakup kartu hero, arena, ikon gear dan animasi 
 
 ## Tower 1–60 · versi aktif
 
-[Balancing boss dan persiapan tim](docs/boss-balance.md) · [Data per boss](docs/boss-balance.csv). Target pemain adalah mendorong crafting Epic babak sebelumnya, latihan skill, leveling dan pemilihan healer tanpa mengunci akses boss. Mulai F20, dua slot Epic yang memenuhi tier memberi total +30% damage ke boss dan −30% damage dari hit ultimate boss bagi pemakainya. Aturan tampil di briefing dan Blacksmith. Empat akun uji dengan crafting berhasil tamat.
+Mulai F20, setiap slot inti Epic dari babak sebelumnya atau lebih tinggi memberi +5% damage ke boss dan −5% damage dari pulse bagi pemakainya, maksimal dua slot. [Aturan dan arsip simulasi boss](docs/boss-balance.md).
 
 ### Saran saat kalah
 
@@ -21,7 +139,7 @@ Layar Defeat merangkum syarat yang gagal, KO pertama dan serangan terakhir saat 
 
 [Arsip simulasi akun baru sebelum revisi boss](docs/tower-campaign.md) mencatat 24 jalur tanpa Mail, enam kontrol dengan Mail dan dua uji adaptasi. Lonjakan terbesar terjadi di Blitz lantai 48. Kandidat penyesuaian timer masih berupa usulan. [Data per lantai](docs/tower-runs.csv).
 
-Enam babak sudah bisa dimainkan. Greenveil Woods dibuka oleh Goblin dan Dire Wolf. Skyward Citadel menutup Tower di lantai 60. [Aturan stat, set, migrasi save dan simulasi Auto](docs/tower-60.md) menjadi acuan untuk ekspansi ini. Hasil playtest sebelum ekspansi di bawah memakai susunan 30 lantai lama.
+Enam babak sudah bisa dimainkan. Greenveil Woods dibuka oleh Goblin dan Dire Wolf. Skyward Citadel menutup Tower di lantai 60. [Arsip stat, set, migrasi save dan simulasi Auto](docs/tower-60.md) mencatat versi sebelum equipment v8. Hasil playtest sebelum ekspansi di bawah memakai susunan 30 lantai lama.
 
 - Buka **Enter Tower → Floors** dan **Enemy stats** untuk melihat grade dan stat akhir tiap musuh. **Blacksmith → Epic** menampilkan perbandingan resep dengan set sebelumnya.
 - Save lama melanjutkan nomor lantai dan mempertahankan gear. Pemain yang sudah clear lantai 30 bisa masuk lantai 31 atau replay tiga boss pertama untuk memperoleh material baru.
@@ -30,7 +148,7 @@ Enam babak sudah bisa dimainkan. Greenveil Woods dibuka oleh Goblin dan Dire Wol
 
 Prototipe RPG single-player berdasarkan GDD v0.2 dengan Character System v0.4. Buka `index.html` di Chrome. Game berjalan tanpa instalasi, build, atau koneksi internet.
 
-![Floating City](docs/cityMain.jpg)
+![Floating City](docs/cityStart.jpg)
 
 ## Elite 4★ · Elian dan Arthur
 
@@ -47,11 +165,21 @@ Star Summon memberi peluang 1% untuk 4★, masing-masing 0,5% untuk Elian dan Ar
 
 Target pemain adalah 100 lantai dengan fase awal 1–30 yang cepat dan tetap membutuhkan upgrade. Saat ini tersedia 60 lantai. Invasion masih terkunci. Enhancement dan Enhancement Ore ditunda sampai mekanik setelah lantai 30 ditentukan.
 
-- [Lahan kosong](docs/cityPlot.jpg) bisa dipakai untuk fasilitas yang belum dibangun. Pilih dari daftar di bubble untuk mengganti preview. Build dan Upgrade langsung selesai dengan transisi. Find plot menelusuri lokasi satu per satu. Pilih Tower untuk membuka [pilihan mode](docs/lobbyPhone.jpg).
+### Perkembangan bangunan dan wilayah
+
+Pemain meminta lokasi permanen dengan halaman dan jalan yang mengikuti bangunan. [Kota awal](docs/cityStart.jpg), [campuran level](docs/cityMixed.jpg), [pusat kota Lv.4 malam hari](docs/cityCapital.jpg) dan [jembatan](docs/cityTerritory.jpg) adalah tangkapan browser dari kondisi uji.
+
+- Pusat kota memiliki lima kompleks. Town Hall menempati dua lahan lama beserta taman dan tangga. Blacksmith dan Arcane Archive berbagi jalan cabang. Training Ground dan Alchemy Workshop menempati sisi selatan jalan utama. Tower tetap di utara. Posisi bebas dan menu pindah dihapus. Urutan plot lama diabaikan, sementara level, pekerjaan tambang dan konstruksi tetap memakai ID fasilitas yang sama.
+- Ketuk kompleks untuk membangun atau upgrade. Find site mencari fasilitas yang belum dibangun. Setiap fasilitas punya empat tampilan. Gold dan Sky Stone dipakai sejak awal, Arcane Ore mulai Lv.3. Durasi Lv.1–4 masing-masing 5, 10, 20 dan 40 detik. Pembayaran di awal, efek berlaku setelah selesai. Beberapa bangunan bisa dikerjakan bersamaan. Waktu tetap berjalan saat offline.
+- Jam kota atau Overview → City districts membuka daftar wilayah. [West Gardens](docs/cityWest.jpg) berisi Arcane Mine, Market dan lahan pertanian dekoratif. [East Heights](docs/cityEast.jpg) sementara berisi Hero Lodge dan Airship Dock. Masing-masing memerlukan Town Hall Lv.2, 900 gold dan 12 stone, ditambah dua Verdant acorns untuk barat atau dua War tusks untuk timur. Wilayah yang sudah dibuka atau berisi bangunan aktif maupun dalam pembangunan di save lama langsung tersedia. South Terrace dapat dikunjungi gratis sambil menunggu desain kota kedua. Belum ada produksi pertanian atau fasilitas baru.
+- Pusat kota menggabungkan gambar per level dengan batas mengikuti jalan. Pencahayaan malam memakai gambar khusus untuk tiap level, termasuk pantulan di air dan cahaya jendela. Latar [West Gardens](docs/cityWestNight.jpg) dan [East Heights](docs/cityEastNight.jpg) serta keempat level Mine, Market, Lodge dan Dock memakai gambar malam tersendiri. Ketiganya mengikuti jam dan transisi pencahayaan yang sama. Diuji di Chrome pada pukul 12.00, 18.45 dan 22.00 dalam game. Kamera mendukung drag, pinch, roda mouse dan Center. Pilih Tower untuk [pilihan mode](docs/lobbyPhone.jpg).
+- Siklus pagi, siang, sore dan malam berlangsung 24 menit. Simulasi B+ di [residents.js](src/residents.js) memilih hero milik pemain secara bergiliran. Mereka mengikuti jalan, mendatangi bangunan dan bisa bertemu partner bond. Class, personality, fatigue, hasil Tower, tugas tambang dan waktu memengaruhi rutinitas. Ketuk hero untuk melihat aktivitas, Follow atau membuka profil. Rutinitas bersifat visual dan tidak menambah kebutuhan makan, mood atau penalti.
+- Verifikasi mencakup node tests/districts.cjs, tests/city.cjs dan tests/browser.cjs di Chrome, serta 46 tes progres dan quest. Pemeriksaan mencakup posisi tetap, kompatibilitas save, pembayaran tunggal, waktu offline, perluasan, akses jalan, aset dan UI mobile. Simulator tools/progression.cjs memperhitungkan biaya kedua distrik dengan pembangunan instan. Pengujian akun baru jangka panjang dan pinch di perangkat fisik masih terbuka.
+
 - [Arcane Mine](docs/minePlot.jpg) menggantikan Expedition Guild. Ore lama yang sudah terkumpul dikreditkan sekali. Kapasitas 1/2/3/3 pekerja dan bonus dasar produksi 0/10/20/30%. [Pilih pekerja](docs/miners.jpg) untuk 15 menit, 1, 4 atau 8 jam. Life skill menambah ore, stone atau keduanya. Pekerjaan berjalan saat offline. Recall membayar hasil proporsional dibulatkan ke bawah. Collect mengembalikan hero setelah shift. Selama bekerja, hero harus diganti di setiap preset yang akan dipakai untuk Tower atau Daily.
 - [Kartu dan formasi](docs/formationNew.jpg) menampilkan fokus Guard, Breaker, DPS, AoE atau Support. Tekan nama sinergi untuk melihat efeknya atau Synergies untuk melihat seluruh pasangan. Status aktif dihitung ulang saat formasi berubah. Power belum memasukkan bonus situasional.
 - [Upgrade skill dan stat](docs/heroStats.jpg) dilakukan per Active, Ultimate dan Passive. Hero lama mempertahankan dua level skill yang sudah dibeli dan bonus bawaan. Passive baru dimulai di Lv.1. [Target per hero](docs/targetRings.jpg) tetap berfungsi saat Auto aktif. Pilih potret hero lalu musuh. Lingkaran biru menunjukkan hero yang dipilih dan lingkaran kuning menandai musuh yang ditarget. Ulangi pasangan itu untuk kembali ke AI. Hero yang mendekat ke barisan musuh dapat menarik perhatian penyerang melee. Stagger boss turun dari 100 ke 0, lalu pulih setelah Break.
-- Gems Treasury tersedia untuk tiga kemenangan pertama tiap hari. Bonus replay 10 gems berlaku lima kali per hari untuk seluruh lantai kelipatan lima. Keduanya reset tengah malam lokal. Reward lain tetap tersedia.
+- Diamond Treasury tersedia untuk tiga kemenangan pertama tiap hari. Bonus replay mengikuti babak dan berlaku lima kali per hari untuk seluruh lantai kelipatan lima. Keduanya reset tengah malam lokal. Reward lain tetap tersedia.
 
 ### Simulasi yang bisa diulang
 
@@ -61,8 +189,8 @@ Simulasi anggaran terpisah memakai 100 percobaan per pola dan mengasumsikan keme
 
 | Daily + replay per hari | Summon hari 14 | Hero unik hari 14 | Summon hari 90 | Hero unik hari 90 |
 | --- | ---: | ---: | ---: | ---: |
-| 2 + 2 | 31 | 16,4 | 71,1 | 21,1 |
-| 6 + 5 | 41,9 | 18,6 | 154,1 | 23,4 |
+| 2 + 2 | 98,6 | 24,7 | 194 | 26,2 |
+| 6 + 5 | 125,9 | 25,2 | 385,2 | 26,8 |
 
 Pola aktif rata-rata sudah mencapai 36 level bangunan pada hari 14. Gold dan stone berlebih setelah pembangunan selesai. Uji kembali setelah ada konten lanjutan dan pengeluaran untuk gear.
 
@@ -89,7 +217,7 @@ Di [rarityRule](src/characters.js), pengali dasar adalah 1,15 pangkat (bintang �
 
 Buka **Heroes → hero → baris bintang** untuk [membandingkan hero satu class](docs/rarity.jpg) di Lv.20 A0 R0 dengan pasif, tanpa gear atau kota. Hero yang belum dimiliki juga terlihat. **Star Summon → Pool & rules** menampilkan aturan semua tier.
 
-Uji di Tank, Warrior, Assassin dan Archer membandingkan Power terendah tier lebih tinggi dengan Power tertinggi tier di bawahnya dalam class yang sama. Di Lv.20 A0 R0 tanpa gear, selisih 2★ terhadap 1★ sekitar 21–24%, sementara 3★ terhadap 2★ sekitar 13–23%. Dengan tujuh item Ashen per hero, selisih masing-masing sekitar 12–15% dan 8–15%. Power hanya merangkum HP, ATK dan DEF fisik. Skill, kecepatan dan peran tetap memengaruhi hasil pertarungan. Elian menambah pilihan Mage 4★. Support masih tersedia di 3★.
+Uji di Tank, Warrior, Assassin dan Archer membandingkan Power terendah tier lebih tinggi dengan Power tertinggi tier di bawahnya dalam class yang sama. Di Lv.20 A0 R0 tanpa gear, selisih 2★ terhadap 1★ sekitar 21–24%, sementara 3★ terhadap 2★ sekitar 13–23%. Dengan enam item Ashen per hero di v8, selisih masing-masing sekitar 6–9% dan 5–7%. Power memperkirakan kontribusi HP, kedua DEF, ATK, healing Support, kecepatan, Crit dan CDR. Skill, kecepatan dan peran tetap memengaruhi hasil pertarungan. Elian menambah pilihan Mage 4★. Support masih tersedia di 3★.
 
 Pada simulasi Auto lantai 30 sebelum ekspansi dengan Alden dan Selene A5 R5, skill Lv.10 dan kota maksimal, duo Lv.35 kalah dengan dua senjata Ashen dan menang dengan set lengkap. Di Lv.45 duo menang dengan dua senjata masing-masing, tetapi Selene gugur. Ini satu pola RNG. Uji berikutnya perlu melihat tempo progres setelah mendapat 3★ pertama pada save pemain.
 
@@ -121,7 +249,7 @@ Pemain meminta audit ultimate semua hero 1★ dan 2★, Formation dengan party t
 | 3 | 20–32 / 14–24 / 8–14 / 4–8 / 8–14 | 3.000–4.600 / 40–64 | 180 |
 | 4 | 25–40 / 18–30 / 10–18 / 5–10 / 10–18 | 3.750–5.750 / 50–80 | 240 |
 
-Material Epic tetap berasal dari boss Tower. Range gem Treasury kini diskalakan sama dengan resource lain (1× / 1,5× / 2× / 2,5× per tier).
+Material Epic tetap berasal dari boss Tower. Treasury Tier 4 juga meningkat setelah F40, F50 dan F60 sesuai tabel Diamond di awal dokumen.
 
 [Formation](docs/form.jpg) mempertahankan preset, party dan tombol di tempat. Hanya filter class dan daftar hero yang bergulir. Tampilan landscape pendek memisahkan party di kiri dan daftar hero di kanan. [Info Fatigue](docs/fatigue.jpg) tersedia di Formation, detail hero dan briefing Tower. Edit formation, Alchemy dan pintasan gear memakai tombol berbingkai. Save v7 menyesuaikan timer lama dari 10 ke 6 menit, tanpa mengubah hero atau reward akun awal.
 
@@ -172,16 +300,7 @@ Party awal tanpa upgrade bisa menyelesaikan lantai 1–3 dan keempat variasi Dai
 - Referensi pemain untuk tempo animasi adalah Wuthering Waves dan Genshin Impact. [Animasi summon](docs/flight.jpg) memiliki langit dan menara Skybound, lintasan komet per hasil, warna sesuai rarity, suara bertahap, [reveal hero](docs/arrival.jpg), Skip dan dukungan reduced motion. [summon.js](src/summon.js) menyimpan hasil sebelum animasi agar Skip atau reload tidak mengulang undian.
 - **Satu hero per identitas.** Summon ulang memberi satu fragment hero itu. Buka Inventory atau Heroes → Resonance untuk memakai 1, 1, 2, 2, dan 3 fragment untuk R1 sampai R5. Setelah rank dan stok cukup untuk R5, hasil tambahan memberi 3 × bintang Star shards. Nama bebas nomor salinan. Party mendukung hingga lima hero berbeda.
 - Heroes menggunakan lima kartu per baris dengan tinggi area tetap saat filter berubah. Formation memakai kartu penuh, lima per baris, filter class, label Front/Back, tap dan drag. Gear memakai ikon helm Skyward. Back dari equipment kembali ke Gear bila masuk lewat Gear, atau ke detail hero bila masuk lewat Heroes.
-- [Blacksmith → Epic](docs/moonforge.jpg) menampilkan pilihan tema, class, slot, resep kompatibel, biaya, jumlah yang dimiliki dan sumber material. Satu material boss yang sesuai dibutuhkan per item. Tiap kelipatan 10 membuka sumber material untuk set berikutnya. Set dihitung per hero dan tema berdasarkan slot berbeda. [Memasang tujuh](docs/equippedSet.jpg) mengaktifkan keempat bonus sekaligus. ATK memengaruhi serangan fisik, magic dan healing. DEF memengaruhi kedua pertahanan.
-
-| Set | Lantai dan material | 2 bagian | 3 bagian | 5 bagian | 7 bagian |
-| --- | --- | --- | --- | --- | --- |
-| Greenveil | 10 · Verdant acorn | HP +10% | ATK +6% | DEF +9% | Kecepatan +8% |
-| Redrock | 20 · War tusk | DEF +12% | HP +14% | ATK +9% | DEF +11% |
-| Fanghollow | 30 · Venom fang | Kecepatan +7% | ATK +9% | HP +14% | ATK +11% |
-| Moonfrost | 40 · Frost heart | DEF +15% | HP +16% | ATK +12% | Kecepatan +12% |
-| Ashen | 50 · Ember shard | ATK +10% | Kecepatan +8% | HP +16% | ATK +16% |
-| Skyward | 60 · Crown core | HP +18% | ATK +12% | DEF +18% | ATK +18% |
+- [Blacksmith → Epic](docs/moonforge.jpg) menampilkan pilihan tema, class, slot, resep kompatibel, biaya, jumlah yang dimiliki dan sumber material. Lihat [Equipment v8](#equipment-v8) untuk harga, bonus dan aturan aktif.
 
 **Migrasi save lokal.** v4 → v5 memperkirakan sisa garansi dari penghitung lama dan riwayat hero 3★ yang masih bisa dikenali karena versi lama tidak mencatat total pull. Gear lama mengikuti class pemilik, dengan resep Tank untuk item tanpa class dan tanpa pemilik. Epic lama menjadi Skyward dan Unique menjadi Epic Ashen. v5 → v6 menggabungkan salinan ke ID paling awal, mempertahankan level dan EXP terbaik serta nilai tertinggi untuk skill, Ascension dan Resonance. Salinan tambahan dan investasi R sisanya dikreditkan sebagai fragment hingga batas R5 lalu menjadi shards. Level, gold dan tomes dari dua salinan tidak dijumlahkan. Avatar dan ketiga preset dipetakan ulang. Gear masuk ke slot kosong atau kembali ke tas jika bentrok. Stok Vitality, Focus dan Fury lama dikonversi 1:1 menjadi Less, Half dan Full. Save lama tidak direset ke starter.
 
@@ -227,14 +346,15 @@ Cuplikan WAV berdurasi 49 detik. Urutannya Home, lantai 1, 10, 11, 20, 21, 30 ma
 | Peralatan | Class yang bisa memakai |
 | --- | --- |
 | Bastion Sentinel sword | Tank, Warrior, Assassin |
-| Astral Star wand, Grimoire, Mana focus | Mage, Support |
-| Dawn Scepter, Sacred orb, Sun pendant | Mage, Support |
-| Gear class lain termasuk armor | Hanya class asal resep |
+| Astral Star wand, Grimoire | Mage, Support |
+| Dawn Scepter, Sacred orb | Mage, Support |
+| Senjata lain | Hanya class asal resep |
+| Armor, Necklace dan Ring | Semua class |
 | Gear lama tanpa class | Mengikuti class pemilik saat migrasi atau resep Tank bila tidak dipakai |
 
 Pilih class calon pemakai di [Blacksmith](docs/shared.jpg) untuk melihat seluruh resep yang cocok. Contoh Warrior bisa membuat Lion Battle axe atau Bastion Sentinel sword di Main Hand. Gear yang dibagikan mempertahankan stat dan bonus resep asal, misalnya pedang Bastion tetap memberi Physical DEF pada Assassin. Filter Gear, label, pemilihan penerima, drag and drop dan validasi transaksi memakai aturan yang sama. Saat menyeret, sasaran yang tidak sesuai diredupkan. Item yang ditolak tetap pada pemilik semula. Ikon, outfit dan battle sprite hero tetap independen dari gear.
 
-Aturan baru berada di [economy.js](src/economy.js) melalui `sharedGear`, `gearClasses` dan `recipesFor`. Kunci resep tetap memakai kombinasi role dan slot. Pengaturan visual dan musik ada di [abilities-fx.js](src/abilities-fx.js), [battle-fx.js](src/battle-fx.js), [music.js](src/music.js) dan [audio.js](src/audio.js). Tier 5★ belum aktif.
+Aturan baru berada di [economy.js](src/economy.js) melalui `sharedGear`, `gearClasses` dan `recipesFor`. Kunci resep senjata memakai kombinasi role dan slot. Pengaturan visual dan musik ada di [abilities-fx.js](src/abilities-fx.js), [battle-fx.js](src/battle-fx.js), [music.js](src/music.js) dan [audio.js](src/audio.js). Tier 5★ belum aktif.
 
 ## 03 · Tower Content
 
@@ -259,10 +379,10 @@ Satu babak berisi 10 lantai. Dalam tabel ini `c` bernilai 0 hingga 5 sesuai urut
 
 | Sumber | Pertama kali menang | Pengulangan |
 | --- | --- | --- |
-| Semua lantai | 1,4× gold dasar dan 100 × (c+1) gems | Gold dasar `185 + 38 × lantai` dengan bonus 10% per level Airship Dock |
+| Semua lantai | 1,4× gold dasar dan Diamond sesuai tabel babak | Gold dasar `185 + 38 × lantai` dengan bonus 10% per level Airship Dock |
 | Material umum | Ore dan stone masing-masing 2+c, tambahan 1 ore untuk tantangan, herbs 1+c, tomes 1+c | Sama, tomes hanya di kelipatan 3 |
-| Kelipatan 3 | Gear Rare untuk class hero pertama dalam formasi, Epic bila boss | Tidak memberi gear tambahan |
-| Kelipatan 5 | 3+c Star shards | 10 gems untuk lima replay berhadiah pertama per hari dan 3+c Star shards |
+| Kelipatan 3 | Gear inti Rare, Epic bila boss. Senjata mengikuti class hero pertama | Tidak mengulang gear inti, aksesori tetap diundi |
+| Kelipatan 5 | 3+c Star shards | Diamond sesuai babak untuk lima replay berhadiah pertama per hari dan 3+c Star shards |
 | Kelipatan 10 | 2 material boss, 1 gear Epic dan tier Daily baru hingga lantai 30 | 1 material boss |
 | Daily | 20 stamina per percobaan, 60 × tier EXP dasar per hero | Material atau Treasury bisa diulang selama stamina cukup |
 
@@ -280,7 +400,7 @@ Pengguna meminta progres berbasis farming, gacha, gear khusus class bergambar da
 - **Summon.** Profil baru mulai dengan 0 gems. Biaya 100 per tarikan, pilihan ×1 atau ×10. Peluang dasar 1★ 69%, 2★ 25%, 3★ 5%, 4★ 1%. Peluang antarhero setara dalam rarity masing-masing. Setiap tarikan ke-10, 20, 30 dan seterusnya memberi hero acak 3★ (99%) atau 4★ (1%). Mendapat hero langka lebih awal tidak mereset hitungan. Save lama melanjutkan garansi yang belum selesai atau memulai siklus baru. Tidak ada transaksi uang asli.
 - **Heroes.** Detail menunjukkan biaya dan hasil berikutnya, termasuk level, skill, cap, pertumbuhan dan jumlah fragment yang bisa digunakan. Efek cahaya dan suara menandai keberhasilan. Level hanya bertambah melalui EXP dari kemenangan di Challenge Floor dan Daily. Hero Lodge memberi tambahan 5% EXP per level bangunan. Dari level skill n, kalikan n + floor((n−1)² / 4) dengan 0,90 untuk Active, 1,20 untuk Ultimate dan 0,65 untuk Passive, lalu bulatkan ke atas dan tambah 1. Total sampai Lv.15 masing-masing 297, 390 dan 220 tomes (907 per hero). Dua upgrade pertama bebas syarat level. Setelah itu, level hero minimal ceil((n−2) × cap A5 / 12). Upgrade lama tetap berlaku. Damage atau heal skill bertambah 15% dari nilai dasar per level, durasi ultimate Tank bertambah 0,3 detik. Pengali dasar 1★ / 2★ / 3★ / 4★ sebesar 100% / 115% / 132% / 152%, dengan growth per level 8,2% / 8,7% / 9,2% / 9,7% di A0.
 - **Formation.** Seret hero dari cadangan ke posisi tujuan atau tukar dua slot. Bisa juga ketuk posisi lalu pilih hero. Tiga preset tetap tersimpan.
-- **Inventory** menampilkan wallet, material dan potion beserta gambar, kegunaan dan sumber. **Gear** menggantikan Forge di menu utama. Filter class lalu seret item ke portrait. Di **Heroes → Equipment**, seret gear yang cocok ke slotnya atau ketuk item untuk membandingkan, memasang atau memindahkannya. Gear yang diganti kembali ke Gear. Senjata dan off hand memakai ikon per class. Beberapa slot armor dan aksesori berbagi ikon.
+- **Inventory** menampilkan wallet, material dan potion beserta gambar, kegunaan dan sumber. **Gear** menggantikan Forge di menu utama. Filter class lalu seret item ke portrait. Di **Heroes → Equipment**, seret gear yang cocok ke slotnya atau ketuk item untuk membandingkan, memasang atau memindahkannya. Gear yang diganti kembali ke Gear. Senjata dan off hand memakai ikon per class. Armor dan aksesori memakai ikon universal per slot dan region.
 - **City → Blacksmith → Craft gear.** Tersedia 42 kombinasi class dan slot. Normal, Rare dan Epic memerlukan Blacksmith level 1, 2 dan 3. Level 4 memberi diskon gold 10%. Unique dinonaktifkan. Pilih Epic untuk melihat enam set babak dengan 42 kombinasi per set.
 - **Floating City → Vacant land.** Pilih lahan, pratinjau bangunan lalu tekan Build. Profil baru punya Town Hall dan Blacksmith. Naikkan Town Hall untuk membuka fasilitas lain. Masing-masing dari sembilan bangunan punya empat level. Pilih bangunan untuk melihat manfaat dan kebutuhan konstruksi.
 - **Alchemy Workshop.** Buat Less, Half atau Full Health Potion. Pilih jenis dan batas HP pada briefing. Biaya dan mekanik ada di bagian Fatigue dan auto potion.
@@ -351,7 +471,7 @@ Deskripsi fisik lengkap, kepribadian, dan lore untuk tiap hero ada di [roster.js
 - Resonance membutuhkan total sembilan fragment dengan heroDefinitionId yang sama (1/1/2/2/3). R1–R5 menambah 1–5% pada atribut inti sebelum gear dan bonus kota. Level, A dan bintang tidak ikut naik.
 - STR berkontribusi ke Physical ATK/DEF. INT berkontribusi ke Magic ATK/DEF, Max MP dan Healing Power. Setiap hasil = basis + atribut × koefisien class. `classScaling` mengatur koefisien. HP, kecepatan serang, regen, crit, akurasi, evasion, healing bonus, shield strength, cooldown reduction dan threat memiliki basis serta growth sendiri. Power pada UI tetap estimasi lama.
 - Skill fisik, magic, heal dan shield merujuk statistik sesuai jenis. Ketiga skill naik terpisah dengan tomes sampai level 15. Assassin memakai `classAI` untuk prioritas Support/Healer → Mage → Archer → lainnya, dengan jalur flank. Taunt, bodyguard, intercept, zona proteksi serta aturan boss dapat mengubah sasaran. Prioritas ini mencakup Snow Priest, Rimecaller, Pyre Seer dan Bone Archer. Ultimate Ren tetap mengincar HP terendah.
-- Tujuh slot tetap Main Hand, Off Hand, Helmet, Chest, Legs, Boots, Accessory. Gear memengaruhi stat, kalkulasi dan panel item. Ilustrasi, kostum, dan sprite konsisten setelah gear diganti.
+- Delapan slot v8 mencakup Main Hand, Off Hand, Helmet, Chest Armor, Leg Armor, Boots, Necklace dan Ring. Gear memengaruhi stat, kalkulasi dan panel item. Ilustrasi, kostum, dan sprite konsisten setelah gear diganti.
 
 | Rarity | A0 | A1 | A2 | A3 | A4 | A5 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -571,8 +691,32 @@ Chrome headless melalui node tests/last-hit.cjs lulus untuk kemenangan biasa, ke
 
 ### Reward Tower, Treasury dan Stamina Tonic
 
-First clear memberi 100 gems per lantai pada bab pertama, naik 100 setiap 10 lantai hingga 600. Total 21.000 gems untuk 60 lantai. Replay tetap seperti sebelumnya. Gems Treasury digandakan untuk tiga kemenangan pertama per hari. Tombol + Gold dan Gems mengarahkan ke Daily. Penukaran gems untuk gold dan stamina dihapus.
+Arsip sebelum revisi Diamond. First clear memberi 100 gems per lantai pada bab pertama, naik 100 setiap 10 lantai hingga 600. Total 21.000 gems untuk 60 lantai. Replay tetap seperti sebelumnya. Gems Treasury digandakan untuk tiga kemenangan pertama per hari. Tombol + Gold dan Gems mengarahkan ke Daily. Penukaran gems untuk gold dan stamina dihapus.
 
 First Steps memberi tambahan 1 Stamina Tonic. Second Wind memberi 1 tonic setiap hari setelah menang satu Daily dungeon. Klaim di Quests, gunakan melalui + Stamina untuk memulihkan hingga 60 dengan batas 120. Save lama mulai dengan stok 0 dan tidak mengulang hadiah yang sudah diklaim.
 
 Tes game dan progression lulus 70/70. Uji Chrome portrait melalui node tests/rewards.cjs memeriksa akses Daily, klaim, reload, reset harian dan refill. Dampak ke kecepatan summon perlu playtest. Simulasi anggaran lama mendahului revisi ini.
+
+## Quest Journal · Phase 01 dan 02
+
+Pemain tetap sebagai Player. Maskot, tutorial dan perubahan kota atau Inventory ditunda. Lore sementara berupa satu kalimat per region, dapat diganti di [chapterMissions](src/quests.js). [Quest Journal](src/quest-ui.js) menampilkan filter, progres, hadiah, Go dan Claim All lintas tab. Berlian kecil menandai tab dengan hadiah siap klaim. Buka profil → Account statistics untuk statistik baru.
+
+- **Journey** mencakup 120 misi di enam chapter. Setiap 10 floor memuat 5 Main, 8 Side, 4 Development dan 3 Challenge. Main membuka berurutan dengan clear floor 1, 3, 5, 8 dan 10 relatif terhadap chapter. Boss membuka chapter berikutnya tanpa mewajibkan penyelesaian quest atau klaim. Tantangan regional menghitung kemenangan Tower di region terkait, termasuk replay. Chest terbuka pada 5, 10, 15 dan 20 misi selesai.
+- **Daily** berisi tujuh misi. Selesaikan lima untuk bonus 30–300 Diamond dan 3 tomes. Second Wind tetap memberi satu tonic. Reset tengah malam lokal. **Weekly** berisi enam misi dan reset Senin tengah malam lokal. Target 25 Daily menghitung misi selesai meski belum diklaim. Hadiah rutin yang belum diambil kedaluwarsa ketika periodenya berganti.
+- **Achievements** memuat 10 kategori dengan 33 target permanen. Star Collector berakhir di 27 hero sesuai roster. Millionaire hanya menghitung gold hasil battle. Total hadiah semua tier adalah 9.400 Diamond.
+- **Save lama** mempertahankan ID 0–9 dan tanggal klaim tonic. Floor, parry, kemenangan, koleksi, gear, skill dan bangunan memakai data yang tersedia. Riwayat yang belum disimpan seperti kill, ultimate, Break dan kondisi kemenangan per region mulai dari update ini. Stamina dihitung saat masuk Daily, aksi combat saat hasil battle, mining saat mengambil hasil shift penuh.
+- **Balancing awal** memberi 2.550 gems dari seluruh Journey termasuk 900 tambahan dari chest, serta maksimal 120 gems per minggu dari Daily dan Weekly. Hadiah memakai resource yang tersedia. Title, frame dan item chest di Inventory belum dibuat. Perlu playtest tempo progres serta surplus gold dan material di kota maksimal.
+
+Verifikasi dengan `node --test tests/game.cjs tests/progression.cjs tests/quests.cjs` lulus 76/76, termasuk skenario sintetis seluruh misi dan chest, pergantian tahun, migrasi serta klaim berulang. Chrome headless lulus `node tests/browser.cjs` dan `node tests/rewards.cjs` untuk desktop, ponsel, tab, filter, tautan floor, klaim dan reload. `node tools/tower-run.cjs 1 prepared` menjalankan satu seed hingga floor 60. `node tools/progression.cjs` memakai hadiah Journal untuk anggaran 30 floor pertama dengan kemenangan terjadwal, tanpa mengasumsikan kill, parry atau tantangan regional. Simulasi ini tidak mengukur waktu yang dibutuhkan pemain untuk menuntaskan quest.
+
+## Inventory dan Floating City · Phase 03 dan 04
+
+Pemain meminta perombakan Inventory, akses ke sumber material serta QoL kota, mining dan pelacakan target. Perubahan menggunakan item, resep, slot mining dan biaya lama. Maskot dan tutorial masih ditunda.
+
+- **[Inventory](src/inventory.js)** memuat All, Wallet, Materials, Consumables, Fragments dan Favorites. Tersedia pencarian, urutan nama/jumlah/rarity, Hide empty, tanda NEW untuk item yang baru pertama kali didapat dan akses Gear. Favorit, pilihan urutan dan Hide empty disimpan per akun. Stok awal save lama tidak ditandai baru.
+- **Detail item** menampilkan kegunaan serta shortcut ke sumbernya. Jika boss belum terbuka, tombol mengarahkan ke floor berikut yang boleh dimainkan. Ketuk material di biaya Blacksmith, Alchemy, upgrade bangunan atau Goals untuk melihat sumber dan jumlah yang kurang. Tonic dapat dipakai satu atau dua sekaligus dari Inventory, dengan konfirmasi sebelum melewati batas stamina. Pilihan potion default hanya aktif bila ada stok dan dapat dimatikan sebelum battle.
+- **[Overview](src/city.js)** di baris kontrol peta menampilkan fasilitas, bonus, ketersediaan upgrade, reward quest, hero lelah dan status penambang. Panah menandai upgrade yang terjangkau, berlian menandai hadiah quest terkait, Forge dan Brew menandai resep yang dilacak dan siap dibuat. Indikator dapat disembunyikan. Setiap bangunan menampilkan efek sebelum dan sesudah upgrade.
+- **Arcane Mine** menyediakan Collect All untuk shift selesai, Repeat dengan hero dan durasi yang sama, serta Auto Assign yang memilih cadangan berdasarkan total hasil shift. Semua hero dalam tiga preset dikecualikan dari Auto Assign. Assignment manual tetap menampilkan peringatan party. Hero yang bekerja tetap terkunci di Tower dan Daily. Buka Recall miners di Formation untuk menjemput mereka. Recall dini tetap memberi hasil parsial dan tidak dihitung sebagai shift selesai.
+- **[Goals](src/targets.js)** menyimpan maksimal tiga tujuan lintas quest, jumlah item, pembangunan, forging, brewing, skill dan Ascension. Target memakai stok yang sama tanpa mencadangkan bahan. Upgrade, resep dan quest yang diklaim keluar otomatis setelah selesai. Target jumlah item tetap ditampilkan sampai dihapus. Ringkasan bisa disembunyikan dan hasil battle menampilkan perubahan progres. Di layar pendek, gunakan tombol Goals untuk melihat daftar lengkap.
+
+Tes logika game, progression dan quest lulus 76/76. Uji Chrome headless dengan `node tests/browser.cjs`, `node tests/rewards.cjs` dan `node tests/city.cjs` lulus. Uji baru meliputi filter, favorit, navigasi material, reload, upgrade, default potion, batas stamina, target hero, mining dan tampilan 320×640, 390×844, 844×390 serta 1366×768. Pengujian perangkat fisik masih terbuka.

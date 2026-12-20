@@ -1,0 +1,63 @@
+/* The capital is registered to the bridge entrances in the wider island map. */
+#map{container-type:inline-size}
+#map>img{display:block;pointer-events:none;filter:brightness(calc(1 - var(--night)*.62)) saturate(calc(1 + var(--night)*.3))}
+#oldTown{position:absolute;top:0;left:26.5%;width:47%;height:46.5%;pointer-events:none;
+ mask-image:linear-gradient(90deg,transparent 3%,black 9% 91%,transparent 97%),linear-gradient(black 86%,transparent 97%);
+ mask-composite:intersect}
+#oldTown div,#oldTown img,#skyLight,#outskirts,#sites{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#oldTown .night,.country:after,#outskirts .night{opacity:var(--night);transition:opacity 1s linear}
+#outskirts img{position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(-2px 4px 3px #16283b66) saturate(1.3) contrast(1.1);opacity:calc(1 - var(--night));transition:opacity 1s linear}
+#outskirts img.night{filter:drop-shadow(-2px 4px 3px #020c1fa6)}
+#town .pin.gate{top:8.8%;left:50%;font-size:clamp(12px,1vw,16px)}
+#sites button{pointer-events:auto}
+#sites .plot,#sites .siteBuilding{padding:0;filter:none;display:block;aspect-ratio:auto}
+#sites .plot span,#sites .siteBuilding span{position:absolute;left:50%;transform:translateX(-50%);font-size:clamp(10px,.87vw,14px);line-height:1.25;padding:3px 7px;border-radius:6px;white-space:nowrap}
+#sites .plot span{top:50%;background:#102941c9}
+#sites .siteBuilding span{bottom:1%;background:#081c32db;box-shadow:0 2px 3px #09234250}
+#sites .siteBadge{top:14%;right:10%;white-space:nowrap;font-size:12px}
+#sites .buildingNow span{color:#ffe495;border:1px solid #ffdf83}
+#sites .siteBuilding:hover span,#sites .plot:hover span,#sites .siteBuilding:focus-visible span{background:#58391a;color:#fff1bf;border-color:#fff}
+#town .boundary{font-size:clamp(11px,.94vw,15px);background:#17395b;color:#ffdf94}
+.mist{position:absolute;transform:translate(-50%,-50%);width:26%;height:44%;background:radial-gradient(ellipse,#d4ecfadb 12%,#a1c2d8ca 44%,transparent 70%);pointer-events:none;opacity:calc(1 - var(--night)*.6)}
+#cityClock{z-index:2;top:auto;bottom:19%;left:2%;transform:none;font-size:13px}
+#cityClock:after{display:none}
+#residents{position:absolute;inset:0;pointer-events:none;z-index:1}
+#town .resident{position:absolute;translate:-50% -96%;width:92px;aspect-ratio:340/256;transition:opacity .45s;pointer-events:auto}
+#town .resident i{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;filter:drop-shadow(0 2px 1px #19213095);transform-origin:center bottom;transform:scaleX(var(--face,1)) scale(var(--body-scale,1))}
+#town .resident span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff2cf;background:#0b1c38f7;border:1px solid #efcc88;border-radius:12px;padding:4px 9px;font:600 13px/1.25 'Segoe UI',sans-serif;box-shadow:0 2px 5px #07102260;pointer-events:none}
+#town .resident span:after{content:'';position:absolute;top:100%;left:50%;margin-left:-4px;border:4px solid transparent;border-top-color:#efcc88}
+#town .resident.speaking i{animation:townNod .55s ease-in-out 2}
+@keyframes townNod{50%{translate:0 -4px;rotate:4deg}}
+@media(max-width:599px){#town .resident span{font-size:12px}}
+#town .resident:active{scale:1}
+#town .resident:hover{filter:drop-shadow(0 0 3px #ffec89)}
+#town .resident:focus-visible{outline:2px solid gold}
+.evolution{display:flex;align-items:center;justify-content:center;gap:8px;background:#09193499;border-radius:9px;color:var(--gold)}
+.evolution img,.facility.row>img{width:120px;max-width:34%;max-height:105px;object-fit:contain;border-radius:6px}
+#siteActions .evolution img,#siteActions .facility img{width:82px;max-width:30%;max-height:72px}
+#town .zoom{left:auto}
+@media(max-width:760px){
+ #cityClock{bottom:calc(25% + 40px);left:auto;right:2%;font-size:11px}
+ #town .pin.gate{top:10.5%}
+ #sites .siteBuilding[data-do="plot 3"] span{bottom:18%}
+}
+@media(max-height:500px){#cityClock{bottom:21%;font-size:10px}}
+#mapView:after{content:'';display:block;height:23dvh;background:linear-gradient(#aecef4,#e7f6ff)}
+@container (max-width:2000px){
+ #sites .siteBuilding span,#sites .plot span{font-size:10px;padding:2px 4px}
+ #sites .siteBadge{top:3%;font-size:10px;padding:1px 4px}
+}
+
+
+.country{position:absolute;top:7.44%;width:26.91%;height:41.45%;pointer-events:none;
+ background-size:100% 100%;
+ mask-image:linear-gradient(90deg,black 86%,transparent),linear-gradient(transparent,black 11% 92%,transparent);mask-composite:intersect}
+.country:after{content:'';position:absolute;inset:0;background-size:100% 100%}
+.country.east:after{background-image:url(assets/capital/east-night.webp)}
+.country.west:after{background-image:url(assets/capital/west-night.webp)}
+.country.west{left:0;background-image:url(assets/capital/west.webp)}
+.country.east{right:0;transform:scaleX(-1);background-image:url(assets/capital/east.webp)}
+@media(min-width:761px) and (min-height:501px){
+ #town .zoom{bottom:17%;gap:5px}
+ #town .zoom button{font-size:14px;padding:8px 12px}
+}

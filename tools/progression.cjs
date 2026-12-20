@@ -2,11 +2,11 @@
 // Deterministic headless checks. The budget assumes wins on a schedule.
 // The combat benchmark below is separate and does not assume a clear date.
 const {readFileSync}=require('node:fs')
-const code=['originals','roster','characters','tower','economy','model','combat']
+const code=['originals','roster','characters','tower','economy','model','quests','combat']
   .map(n=>readFileSync(__dirname+'/../src/'+n+'.js','utf8')).join('\n')
-const {seed,party,reward,complete,stageFor,summon,buildSite,ascend,trainSkill,
+const {seed,party,reward,complete,refresh,countActivity,claimQuests,stageFor,summon,buildSite,expandCity,ascend,trainSkill,
   heroByDefinition,definitionOf,Battle,skillWeights}=new Function(code+
-  '\nreturn {seed,party,reward,complete,stageFor,summon,buildSite,ascend,trainSkill,heroByDefinition,definitionOf,Battle,skillWeights}')()
+  '\nreturn {seed,party,reward,complete,refresh,countActivity,claimQuests,stageFor,summon,buildSite,expandCity,ascend,trainSkill,heroByDefinition,definitionOf,Battle,skillWeights}')()
 
 const lineup=['brann','dain','fenna','nera','original-aria']
 const runs=[]
@@ -51,21 +51,23 @@ for(const [daily,replays] of [[2,2],[6,5]]){
     reward(p,{gold:1500,gems:100})
     let pulls=0
     for(let day=1;day<=90;day++){
-      p.treasuryWins=p.replayGems=0
+      refresh(p,new Date(2026,0,4+day,12).getTime())
       const target=day>=12?30:day>=7?20:day>=3?10:5
-      while(p.clear<target){
-        complete(p,stageFor(p),random)
-        if(p.clear===1)reward(p,{gold:600,gems:50})
-        if(p.clear===3)reward(p,{tomes:6})
-        if(p.clear===5)reward(p,{stone:30,gems:200})
-        if(p.clear===10)reward(p,{acorns:3,shards:8})
-        if(p.clear===20)reward(p,{tusks:2,gems:200})
-        if(p.clear===30)reward(p,{fangs:2,gems:300})
+      // Credit scheduled wins and entry costs only. Combat actions need a real battle.
+      function win(s){
+        countActivity(p,{wins:1,bosses:+s.boss,dungeons:+(s.dungeon>=0),stamina:s.cost})
+        complete(p,s,random)
       }
-      for(let i=0;i<daily;i++)complete(p,stageFor(p,1,i%2,undefined,random),random)
-      for(let i=0;i<replays;i++)complete(p,stageFor(p,p.clear),random)
+      while(p.clear<target)win(stageFor(p))
+      for(let i=0;i<daily;i++)win(stageFor(p,1,i%2,undefined,random))
+      for(let i=0;i<replays;i++)win(stageFor(p,p.clear))
+      claimQuests(p)
       while(p.gems>=100){summon(p,1,random);pulls++}
-      for(let i=0;i<p.city.length;i++)buildSite(p,i)
+      for(let i=0;i<p.city.length;i++){
+        if(i===4)expandCity(p,0)
+        if(i===6)expandCity(p,1)
+        buildSite(p,i)
+      }
       for(const id of party(p).filter(id=>id!==null)){
         if(p.heroes[id].level>=20)ascend(p,id)
         for(const key in skillWeights)while(trainSkill(p,id,key)){}

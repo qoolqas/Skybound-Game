@@ -22,6 +22,20 @@ function wipe(b){
 }
 const tip=(report,label)=>report.tips.find(t=>t.label===label)
 
+test('Timeout still recommends a weapon when two pieces of armor cap the boss bonus',()=>{
+  const {p,b}=setup(50)
+  p.city[2]=3
+  for(const id of party(p))for(const slot of [2,5]){
+    p.gear.push({role:'Tank',slot,owner:null,rarity:2,setId:'moonfrost'})
+    equipItem(p,p.gear.length-1,id)
+  }
+  const battle=new Battle(p,b.stage)
+  timeout(battle)
+  const item=tip(defeatAdvice(p,battle),'Forge').recipe
+  assert.equal(item.slot,0)
+  assert.equal(item.setId,'moonfrost')
+})
+
 test('Defense records the first casualty, not a wipe, without changing the player',()=>{
   const {p,b}=setup(4,false)
   b.step(121)
@@ -64,7 +78,7 @@ test('Failed ward and actual KO sources outlive transient effects, taunt cannot 
 })
 test('A compatible unused Epic beats crafting, wrong roles and worn pieces are ignored',()=>{
   const {p,b}=setup(20)
-  p.gear.push({slot:3,role:'Assassin',owner:null,rarity:2,setId:'greenveil'},
+  p.gear.push({slot:1,role:'Assassin',owner:null,rarity:2,setId:'greenveil'},
     {slot:0,role:'Tank',owner:null,rarity:2,setId:'greenveil'})
   wipe(b)
   assert.equal(tip(defeatAdvice(p,b),'Equip').command,'equip 2')

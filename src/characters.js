@@ -243,7 +243,7 @@ function capFor(h){
 function createInstance(heroDefinitionId,instanceId,createdAt=Date.now()){
   if(!Object.hasOwn(definitions,heroDefinitionId))throw Error('Unknown hero definition')
   return {instanceId,heroDefinitionId,level:1,experience:0,ascensionRank:0,resonanceRank:0,fatigue:0,restUntil:0,
-    skillLevels:{active:1,ultimate:1,passive:1},equipmentIds:Array(7).fill(null),createdAt}
+    skillLevels:{active:1,ultimate:1,passive:1},equipmentIds:Array(8).fill(null),createdAt}
 }
 const heroByDefinition=(p,id)=>Object.values(p.heroes).find(h=>h.heroDefinitionId===id)
 function grantHero(p,definitionId){

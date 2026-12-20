@@ -48,7 +48,9 @@ details summary{color:#bce5ff;cursor:pointer}
 .filters{gap:6px}
 .filters button{padding:.4em .65em;font-size:.95em}
 .filters img{width:25px}
-.worn{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.gearFilters select{max-width:100%;padding:7px;border:1px solid #a08863;border-radius:7px;color:#ffe2ac;background:#192130}
+.worn.recipes{grid-template-columns:repeat(6,minmax(0,1fr))}
+.worn{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .worn button{padding:10px 2px;display:grid;align-content:start;justify-items:center;gap:6px;border-style:dashed}
 .worn .filled,.recipes button{border-style:solid}
 .worn strong,.worn img{width:min(90%,60px);aspect-ratio:1;margin:0;display:grid;place-items:center;color:var(--gold)}
@@ -67,6 +69,7 @@ details summary{color:#bce5ff;cursor:pointer}
   .chapter>div:not(.between){grid-template-columns:repeat(5,1fr)}
   .chapter button{font-size:12px}
   .chapter .between{flex-wrap:wrap}
+  .worn.recipes{grid-template-columns:repeat(3,minmax(0,1fr))}
   .worn{grid-template-columns:repeat(4,minmax(0,1fr))}
   .pullGrid:not(.single){grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px;gap:7px}
   .upgradeFx{width:85%}
@@ -323,3 +326,48 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
 .boss .balanceBar{height:4px}
 .boss .balanceBar b{background:#ffdb78}
 #breakText{font-size:.76em;color:#ffe0a1}
+
+/* Quest Journal */
+dialog.journal{height:min(94dvh,850px)}
+.journal .body{padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden;flex:1}
+.journal nav{display:flex;align-items:stretch;font-weight:600}
+.journal nav button{flex:1;padding:10px 2px;color:#c3d6ee;border-bottom:2px solid #6386bf55}
+.journal nav b{color:#ffc65f;font-size:.65em}
+.journal nav .on{background:#e3b45719;color:var(--gold);border-color:var(--gold)}
+.qTabs,.qFooter{flex:none;background:#0c203ee0}
+.questList{min-height:0;flex:1;overflow:auto;padding:12px 20px;scrollbar-width:thin}
+.qFloors{margin:-7px 0 10px}
+.qRegion{padding:16px 18px;border-radius:10px;background-size:cover;background-position:center;border:1px solid #c09c6080}
+.qRegion h3{font: bold 1.4em var(--serif);color:var(--gold)}
+.qRegion .meter{margin-top:10px}
+.qChests{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
+.qChests button{background:#101f37;border:1px solid #375076;border-radius:7px;padding:6px 2px;font-size:.86em}
+.qChests button:disabled{opacity:.85}
+.qChests .ready{border-color:#ffcf60;background:#533e23}
+.qChests strong{display:block;color:#ffe095}
+.qChests .loot{margin:3px;gap:3px}
+.qChests img{width:18px}
+.qCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.qCard{display:flex;align-items:center;gap:6px;justify-content:space-between;padding:12px;border:1px solid #7698be46;border-left:3px solid var(--accent,#87cafa);border-radius:8px;background:#102340ab}
+.qCard.Main{--accent:#ffd786}.qCard.Challenge{--accent:#ff9c8a}.qCard.Development{--accent:#87e8c3}
+.qCard small{color:var(--accent,#87cafa);font-weight:bold}
+.qCard h3{font-size:1.02em;margin-top:3px}
+.qCard p{font-size:.92em}
+.qCard .loot{font-size:.85em;margin-bottom:0}
+.qCard .loot img{width:20px}
+.qCard button{font-size:.9em;min-width:62px}
+.qCard.taken{opacity:.7}
+.qFooter{padding:10px 20px;border-top:1px solid #7591b955}
+@media(max-width:740px){
+ .qCards{grid-template-columns:1fr}
+ .questList,.qFooter{padding:9px}
+ .journal nav{font-size:clamp(10px,3.25vw,14px)}
+ .journal nav button{flex:auto}
+ .qRegion{padding:10px;font-size:.92em}
+ .qChests{grid-template-columns:repeat(2,1fr)}
+ .qCard{padding:10px}
+}
+@media(max-height:480px){
+ .journal .heading,.qFooter{padding-block:4px}
+ .journal nav button{padding-block:6px}
+}
