@@ -50,12 +50,12 @@ function defeatAdvice(p,battle,now=Date.now()){
   const bench=Object.values(p.heroes).filter(h=>!allies.some(a=>a.id===h.instanceId)&&!h.mine&&
     !(s.dungeon<0&&h.fatigue>=100&&h.restUntil>now))
   const role=h=>definitionOf(p,h.instanceId).class
-  const needsTank=!tank&&(!timeout||!allies.some(h=>h.slot<2))
+  const needsTank=!tank&&(!timeout||!allies.some(h=>frontSlot(h.slot)))
   const needsHeal=!healer&&!!first
   const useful=h=>timeout? !['Tank','Support'].includes(role(h)):
     needsHeal&&role(h)==='Support'||needsTank&&role(h)==='Tank'
   const sub=best(bench,h=>h.level+(useful(h)?100:0))
-  const misplaced=tank?.slot>=2?tank:healer?.slot<2?healer:null
+  const misplaced=backSlot(tank?.slot)?tank:frontSlot(healer?.slot)?healer:null
   const addSub=sub&&(allies.length<5||useful(sub)&&(!timeout||!damageDealers.length))
   if(addSub){
     const name=definitionOf(p,sub.instanceId).name
@@ -69,9 +69,9 @@ function defeatAdvice(p,battle,now=Date.now()){
     if(Object.keys(p.heroes).length>allies.length)suggest('Formation',open+'Check resting or mining heroes.','edit')
     else suggest('Summon',open+(p.gems<summonRules.price?
       `Collect ${summonRules.price-p.gems} more Diamonds for a summon.`:'Try a summon to expand your roster.'),'summon')
-  }else if(!tank&&first?.slot<2&&first.ranged&&allies.some(h=>h.slot>=2&&h.role==='Warrior')){
+  }else if(!tank&&frontSlot(first?.slot)&&first.ranged&&allies.some(h=>backSlot(h.slot)&&h.role==='Warrior')){
     suggest('Formation',`Move a Warrior up front and keep ${first.name} in the backline.`,'edit')
-  }else if(firstKO?.flank&&first.slot>=2&&tank&&first!==tank){
+  }else if(firstKO?.flank&&backSlot(first.slot)&&tank&&first!==tank){
     suggest('Formation',`Use ${tank.name}’s taunt early to draw attackers away from ${first.name}.`,'edit')
   }else if(timeout&&!damageDealers.length){
     suggest('Formation','Swap a defensive slot for a damage dealer to beat the timer.','edit')

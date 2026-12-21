@@ -88,9 +88,9 @@ function stockPanel(k){
   if(k==='energy'){sources.push(link('Stamina Tonic','stock tonic'));uses.push(link('Daily dungeons','dailies'))}
   if(k==='tonic'){
     sources.push(link('Second Wind','qtab Daily'),link('First Steps','qchapter 0'))
-    const gain=Math.min(60,120-p.energy)
+    const gain=Math.min(60,staminaCap-p.energy)
     uses.push(action('Use 1 · +'+gain+' stamina','drinkTonic',!p.tonic||gain<=0))
-    if(p.tonic>=2&&p.energy<60)uses.push(btn('Use 2 · +'+(120-p.energy)+' stamina','drinkTonic 2','sub'))
+    if(p.tonic>=2&&p.energy<staminaCap-60)uses.push(btn('Use 2 · +'+Math.min(120,staminaCap-p.energy)+' stamina','drinkTonic 2','sub'))
   }
   if(dose)uses.push(btn(p.defaultPotion===k?'Clear default':'Set as battle default','defaultDose '+k,'gold')+
     '<small>Selected before battle when stocked. You can switch it off before each fight.</small>')
@@ -118,10 +118,10 @@ function inventoryAction(cmd,key){
     save()
   }
   if(cmd==='drinkTonic'||cmd==='confirmTonic'){
-    const count=key==='2'?2:1,loss=p.energy+60*count-120
+    const count=key==='2'?2:1,loss=p.energy+60*count-staminaCap
     if(p.tonic<count||loss>=60)return go('stock tonic')
-    if(cmd==='drinkTonic'&&loss>0)return panel('Use Stamina Tonic?', '<p>Restore '+(120-p.energy)+' stamina. The remaining '+loss+' will be lost at the cap.</p>'+action('Use '+count+' tonic'+(count===2?'s':''),'confirmTonic'+(count===2?' 2':'')),'stock tonic')
-    p.energy=Math.min(120,p.energy+60*count);p.tonic-=count;save();key='tonic'
+    if(cmd==='drinkTonic'&&loss>0)return panel('Use Stamina Tonic?', '<p>Restore '+(staminaCap-p.energy)+' stamina. The remaining '+loss+' will be lost at the cap.</p>'+action('Use '+count+' tonic'+(count===2?'s':''),'confirmTonic'+(count===2?' 2':'')),'stock tonic')
+    p.energy=Math.min(staminaCap,p.energy+60*count);p.tonic-=count;save();key='tonic'
   }
   if(cmd==='stockForge'){craftSet=Number(key);quality=2;recipeIndex=0;smithBack='inventory';return go('forge')}
   if(cmd==='supply'){tier=dailyTier(p);return go('daily '+key)}

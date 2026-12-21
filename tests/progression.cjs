@@ -3,8 +3,8 @@ const assert=require('node:assert/strict')
 const {readFileSync,existsSync}=require('node:fs')
 const code=['originals','roster','characters','tower','economy','model','combat'].map(name=>readFileSync(__dirname+'/../src/'+name+'.js','utf8')).join('\n')
 const {seed,stageFor,nextFloor,dailyTier,complete,party,Battle,stats,originalDefinitions,poolFor,summon,decodeSave,
-  smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,monsters,monsterStats,modifiers,rarities,recipe,grantHero,recordFatigue,exhausted,refresh,towerRestMs,createInstance,startMining,recallMiner,partyMining,activeBonds,trainSkill}=new Function(code+
-  '\nreturn {seed,stageFor,nextFloor,dailyTier,complete,party,Battle,stats,originalDefinitions,poolFor,summon,decodeSave,smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,monsters,monsterStats,modifiers,rarities,recipe,grantHero,recordFatigue,exhausted,refresh,towerRestMs,createInstance,startMining,recallMiner,partyMining,activeBonds,trainSkill}')()
+  smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,autoFormation,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,monsters,monsterStats,modifiers,rarities,recipe,grantHero,recordFatigue,exhausted,refresh,towerRestMs,createInstance,startMining,recallMiner,partyMining,activeBonds,trainSkill}=new Function(code+
+  '\nreturn {seed,stageFor,nextFloor,dailyTier,complete,party,Battle,stats,originalDefinitions,poolFor,summon,decodeSave,smith,brew,buildSite,equipItem,gearIcon,roles,switchSlot,autoFormation,capFor,gearClasses,recipesFor,canEquip,definitionOf,epicSets,setProgress,monsters,monsterStats,modifiers,rarities,recipe,grantHero,recordFatigue,exhausted,refresh,towerRestMs,createInstance,startMining,recallMiner,partyMining,activeBonds,trainSkill}')()
 
 test('Original stars, reserved Ren slot and stable summon pools',()=>{
   const p=seed()
@@ -27,6 +27,7 @@ test('Summon partitions every 0.01% interval and preserves 4★ on the guarantee
   const p=seed(),counts=[0,0,0,0],elites={elian:0,arthur:0,savyra:0,alsar:0}
   p.gems=1000100
   for(let i=0;i<10000;i++){
+    p.eliteMisses=0
     p.pityRemaining=10 // Sample the base distribution independently of the guarantee.
     const rolls=[i/10000,(i%4)/4]
     const [item]=summon(p,1,()=>rolls.shift())
@@ -77,9 +78,13 @@ test('Tower expansion applies grade once and preserves growth across all chapter
         normal[Math.max(0,chapter-1)]*(10-floor%10)/10+normal[chapter]*(floor%10)/10
       const h=scale([1,1.04,1.09,1.15,1.24,1.44],[1,1.08,1.18,1.40,2.10,1.95])
       const a=scale([1,1.02,1.06,1.12,1.22,1.35],[1,1.04,1.10,1.20,1.48,2.00])
+      const boss=grade==='boss',late=s.boss&&floor>=40
+      const depth=Math.max(0,floor-10)*(boss?1:.55)
+      const health=late?(boss?(floor===40 ? 1.08 : .85):.48):floor===30&&boss?1.05:1
+      const attack=late?(boss?(floor===40 ? .9 : .95):.6):1
       const actual=monsterStats(sample,s)
-      assert.ok(Math.abs(actual.hp-H*hp*h)<=.50001)
-      assert.ok(Math.abs(actual.atk-A*atk*a)<=.50001)
+      assert.ok(Math.abs(actual.hp-H*hp*h*1.007**depth*health)<=.50001)
+      assert.ok(Math.abs(actual.atk-A*atk*a*1.00385**depth*attack)<=.50001)
       assert.equal(actual.def,4+def+chapter*2)
     }
   }
@@ -118,17 +123,22 @@ test('Boss gear boosts damage against the boss only and reduces only pulse hits'
 test('Boss preparation on Auto rewards mixed gear, skills and level without locking entry',()=>{
   const {trial}=require('../tools/boss-balance.cjs')
   // Same mixed 2★ and 3★ party. Upgrade main hand, off hand and chest only.
-  assert.equal(trial(5,2,'prepared').win,true)
-  assert.equal(trial(5,2,'rare').win,false)
-  assert.equal(trial(5,2,'prepared',{skill:1}).win,false)
+  // At Lv.46 the three-piece build needs the matching accessory pair.
+  assert.equal(trial(5,2,'prepared').win,false)
+  assert.equal(trial(5,2,'full').win,true)
+  assert.equal(trial(5,2,'prepared',{level:46}).win,false)
+  assert.equal(trial(5,2,'prepared',{level:46,accessories:true}).win,true)
+  assert.equal(trial(5,2,'rare',{level:46}).win,false)
+  assert.equal(trial(5,2,'prepared',{level:46,skill:1,accessories:true}).win,false)
   assert.equal(trial(5,2,'prepared',{level:30}).win,false)
 })
 test('Boss sustain rewards a healer but allows prepared teams to use potions instead',()=>{
   const {trial}=require('../tools/boss-balance.cjs')
-  for(const chapter of [3,4]){
-    assert.equal(trial(chapter,2,'full').win,true)
-    assert.equal(trial(chapter,3,'full').win,false)
-    assert.equal(trial(chapter,3,'full',{potion:'full'}).win,true)
+  assert.equal(trial(4,2,'full',{level:37}).win,false)
+  for(const [chapter,options] of [[3,{}],[4,{level:37,accessories:true}]]){
+    assert.equal(trial(chapter,2,'full',options).win,true)
+    assert.equal(trial(chapter,3,'full',options).win,false)
+    assert.equal(trial(chapter,3,'full',{...options,potion:'full'}).win,true)
   }
 })
 test('Tower expansion scales Epic recipes by tier for every class and slot',()=>{
@@ -196,10 +206,12 @@ test('All 60 floors can be cleared by a developed party without paid pulls',()=>
     if(floor===31||floor===41||floor===51){
       for(const h of Object.values(p.heroes)){
         h.level=floor-1;h.ascensionRank=Math.max(0,(floor-31)/10*2)
-        h.skillLevels={active:Math.floor(h.level/5),ultimate:Math.floor(h.level/5),passive:5}
+        const skill=floor>=41?10:6
+        h.skillLevels={active:skill,ultimate:skill,passive:5}
       }
       p.city[1]=p.city[5]=p.city[3]=4
-      for(const id of party(p))for(const slot of [0,1,2,3,4,5]){
+      const slots=floor>=41?[0,1,2,3,4,5,6,7]:[0,1,2,3,4,5]
+      for(const id of party(p).filter(id=>id!==null))for(const slot of slots){
         p.gear.push({role:definitionOf(p,id).class,slot,rarity:2,setId:epicSets[s.chapter-1].id,owner:null})
         assert.ok(equipItem(p,p.gear.length-1,id))
       }
@@ -340,7 +352,7 @@ test('Formation swap, bench replacement and v3 gear survive save upgrade',()=>{
   assert.ok(equipItem(p,0,4))
   assert.ok(switchSlot(p,0,0))
   assert.ok(switchSlot(p,2,6))
-  assert.deepEqual(party(p),[0,2,6,3,4])
+  assert.deepEqual(party(p),[0,2,6,3,4,null])
   assert.equal(switchSlot(p,0,5),false)
   assert.deepEqual(decodeSave(JSON.stringify(p)),p)
 })
@@ -499,7 +511,8 @@ test('v5 merges duplicates, keeps upgrades, redirects gear and converts old poti
   assert.deepEqual([p.less,p.half,p.full],[2,3,4])
   assert.deepEqual(p.gear.map(g=>g.owner),[6,null,6])
   assert.equal(p.avatar,6)
-  assert.deepEqual(p.parties[0],p.parties[1])
+  assert.equal(p.parties[0][0],6)
+  assert.deepEqual(p.parties[1],Array(6).fill(null))
   assert.equal(p.heroes[8],undefined)
   const h=p.heroes[6]
   assert.deepEqual([h.level,h.experience,h.skillLevels.active,h.resonanceRank,h.ascensionRank,p.fragments.dain],[8,40,3,2,1,2])
@@ -521,6 +534,8 @@ test('Tower fatigue counts once, carries across presets and resets in real time.
   assert.equal(p.heroes[7].fatigue,100)
   assert.equal(towerRestMs,360000)
   p.preset=1
+  assert.equal(exhausted(p,now+500),false)
+  assert.ok(switchSlot(p,0,6,true))
   assert.ok(exhausted(p,now+500))
   const daily=new Battle(p,stageFor(p,1,0,1))
   assert.equal(recordFatigue(p,daily,true,now+500),false)
@@ -554,7 +569,7 @@ test('Starter progression on auto without gear or potions',()=>{
   for(let i=1;i<=3;i++)assert.equal(run(stageFor(p,i)),'Victory')
   for(let i=0;i<4;i++)assert.equal(run(stageFor(p,1,0,1,()=>i/4)),'Victory')
 })
-test('Floor 10 benchmarks on auto allow potions or leveling without a healer',()=>{
+test('Floor 10 without a healer clears at Lv.7 with half potions',()=>{
   const p=seed()
   p.autoBattle=true
   const run=s=>{const b=new Battle(p,s);b.step(123);return b.result}
@@ -569,6 +584,13 @@ test('Floor 10 benchmarks on auto allow potions or leveling without a healer',()
   assert.equal(run(stageFor(p,10)),'Defeat')
   train(5)
   assert.equal(run(stageFor(p,10)),'Defeat')
+  p.half=5
+  assert.equal(run({...stageFor(p,10),potion:'half',threshold:20}),'Defeat')
+  assert.ok(p.half<5)
+  train(6)
+  p.half=5
+  assert.equal(run({...stageFor(p,10),potion:'half',threshold:20}),'Defeat')
+  train(7)
   p.half=5
   assert.equal(run({...stageFor(p,10),potion:'half',threshold:20}),'Victory')
   assert.ok(p.half<5)
@@ -624,7 +646,7 @@ test('Daily encounters vary, tiers are capped and only wins roll the advertised 
   }
 })
 
-test('Mining survives reload, locks every preset, pays once and allows early recall',()=>{
+test('Mining survives reload, locks only its assigned party, pays once and allows early recall',()=>{
   const p=seed(),now=123000
   p.city[4]=1
   assert.ok(startMining(p,6,1,now))
@@ -632,10 +654,12 @@ test('Mining survives reload, locks every preset, pays once and allows early rec
   const saved=decodeSave(JSON.stringify(p))
   for(let i=0;i<3;i++){
     saved.preset=i
-    assert.ok(partyMining(saved))
+    assert.equal(partyMining(saved),i===0)
+    if(i!==0)continue
     assert.throws(()=>new Battle(saved,stageFor(saved,1)),/miners/)
     assert.throws(()=>new Battle(saved,stageFor(saved,1,0)),/miners/)
   }
+  saved.preset=0
   const id=grantHero(saved,'brann').instanceId
   assert.ok(switchSlot(saved,0,id))
   assert.equal(partyMining(saved),false)
@@ -752,4 +776,96 @@ test('Treasury and replay gem bonuses stop without removing rewards and reset by
   refresh(p,p.regen+86400000)
   assert.ok(stageFor(p,1,1).ranges.gems)
   assert.equal(stageFor(p,5).loot.gems,10)
+})
+
+test('Old presets keep the active party and only unclaimed heroes elsewhere',()=>{
+  const old=seed(true)
+  old.parties=[[2,0,1,3,4],[0,2,3,4,null],[2,0,4,1,3]]
+  old.preset=1
+  const p=decodeSave(JSON.stringify(old))
+  assert.deepEqual(p.parties,[[null,null,1,null,null,null],[0,2,3,4,null,null],Array(6).fill(null)])
+  assert.equal(switchSlot(p,5,1),false)
+  assert.ok(switchSlot(p,5,1,true))
+  assert.equal(p.parties[0][2],null)
+  assert.equal(switchSlot(p,4,6),false)
+  assert.equal(party(p)[5],1)
+  assert.deepEqual(decodeSave(JSON.stringify(p)),p)
+  p.preset=2
+  assert.equal(stageFor(p,10).drop,null)
+  assert.throws(()=>new Battle(p,stageFor(p)),/party size/)
+})
+
+test('Middle front guards the rear and expanded enemy waves have nine unique positions',()=>{
+  const p=seed(true)
+  assert.ok(switchSlot(p,5,2))
+  party(p)[1]=null
+  const b=new Battle(p,{...stageFor(p,1),ids:Array(9).fill(0)})
+  const tank=b.allies.find(h=>h.slot===5)
+  assert.ok(tank.x>b.allies.find(h=>h.slot===3).x)
+  assert.equal(new Set(b.foes.map(m=>[m.x,m.y].join())).size,9)
+  assert.throws(()=>b.spawnWave(Array(10).fill(0)),/nine slots/)
+  assert.equal(b.target({...b.foes[0],ranged:true}),tank)
+})
+
+test('Auto formation protects other parties, excludes miners and respects Daily fatigue rules',()=>{
+  const p=seed(),now=1000
+  const miner=grantHero(p,'brann'),reserved=grantHero(p,'lio')
+  miner.mine={start:now}
+  p.parties[2][0]=reserved.instanceId
+  Object.assign(p.heroes[7],{fatigue:100,restUntil:now+100})
+  const before=JSON.stringify(p)
+  assert.deepEqual(autoFormation(p,false,now),[null,null,null,null,null,6])
+  const ready=[null,null,null,7,null,6]
+  assert.deepEqual(autoFormation(p,true,now),ready)
+  assert.deepEqual(autoFormation(p,false,now+100),ready)
+  assert.equal(JSON.stringify(p),before)
+  p.parties[0]=ready
+  const b=new Battle(p,stageFor(p,1))
+  while(!b.result&&b.time<122)b.step(1/60)
+  assert.equal(b.result,'Victory')
+  p.preset=1
+  assert.equal(autoFormation(p),null)
+})
+
+test('Auto formation selects a stable five and keeps guards ahead of ranged heroes',()=>{
+  const p=seed(true)
+  const slots=autoFormation(p)
+  assert.deepEqual(autoFormation(p),slots)
+  const ids=slots.filter(id=>id!==null)
+  assert.equal(new Set(ids).size,5)
+  assert.equal(slots.length,6)
+  assert.equal(definitionOf(p,slots[5]).class,'Tank')
+  assert.equal(definitionOf(p,slots[3]).class,'Support')
+  const bench=Object.values(p.heroes).find(h=>!ids.includes(h.instanceId))
+  bench.level=30
+  assert.ok(autoFormation(p).includes(bench.instanceId))
+})
+
+test('4★ pity persists, guarantees pull 90 and resets inside a batch',()=>{
+  let p=seed()
+  delete p.eliteMisses
+  p=decodeSave(JSON.stringify(p))
+  assert.equal(p.eliteMisses,0)
+  p.gems=10000
+  for(let i=0;i<8;i++)summon(p,10,()=>.99)
+  for(let i=0;i<5;i++)summon(p,1,()=>.99)
+  p=decodeSave(JSON.stringify(p))
+  assert.equal(p.eliteMisses,85)
+  assert.deepEqual(summon(p,10,()=>.99).map(x=>x.star),[1,1,1,1,4,1,1,1,1,1])
+  assert.equal(p.eliteMisses,5)
+  assert.equal(p.pityRemaining,5)
+  summon(p,1,()=>0)
+  assert.equal(p.eliteMisses,0)
+  assert.equal(p.pityRemaining,4)
+})
+test('4★ soft pity thresholds apply on the exact pull',()=>{
+  const p=seed()
+  p.gems=5000
+  for(const [pull,rate] of [[70,1],[71,3],[75,3],[76,5],[80,5],[81,10],[85,10],[86,20],[89,20]]){
+    for(const delta of [-.01,.01]){
+      p.eliteMisses=pull-1
+      assert.equal(summon(p,1,()=>(rate+delta)/100)[0].star===4,delta<0)
+      assert.equal(p.eliteMisses,delta<0?0:pull)
+    }
+  }
 })

@@ -13,20 +13,22 @@ const facilities = [
 const keys={tonic:'Stamina Tonic',gold:'Gold',gems:'Diamonds',energy:'Stamina',ore:'Arcane ore',stone:'Sky stone',tomes:'Tomes',shards:'Star shards',acorns:'Verdant acorns',tusks:'War tusks',fangs:'Venom fangs',cores:'Crown cores',frost:'Frost hearts',ember:'Ember shards',herbs:'Herbs'}
 const icons={tonic:10,gold:8,gems:9,energy:10,ore:11,stone:4,tomes:5,shards:6,cores:1}
 for(const [id,potion] of Object.entries(potions))keys[id]=potion.name
-const newResources={tonic:0,acorns:0,tusks:0,fangs:0,herbs:4,frost:0,ember:0,less:0,half:0,full:0,pityRemaining:summonRules.interval}
+const newResources={tonic:0,acorns:0,tusks:0,fangs:0,herbs:4,frost:0,ember:0,less:0,half:0,full:0,eliteMisses:0,pityRemaining:summonRules.interval}
 const day=(now=Date.now())=>new Date(now).toLocaleDateString('sv-SE')
+const staminaCap=240
+const welcomeGift={gold:1500,gems:1000}
 function seed(fullRoster=false){
   const p=populateInventory({
-    version:8,mineConverted:true,fragments:{},...newResources,name:'Skyfarer', avatar:0, xp:0, gold:3000, gems:0, energy:120, ore:18, stone:12, tomes:4, shards:3, cores:0,
+    version:8,mineConverted:true,fragments:{},...newResources,name:'Skyfarer', avatar:0, xp:0, gold:3000, gems:0, energy:staminaCap, ore:18, stone:12, tomes:4, shards:3, cores:0,
     clear:0, wins:0, parries:0,
-    parties:[[2,0,1,3,4],[0,2,3,4,1],[2,0,4,1,3]],preset:0,
+    parties:[[2,0,1,3,4,null],Array(6).fill(null),Array(6).fill(null)],preset:0,
     gear:[],city:[1,0,1,0,0,0,0,0,0], gathered:0, quests:[], mail:false,
     date:day(),daily:[],sound:true,music:true,soundVolume:72,musicVolume:54,speed:1,autoBattle:false,regen:Date.now()
   },[],fullRoster)
   if(!fullRoster){
     const dain=grantHero(p,'dain').instanceId,fenna=grantHero(p,'fenna').instanceId
     p.avatar=dain
-    p.parties=[[dain,fenna,null,null,null],[dain,fenna,null,null,null],[dain,fenna,null,null,null]]
+    p.parties[0]=[dain,fenna,null,null,null,null]
   }
   return p
 }
@@ -105,7 +107,7 @@ function decodeSave(raw){
     if(h.instanceId!==Number(id)||!definitionOf(p,id)||!capFor(h)||progression.resonance[h.resonanceRank]==null||
        !(p.version===8?[8]:[7,8]).includes(h.equipmentIds.length)||h.instanceId>=p.nextInstanceId)throw Error('Invalid hero')
   }
-  if(!p.heroes[p.avatar]||p.parties.some(team=>team.length!==5||team.some(id=>id!==null&&!p.heroes[id])))throw Error('Invalid formation')
+  if(!p.heroes[p.avatar]||p.parties.length!==3||!p.parties[p.preset]||p.parties.some(team=>![5,6].includes(team.length)||team.some(id=>id!==null&&!p.heroes[id])))throw Error('Invalid formation')
   if(p.version===2){
     // A practice copy may already use ID 17. Append instead of rebuilding.
     const existing=new Set(Object.values(p.heroes).map(h=>h.heroDefinitionId))
@@ -158,9 +160,17 @@ function decodeSave(raw){
     }
     p.version=6
   }
-  for(const team of p.parties){
+  // Preserve the active team first when importing overlapping five-slot presets.
+  const deployed=new Set()
+  for(const team of [party(p),...p.parties.filter(t=>t!==party(p))]){
+    if(team.length===5)team.push(null)
     const ids=team.filter(id=>id!==null).map(id=>p.heroes[id].heroDefinitionId)
-    if(!ids.length||ids.length!==new Set(ids).size)throw Error('Invalid party')
+    if(ids.length>5||ids.length!==new Set(ids).size)throw Error('Invalid party')
+    team.forEach((id,k)=>{
+      if(id===null)return
+      if(deployed.has(id))team[k]=null
+      else deployed.add(id)
+    })
   }
   // Older fatigue timers were ten minutes from the last attempt.
   if(p.version===6){
@@ -176,6 +186,7 @@ function decodeSave(raw){
   // Keep unfinished starter progress from pre-pity saves. A completed cycle starts fresh.
   p.pityRemaining??=p.introRemaining
   if(!(p.pityRemaining>0))p.pityRemaining=summonRules.interval
+  if(!Number.isInteger(p.eliteMisses)||p.eliteMisses<0||p.eliteMisses>=summonRules.eliteLimit)p.eliteMisses=0
   delete p.introRemaining
   p.mineConverted=true
   // A player who muted the old audio should also start with music off.
@@ -207,7 +218,7 @@ function accountStore(accountId='guest',storage){
     }
   }
 }
-const saveStore=accountStore()
+let saveStore=accountStore()
 const towerRestMs=6*60*1000
 const towerFatigueCost=10
 const exhausted=(p,now=Date.now())=>party(p).some(id=>id!==null&&p.heroes[id].fatigue>=100&&p.heroes[id].restUntil>now)
@@ -260,9 +271,16 @@ function refresh(p,now=Date.now()){
   if(p.date!==day(now)){p.daily=[];p.date=day(now);p.treasuryWins=0;p.replayGems=0}
   questLog(p)
   const gain=Math.floor((now-p.regen)/300000)
-  if(p.energy>=120)return
-  else if(gain>0){p.energy=Math.min(120,p.energy+gain);p.regen+=gain*300000}
+  if(p.energy>=staminaCap)return
+  else if(gain>0){p.energy=Math.min(staminaCap,p.energy+gain);p.regen+=gain*300000}
 }
+// Keep legacy slot IDs. The new center-front position is slot 5.
+const heroPositions=[
+  [1,0,335,357],[1,2,373,470],[0,0,117,330],
+  [0,1,197,413],[0,2,105,504],[1,1,405,413]
+]
+const frontSlot=k=>heroPositions[k]?.[0]===1
+const backSlot=k=>heroPositions[k]?.[0]===0
 const party=p=>p.parties[p.preset]
 const owned=(p,id)=>Object.hasOwn(p.heroes,id)
 const rank=p=>1+Math.floor(p.xp/100)
@@ -286,10 +304,12 @@ function equipItem(p,index,owner){
   return true
 }
 function stats(p,id,items=p.gear.filter(g=>g.owner===id)){
+  return gearStatsFor(p,id,items.map(modifiers),setProgress(items))
+}
+function gearStatsFor(p,id,adds,{counts,bonus,pair}){
   const def=definitionOf(p,id),s=derivedStats(def,p.heroes[id])
-  const {counts,bonus,pair}=setProgress(items)
   const attacks=['physicalAtk','magicAtk','healingPower']
-  for(const add of [...items.map(modifiers),bonus]){
+  for(const add of [...adds,bonus]){
     for(const key of attacks)s[key]+=add.atk||0
     for(const key of ['physicalDef','magicDef'])s[key]+=add.def||0
     for(const key of ['hp',...specialties,'magicDef','cooldownReduction'])s[key]+=add[key]||0

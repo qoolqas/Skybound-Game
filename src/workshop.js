@@ -64,10 +64,33 @@ document.addEventListener('change',e=>{
   if(key){
     gearView[key]=Number(e.target.value)
     const expanded=modal.querySelector('.gearFilters details').open
-    go('gear')
+    go('armory')
     modal.querySelector('.gearFilters details').open=expanded
   }
 })
+let gearHeroRole=-1,gearHeroSearch='',gearHeroScroll=0
+function gearHeroCards(){
+  const query=gearHeroSearch.trim().toLowerCase()
+  const ids=ownedIds().filter(id=>(gearHeroRole<0||heroFor(id).class===roles[gearHeroRole])&&
+    copyName(id).toLowerCase().includes(query))
+  ids.sort((a,b)=>heroFor(b).originStar-heroFor(a).originStar||p.heroes[b].level-p.heroes[a].level||copyName(a).localeCompare(copyName(b)))
+  $('.gearHeroes').innerHTML=ids.map(id=>card(id,'equip '+id,'',p.heroes[id].equipmentIds.filter(n=>n!==null).length+' / 8')).join('')||
+    '<p style="grid-column:1/-1">No matching heroes.</p>'
+  $('.gearHeroes').scrollTop=gearHeroScroll
+}
+function gearLibrary(){
+  gearTarget=null
+  panel('Gear',`<div class="gearTools">
+    <div class="between"><input type="search" placeholder="Find hero" aria-label="Find hero">
+    <div class="cluster">${btn('Armory · '+p.gear.length,'armory','link')}${btn('Blacksmith ›','site 2','link')}</div></div>
+    ${rolePicker('gearHeroRole',gearHeroRole,true)}</div>
+    <div class="collection gearHeroes"></div>`,'',true)
+  modal.classList.add('heroLibrary')
+  const search=$('.gearTools input')
+  search.value=gearHeroSearch
+  search.oninput=()=>{gearHeroSearch=search.value;gearHeroScroll=0;gearHeroCards()}
+  gearHeroCards()
+}
 function gearPanel(){
   gearTarget=null
   const {tab,slot,region,rarity,status}=gearView
@@ -77,7 +100,7 @@ function gearPanel(){
   const statuses=['Available','Equipped','Locked','New']
   const filters=[roles[gearFilter],epicSets[region]?.name,rarities[rarity],statuses[status]].filter(Boolean)
   const heroes=ownedIds().filter(id=>gearFilter<0||heroFor(id).class===roles[gearFilter])
-  panel('Gear',`${heading('Heroes',btn('Blacksmith ›','site 2','link'))}
+  panel('Armory',`${heading('Heroes',btn('Blacksmith ›','site 2','link'))}
     <div class="targets">${heroes.map(id=>
       `<button data-owner="${id}" data-do="equip ${id}">${face(id)}<span>${copyName(id)}<small>Lv. ${p.heroes[id].level} · ${p.heroes[id].equipmentIds.filter(n=>n!==null).length}/8</small></span></button>`).join('')||'<small>No heroes in this class.</small>'}</div>
     <div class="gearFilters">
@@ -92,7 +115,7 @@ function gearPanel(){
     ${filters.length||slot>=0?'<div class="between"><small>'+filters.join(' · ')+'</small>'+btn('Clear filters','clearGearFilters','link')+'</div>':''}
     ${tab===2?'<details><summary>Where to find accessories</summary><p>'+accessoryGuide+'</p>'+regionGuide()+'</details>':''}
     <section>${heading('Armory · '+p.gear.length,'<small>Tap to inspect or drag to a hero</small>')}
-    <div class="gearGrid">${items||'<p>'+(p.gear.length?'No matching gear.':'Craft gear at the Blacksmith or earn drops in the Tower.')+'</p>'}</div></section>`,'',true)
+    <div class="gearGrid">${items||'<p>'+(p.gear.length?'No matching gear.':'Craft gear at the Blacksmith or earn drops in the Tower.')+'</p>'}</div></section>`,'gear',true)
   modal.classList.add('armory')
 }
 function gearProfile(id,s=stats(p,id)){
@@ -101,6 +124,19 @@ function gearProfile(id,s=stats(p,id)){
     <figcaption><b>${copyName(id)}</b><small>${h.class} · Lv. ${v.level}</small></figcaption></figure>
     ${statTable(h,v,s)}</div>`
 }
+function quickRemove(index){
+  const slot=modal.querySelector('[data-do="quickRemove '+index+'"]')
+  const popup=$('#removeGear')
+  if(!slot||!popup||p.gear[index]?.owner!==gearTarget)return
+  const rect=slot.getBoundingClientRect()
+  popup.innerHTML=btn('Remove','unwear '+index+' '+gearTarget,'sub')
+  popup.showPopover()
+  const body=modal.querySelector('.body'),top=body.scrollTop
+  body.onscroll=()=>{if(body.scrollTop!==top)popup.hidePopover()}
+  popup.style.left=clamp(rect.left+(rect.width-popup.offsetWidth)/2,5,innerWidth-popup.offsetWidth-5)+'px'
+  popup.style.top=Math.max(4,rect.top-popup.offsetHeight-7)+'px'
+  popup.firstElementChild.focus({preventScroll:true})
+}
 function heroEquipment(id){
   gearTarget=id
   const h=heroFor(id),s=stats(p,id)
@@ -108,10 +144,12 @@ function heroEquipment(id){
   const equipped=p.heroes[id].equipmentIds
   const candidates=gearGrid(g=>g.owner!==id&&canEquip(p,g,id))
   panel('Equipment',`${gearProfile(id,s)}
-    ${heading('Equipment · '+equipped.filter(n=>n!==null).length+' / 8',btn('Gear','gear','link'))}
+    <div class="between equipActions"><h3>Equipment · ${equipped.filter(n=>n!==null).length} / 8</h3>
+      <div class="cluster">${btn('✦ Auto Equip','autoEquip '+id,'sub')}${btn('Remove All','removeAll '+id,'sub',equipped.every(n=>n===null))}${btn('Gear','gear','link')}</div></div>
+    <div popover id="removeGear"></div>
     <div class="worn">${slots.map((slot,k)=>{
       const index=equipped[k],g=p.gear[index]
-      return `<button data-owner="${id}" data-slot="${k}" data-do="${g?'item '+index:'slotGear '+k}" class="${g?'filled':''}">
+      return `<button data-owner="${id}" data-slot="${k}" data-do="${g?'quickRemove '+index:'slotGear '+k}" class="${g?'filled':''}">
         ${g?gearImage(g):'<strong>＋</strong>'}<small>${slot}</small>${g?'<b class="r'+g.rarity+'">'+(epicSet(g)?.name??rarities[g.rarity])+'</b>':''}</button>`
     }).join('')}</div>
     <details class="gearSets"><summary>Set bonuses${s.pair?' · ✓ '+pairText(epicSets.find(set=>set.id===s.pair)):''}
@@ -159,7 +197,7 @@ function gearDetails(index){
       return list(face(k)+copyName(k),action(g.owner===null?'Equip':'Transfer','wear '+index+' '+k))+
         '<section>'+(current?'<small>Replaces '+gearName(current)+' · '+gearStats(current)+'</small>':'')+previewGear(k,g)+inspect(k)+'</section>'
     }).join('')+(!recipients.length?'<p>Requires '+classLabel(g)+'.</p>':''),
-    id===null?'gear':'equip '+id)
+    id===null?'armory':'equip '+id)
 }
 function bossGearText(){
   const {damage,pulse,limit}=bossGearBonus

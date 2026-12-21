@@ -67,52 +67,52 @@ const floors = [
   ['Redstone Crossing','Defense',[28,31,29],'Survive the charge without casualties.'],
   ['Drum Circle','Silence',[28,30,29,28],'Eliminate the Orc Priest before it heals the warband.'],
   ['Sunburn Trail','Blitz',[29,28,31,28],'Clear the pass in 28 seconds.'],
-  ['War Drums','Survival',[28,29,40,28],'The High Priest heals its allies. Hold out for 35 seconds.',[28,29,28,30]],
-  ['Caravan Wreck','Retrieval',[31,28,29,30],'Recover three supply crates.'],
+  ['War Drums','Survival',[28,29,40,28],'The High Priest heals its allies. Expect reinforcements.',[28,29,28,30]],
+  ['Caravan Wreck','Retrieval',[31,28,29,30,28],'Recover three supply crates.'],
   ['Iron Stampede','Elite Hunt',[31,29,31,28],'Bring down both Redrock Rhinos.'],
-  ['Oath of Iron','Sealed',[29,31,28,30],'Ultimates are sealed. Spend MP on skills.'],
-  ['Siege Road','Defense',[31,28,29,29],'Keep all heroes alive under arrow fire.'],
-  ['The War Throne','Boss Battle',[27,28,29],'Kragor · The Orc Warchief. Focus the Archer, watch for a frontal axe slam and brace for Earthsplitter every 10s.'],
-  ['Echoing Mouth','Elimination',[34,32,36],'Cave Vipers flank. The spider spits venom.'],
+  ['Oath of Iron','Sealed',[29,31,28,30,28],'Ultimates are sealed. Spend MP on skills.'],
+  ['Siege Road','Defense',[31,28,29,29,28],'Keep all heroes alive under arrow fire.'],
+  ['The War Throne','Boss Battle',[27,28,29,28,30],'Kragor · The Orc Warchief. Stop the Orc Priest and Archer, watch for a frontal axe slam and brace for Earthsplitter every 10s.'],
+  ['Echoing Mouth','Elimination',[34,32,36,34],'Cave Vipers flank. The spider spits venom.'],
   ['Blind Descent','Blitz',[34,34,32,36],'Clear the swarm within 24 seconds.'],
-  ['Crystal Nest','Retrieval',[35,34,32,36],'Recover three crystal eggs.'],
-  ['Sunless Hollow','Sealed',[34,35,36,32],'Ultimates are sealed. Prepare a potion.'],
-  ['Brood Chamber','Survival',[32,34,41,34],'The Broodmother opens with venom. Survive 40 seconds.',[32,34,36,34]],
-  ['Chasm Bridge','Defense',[35,36,32,32],'Protect your backline from both vipers.'],
-  ['Sleeping Giants','Elite Hunt',[35,36,35,34],'Bring down both Crystal Bears.'],
+  ['Crystal Nest','Retrieval',[35,34,32,36,34],'Recover three crystal eggs.'],
+  ['Sunless Hollow','Sealed',[34,35,36,32,34],'Ultimates are sealed. Prepare a potion.'],
+  ['Brood Chamber','Survival',[32,34,41,34],'The Broodmother opens with venom. Watch for reinforcements.',[32,34,36,34]],
+  ['Chasm Bridge','Defense',[35,36,32,32,34],'Protect your backline from both vipers.'],
+  ['Sleeping Giants','Elite Hunt',[35,36,35,34,36],'Bring down both Crystal Bears.'],
   ['Fang Tunnel','Blitz',[32,36,35,34],'Clear the tunnel in 30 seconds.'],
-  ['Serpent Coil','Defense',[35,32,36,35],'Keep every hero alive.'],
-  ['Sanctum of Fangs','Boss Battle',[33,32,32],'Vesperfang · The Cave Serpent. Protect the backline from two vipers. Venom Tide poisons all heroes every 9s.'],
-  ['First Snow','Elimination',[6,8,6],'Rimecallers slow attacks. Use a burst skill to interrupt them.'],
-  ['Icebound Causeway','Defense',[7,6,8],'Keep all five positions safe against the flanker. No casualties.'],
-  ['Quiet Bells','Silence',[7,9,6,8],'Defeat the Snow Priest before it restores the party. Assassins prioritize healers.'],
+  ['Serpent Coil','Defense',[35,32,36,35,34,36],'Keep every hero alive.'],
+  ['Sanctum of Fangs','Boss Battle',[33,32,32,35,36,34,34],'Vesperfang · The Cave Serpent. Break through the Crystal Bear. Watch for two flanking vipers. Venom Tide poisons all heroes every 9s.'],
+  ['First Snow','Elimination',[6,8,6,7,6],'Rimecallers slow attacks. Use a burst skill to interrupt them.'],
+  ['Icebound Causeway','Defense',[7,6,8,6],'Keep all five positions safe against the flanker. No casualties.'],
+  ['Quiet Bells','Silence',[7,9,6,8,6],'Defeat the Snow Priest before it restores the party. Assassins prioritize healers.'],
   ['Frozen Hour','Blitz',[8,6,7,6],'Clear the bridge within 28 seconds.'],
-  ['Whiteout','Survival',[8,6,8,20],'A Snow Priest miniboss leads the first wave. Hold out for 35 seconds.',[8,6,8,9]],
-  ['Shattered Reliquary','Retrieval',[7,6,8,9],'Defeat three enemies to reclaim the shards.'],
-  ['Pale Sentinel','Elite Hunt',[7,9,7,6],'Eliminate both Glacier Guards. Their allies heal them.'],
-  ['Stillwater Chapel','Sealed',[8,7,6,9],'Ultimates are sealed. Spend MP on active skills.'],
-  ['The Northern Watch','Defense',[7,8,8,9],'No casualties. Flankers pursue your weakest allies.'],
-  ['Throne of Winter','Boss Battle',[10,19,19,20],'Two Frostguards cover the Snow Priest. Flank them or use area attacks to stop healing and protection. Glacial Spire slows a small area. Frost Nova freezes all every 9s.'],
-  ['Smoldering Steps','Elimination',[11,12,14],'Cinder Imps hit faster below half HP. Pyre Seers burn their target.'],
+  ['Whiteout','Survival',[8,6,8,20],'A Snow Priest miniboss leads the first wave. Watch for reinforcements.',[8,6,8,9]],
+  ['Shattered Reliquary','Retrieval',[7,6,8,9,8,6],'Defeat three enemies to reclaim the shards.'],
+  ['Pale Sentinel','Elite Hunt',[7,9,7,6,6,8],'Eliminate both Glacier Guards. Their allies heal them.'],
+  ['Stillwater Chapel','Sealed',[8,7,6,9,6],'Ultimates are sealed. Spend MP on active skills.'],
+  ['The Northern Watch','Defense',[7,8,8,9,6,6,8],'No casualties. Flankers pursue your weakest allies.'],
+  ['Throne of Winter','Boss Battle',[10,19,19,7,6,8,20],'Two Frostguards cover the Snow Priest. Flank them or use area attacks to stop healing and protection. Glacial Spire slows a small area. Frost Nova freezes all every 9s.'],
+  ['Smoldering Steps','Elimination',[11,12,14,11,12],'Cinder Imps hit faster below half HP. Pyre Seers burn their target.'],
   ['Furnace Walk','Blitz',[11,11,12,14],'Defeat the ambush within 24 seconds.'],
-  ['Ember Stores','Retrieval',[13,11,14,12],'Collect three embers from fallen enemies.'],
-  ['Hall of Cinders','Sealed',[11,13,14,12],'Ultimates are sealed. Prepare a potion before entry.'],
-  ['Flame Tide','Survival',[14,11,21,11],'A Pyre Seer miniboss leads the first wave. Watch for Burn and survive 40 seconds.',[14,11,12,11]],
-  ['Blackglass Keep','Defense',[13,12,14,14],'No casualties. Defend the backline from both prowlers.'],
-  ['Anvil of Ash','Elite Hunt',[13,12,13,11],'Destroy both Basalt Hulks. Their attacks stun.'],
+  ['Ember Stores','Retrieval',[13,11,14,12,11,14],'Collect three embers from fallen enemies.'],
+  ['Hall of Cinders','Sealed',[11,13,14,12,11],'Ultimates are sealed. Prepare a potion before entry.'],
+  ['Flame Tide','Survival',[14,11,21,11],'A Pyre Seer miniboss leads the first wave. Watch for Burn.',[14,11,12,11]],
+  ['Blackglass Keep','Defense',[13,12,14,14,11,12],'No casualties. Defend the backline from both prowlers.'],
+  ['Anvil of Ash','Elite Hunt',[13,12,13,11,11,11],'Destroy both Basalt Hulks. Their attacks stun.'],
   ['Burning Clock','Blitz',[14,12,13,12],'Wipe out the garrison within 30 seconds.'],
-  ['Last Bastion','Defense',[13,14,12,13],'Keep everyone alive through the final guard.'],
-  ['Crown of Cinders','Boss Battle',[15,22,21],'Defeat the Pyre Seer to stop Burn. Watch for the Hulk’s stun and the Sovereign’s frontal slam. Firestorm every 8s, then every 5s at half HP.'],
-  ['Skyward Gate','Elimination',[37,38,2],'Spire Sentries defend the citadel.'],
-  ['Gale Bridge','Hunt',[37,38,2],'Hunt the Sky Griffin before it reaches the backline.'],
-  ['Sunken Court','Retrieval',[38,37,2,4],'Recover three relics.'],
-  ['Ivory Ramparts','Defense',[38,2,37,37],'Eliminate the enemies without losing a hero.'],
-  ['Windswept Pass','Survival',[37,38,17],'Stop the Lich from raising a Hollow Knight. Survive 45 seconds.',[37,38,2,37]],
-  ['Silent Cloister','Sealed',[38,2,37,38],'Ultimates are sealed. Protect the backline.'],
-  ['Sentinel Garden','Elite Hunt',[37,4,2,16],'Defeat the Stone Golem and Citadel Tank.'],
+  ['Last Bastion','Defense',[13,14,12,13,11,11,12,14],'Keep everyone alive through the final guard.'],
+  ['Crown of Cinders','Boss Battle',[15,22,11,11,14,14,12,21],'Defeat the Pyre Seer to stop Burn. Watch for the Hulk’s stun and the Sovereign’s frontal slam. Firestorm every 8s, then every 5s at half HP.'],
+  ['Skyward Gate','Elimination',[37,38,2,37,2],'Spire Sentries defend the citadel.'],
+  ['Gale Bridge','Hunt',[37,38,2,37,2],'Hunt the Sky Griffin before it reaches the backline.'],
+  ['Sunken Court','Retrieval',[38,37,2,4,37,2],'Recover three relics.'],
+  ['Ivory Ramparts','Defense',[38,2,37,37,2,37],'Eliminate the enemies without losing a hero.'],
+  ['Windswept Pass','Survival',[37,38,17],'Stop the Lich from raising a Hollow Knight. Watch for reinforcements.',[37,38,2,37]],
+  ['Silent Cloister','Sealed',[38,2,37,38,37,2],'Ultimates are sealed. Protect the backline.'],
+  ['Sentinel Garden','Elite Hunt',[37,4,2,16,37,37,2],'Defeat the Stone Golem and Citadel Tank.'],
   ['Moonlit Steps','Blitz',[4,38,2,2],'Clear the stairs within 35 seconds.'],
-  ['Hall of Echoes','Elite Hunt',[38,4,4,2],'Defeat both Stone Golems.'],
-  ['The Black Crown','Boss Battle',[5,16,17],'Parry Crown Cleaver to open armor for 6s. After Shield Bash, target the Lich to stop Hollow Knight summons. Crown Pulse hits all every 12s.']
+  ['Hall of Echoes','Elite Hunt',[38,4,4,2,37,37,2,2,38],'Defeat both Stone Golems.'],
+  ['The Black Crown','Boss Battle',[5,16,37,37,38,38,2,17],'Parry Crown Cleaver to open armor for 6s. After Shield Bash, target the Lich to stop Hollow Knight summons. Crown Pulse hits all every 12s.']
 ]
 const lastFloor=floors.length
 const nextFloor=p=>Math.min(p.clear+1,lastFloor)
@@ -184,12 +184,16 @@ function stageFor(p,floor=nextFloor(p),dungeon=-1,tier=dailyTier(p),random=Math.
       ...(floor%5===0?{shards:3+chapter,...(!first&&!(p.replayGems>=5)?{gems:diamondRewards.replay[chapter]}:{})}:{}),
       ...(boss?{[theme.material]:first?2:1}:{}),
     }
-  const duration=type==='Survival'?[30,35,40,35,40,45][chapter]:({14:28,22:24,28:30,34:28,42:24,48:30,58:35})[floor]||120
-  const drop=first&&(floor%3===0||boss)?
+  const swarm=type==='Survival'&&chapter?{
+    interval:[0,15,13,11,10,8][chapter],limit:Math.min(9,5+chapter)
+  }:null
+  const duration=type==='Survival'?[30,50,60,70,80,90][chapter]:({14:28,22:24,28:30,34:28,42:24,48:30,58:35})[floor]||120
+  const drop=party(p).some(id=>id!==null)&&first&&(floor%3===0||boss)?
     {rarity:boss?2:1,...(boss?{setId:epicSets[chapter].id}:{}),slot:Math.floor(floor/3)%6,owner:null,role:definitionOf(p,party(p).filter(id=>id!==null)[0]).class}:null
   return {floor,dungeon,tier,boss,loot,cost:0,chapter,theme,first,drop,
-    duration,quota:chapter?3:2,name,type,ids,reinforcements,huntId:type==='Hunt'?ids[1]:null,room:boss?bossRooms[ids[0]]:null,
-    hint:boss?hint+' At half HP, break the ward in 4s or take double area damage.':hint}
+    duration,swarm,quota:chapter?3:2,name,type,ids,reinforcements,huntId:type==='Hunt'?ids[1]:null,room:boss?bossRooms[ids[0]]:null,
+    hint:swarm?hint+' Survive '+duration+'s. Reinforcements every '+swarm.interval+'s, up to '+swarm.limit+' enemies.':
+      boss?hint+' Defeat the boss to win. At half HP, break the ward in 4s or take double area damage.':hint}
 }
 function accessoryChance(floor){return floor%10===0?5:floor%5===0?3:2}
 function reward(p,loot){for(const [key,n] of Object.entries(loot))p[key]+=n}

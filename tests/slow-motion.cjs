@@ -6,7 +6,7 @@ const path=require('node:path')
   const browser=await chromium.launch({channel:'chrome'})
   try{
     const page=await browser.newPage()
-    await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href)
+    await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?guest')
     await page.evaluate(()=>tutorial.disable())
     for(const hz of [60,120]){
       const result=await page.evaluate(async hz=>{

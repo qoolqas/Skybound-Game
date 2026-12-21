@@ -1,5 +1,14 @@
 # 01. Combat System — Skybound Spire
 
+## Standar pembuatan skill hero
+
+Semua hero baru mengikuti aturan yang sama untuk damage dan healing Active serta Ultimate, di setiap kelas dan rarity.
+
+- Tetapkan koefisien dasar di Lv.1. Setiap upgrade menambah 10% dari nilai dasar secara linear. Skill dengan koefisien 650% di Lv.1 menjadi 910% di Lv.5 dan 1.560% di Lv.15.
+- Gunakan `skillLevelMultiplier(level)` dari `src/characters.js` tepat satu kali pada perhitungan setiap hit atau heal. Jalur standar battle sudah menerapkannya. Efek turunan yang memakai hasil tersebut tidak perlu dikalikan lagi.
+- Periksa preview dan hasil battle pada Lv.1, 5, dan 15 dengan stat yang sama. Target pengalinya 1×, 1,4×, dan 2,4×.
+- Basic attack, passive, durasi shield, buff, debuff, dan biaya energi mengikuti mekanisme masing-masing.
+
 Versi prototipe. Angka di bawah adalah parameter awal untuk playtest. [Lihat contoh Auto dan pertahanan depan di lantai 10](boss-battle.webp).
 
 ## Pengalaman bermain
@@ -19,26 +28,26 @@ Coba lantai 2 dua kali dengan party awal. Pertama, biarkan Dire Wolf mengejar Ar
 
 ## Elite 4★
 
-Light dan Gravity menentukan tema dan efek serangan. Damage Elian memakai Magic ATK melawan Magic DEF. Arthur, Savyra dan Alsar memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
+Light dan Gravity menentukan tema dan efek serangan. Damage Lumien memakai Magic ATK melawan Magic DEF. Arthur, Savyn dan Alsar memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
 
 | Hero | Skill | Efek |
 | --- | --- | --- |
-| Elian | Prism Lance | 40 MP, cooldown 8 detik. Laser 4,8× ke satu target. Laser dasar dan aktif langsung mengenai sasaran saat dilepas. |
-| Elian | Refraction | +4 poin crit. Laser berikutnya ke target yang sama memberi +10% damage, naik 1 poin persentase tiap level pasif. Berganti target mereset bonus. |
-| Elian | Heavenfall | Pilar 5,6× per musuh. Stun 1,5 detik pada musuh selain boss. |
+| Lumien | Prism Lance | 40 MP, cooldown 8 detik. Laser 4,8× ke satu target. Laser dasar dan aktif langsung mengenai sasaran saat dilepas. |
+| Lumien | Refraction | +4 poin crit. Laser berikutnya ke target yang sama memberi +10% damage, naik 1 poin persentase tiap level pasif. Berganti target mereset bonus. |
+| Lumien | Heavenfall | Pilar 5,6× per musuh. Stun 1,5 detik pada musuh selain boss. |
 | Arthur | Dawn Cross | 25 MP, cooldown 5 detik. Dua hit melee masing-masing 1,9×, berselang 0,16 detik. |
 | Arthur | Sunforged Aegis | +5 poin shield strength. Tiap tiga hit dari serangan dasar dan Dawn Cross, perisai diperbarui sebesar 6% HP maksimum sebelum bonus shield. Nilai dasar naik 0,5 poin persentase tiap level pasif. |
 | Arthur | Solar Crown | Kunci posisi musuh dalam jangkauan melee. Setelah 0,4 detik, musuh yang masih berada atau baru masuk dalam radius 175 menerima 6,8×. Stun 1 detik pada musuh selain boss. Arthur termasuk Breaker dan menggandakan stagger boss. |
-| Savyra | Dawnpiercer | 25 MP, cooldown 5 detik. Setelah 0,4 detik, tusukan 4,2× menembus barisan sepanjang 720 unit dan lebar 180 unit. |
-| Savyra | Diamond Edge | +4 poin crit. Jika setidaknya dua musuh berada di jalur Dawnpiercer atau tusukan terakhir saat benturan, keduanya menerima bonus damage 12%. Bonus naik 1 poin persentase per level pasif. |
-| Savyra | Celestial Onslaught | 8 tusukan masing-masing 0,75× pada satu musuh, berselang 0,15 detik mulai detik 0,775. Pada detik 2,4, tusukan 4× menembus barisan sepanjang 720 unit dan lebar 180 unit. Gerakan selesai pada detik 2,7. |
+| Savyn | Dawnpiercer | 25 MP, cooldown 5 detik. Setelah 0,4 detik, tusukan 4,2× menembus barisan sepanjang 720 unit dan lebar 180 unit. |
+| Savyn | Diamond Edge | +4 poin crit. Jika setidaknya dua musuh berada di jalur Dawnpiercer atau tusukan terakhir saat benturan, keduanya menerima bonus damage 12%. Bonus naik 1 poin persentase per level pasif. |
+| Savyn | Celestial Onslaught | 8 tusukan masing-masing 0,75× pada satu musuh, berselang 0,15 detik mulai detik 0,775. Pada detik 2,4, tusukan 4× menembus barisan sepanjang 720 unit dan lebar 180 unit. Gerakan selesai pada detik 2,7. |
 | Alsar | Gravitational Cleave | 25 MP, cooldown 5 detik. Setelah 0,19 detik, tebasan 150° sejauh 285 unit memberi 3,2× dan menarik musuh yang terkena selama 0,24 detik menuju posisi awal target. |
 | Alsar | Crushing Weight | Tiap hit dasar dan tebasan aktif menambah 1 Gravity sebelum damage. Setiap stack memperkuat damage Alsar 5%, naik 0,3 poin persentase tiap level pasif. Pada 5 stack, reset dan ledakkan 1,5× dalam radius 145. |
 | Alsar | Event Horizon | Tarik semua musuh selain boss ke posisi awal target selama 1 detik. Hantam radius 225 sebesar 7,5× lalu habiskan stack setiap korban untuk tambahan 0,3× per stack pada korban itu. |
 
 Alsar mengunci posisi saat cast dari jarak melee. Efek tetap berpusat di sana jika target tumbang. Jika Alsar tumbang saat persiapan, tarikan dan hantaman berhenti. Boss kebal tarikan tetapi dapat menerima stack, ledakan dan hantaman dalam area. Stack menetap pada setiap target selama battle. Ledakan dan counter tidak menambah stack. Semua hit langsung Gravitational Cleave selesai sebelum ledakan lima stack, termasuk ketika tebasan menumbangkan target. Bonus ledakan dihitung dari Physical ATK, terpisah dari pengali level skill aktif dan ultimate.
 
-Savyra mengunci arah melalui target melee saat mulai memakai skill. Delapan tusukan cepat mengikuti target awal dan masing-masing punya peluang crit. Tusukan cepat tidak mendorong target dan memberi 1 stagger per hit pada boss. Jika target tumbang, sisa tusukan cepat tidak berpindah. Tusukan terakhir tetap meluncur di jalur awal dan memberi 6 stagger pada boss. Seperti Dawnpiercer, tusukan ini mengenai setiap musuh yang berada di jalur saat benturan, termasuk musuh yang baru masuk. Physical DEF dan crit dihitung terpisah untuk setiap benturan.
+Savyn mengunci arah melalui target melee saat mulai memakai skill. Delapan tusukan cepat mengikuti target awal dan masing-masing punya peluang crit. Tusukan cepat tidak mendorong target dan memberi 1 stagger per hit pada boss. Jika target tumbang, sisa tusukan cepat tidak berpindah. Tusukan terakhir tetap meluncur di jalur awal dan memberi 6 stagger pada boss. Seperti Dawnpiercer, tusukan ini mengenai setiap musuh yang berada di jalur saat benturan, termasuk musuh yang baru masuk. Physical DEF dan crit dihitung terpisah untuk setiap benturan.
 
 ## Stat awal dan sumber daya
 
@@ -53,7 +62,7 @@ Tabel ini memuat enam hero original. Nilai HP, ATK, dan DEF adalah nilai 3★ le
 | Aria | Support | 412 / 24 / 11 | 6% | 1,70 | 710 | 156 | 32 | 6 | 4 | — |
 | Ren | Assassin | 412 / 40 / 10 | 24% | 1,35 | 121 | 310 | 30 | 5 | 3 | — |
 
-MP mulai dari 60 ditambah 10 per level Alchemy Workshop, maksimal sesuai Max MP dari basis dan INT (100 pada level awal). Skill menghabiskan MP dan memulai cooldown saat diterima. Energi mulai dari 0. Ultimate memakai 100 energi tanpa MP dan tidak mereset cooldown skill.
+MP mulai dari 60 ditambah 10 per level Alchemy Workshop, maksimal sesuai Max MP dari basis dan INT (100 pada level awal). Skill menghabiskan MP dan memulai cooldown saat diterima. Energi mulai dari 0. Ultimate memakai 100 energi (120 untuk Daybreak Aria) tanpa MP dan tidak mereset cooldown skill.
 
 | Kelas | Serangan dasar | Terkena hit tanpa parry | Parry |
 |---|---:|---:|---:|
@@ -62,13 +71,13 @@ MP mulai dari 60 ditambah 10 per level Alchemy Workshop, maksimal sesuai Max MP 
 | Warrior | 14 | 9 | 24 |
 | Archer, Mage, Assassin | 14 | 9 | — |
 
-Setiap tambahan energi dibulatkan ke bilangan bulat terdekat setelah pengali kelas diterapkan. Batas energi tetap 100.
+Setiap tambahan energi dibulatkan ke bilangan bulat terdekat setelah pengali kelas diterapkan. Gauge menampilkan persentase dari biaya ultimate masing-masing hero.
 
 ## Perhitungan
 
 1. Untuk setiap stat dasar, tambahkan growth × (level − 1) × (1 + 0,04 × rank A) dan bonus pasif. Atribut inti menerima bonus Resonance hingga 5%. Tambahkan kontribusi STR ke ATK/DEF fisik dan INT ke ATK/DEF magic, healing power serta Max MP. Tambahkan gear, bonus kota dan set, kemudian bulatkan. Scaling HP dan ATK musuh memakai `1 + 0,14 × (lantai − 1)`. Setelah lantai 10, tambahkan 0,32 pada pengali HP dan 0,236 pada pengali ATK untuk setiap lantai tambahan.
-2. Damage mentah adalah ATK × pengali serangan × buff. Damage dan healing dari skill dan ultimate mendapat faktor `1 + 0,15 × (level skill − 1)`. Crit per hit memberi 1,6×. Serangan berat boss memberi 2×.
-3. Mitigasi DEF memakai `100 / (100 + 2 × DEF)`. Kalikan lagi dengan 0,35 jika dilindungi Aegis Wall, 0,5 untuk Kael selama taunt, dan 0,48 untuk Dread Knight selama armor aktif. Bulatkan ke bilangan terdekat, minimal 1 dan maksimal sisa HP. Parry diperiksa lebih dahulu dan membatalkan seluruh damage hit tersebut.
+2. Damage mentah adalah ATK × pengali serangan × buff. Damage dan healing dari skill aktif dan ultimate menggunakan `1 + 0,10 × (level skill − 1)`. Crit per hit memberi 1,6×. Serangan berat boss memberi 2×.
+3. Mitigasi DEF memakai `100 / (100 + 2 × DEF)`. Kalikan lagi dengan 0,35 jika dilindungi Aegis Wall, 0,5 untuk Kael selama taunt, dan 0,48 untuk Dread Knight selama armor aktif. Bulatkan ke bilangan terdekat, minimal 1 dan maksimal sisa HP. Parry menahan 75% setiap hit yang bisa ditangkis di semua lantai. Serangan dasar boss mendapat +12,5% damage di F20 dan +25% mulai F30 sebelum parry. Damage yang lolos tetap terkena mitigasi, tanpa tambahan energi hit atau efek racun.
 4. Contoh serangan 60 ke Kael dengan DEF 21, tanpa buff dan ketika parry cooldown, menghasilkan 42 damage. Saat taunt aktif hasilnya 21.
 
 ## Fokus, stagger dan sinergi
@@ -87,7 +96,7 @@ Sinergi berlaku hanya untuk peserta yang cocok dan tiap kombinasi aktif sekali. 
 | Alden | Dua hit masing-masing 1,5×, counter 1,5× saat terluka selama 4 detik | Crimson Storm 5× ke semua musuh |
 | Lyra | Dua hit masing-masing 1,5× ke musuh dengan persentase HP terendah | Arrow Rain 5× ke semua musuh |
 | Selene | Starfall 1,65× ke semua musuh dan stun 1,4 detik | Eclipse 5× dan stun 3 detik |
-| Aria | Heal 6× Healing Power ke rekan hidup dengan persentase HP terendah | Heal 10× Healing Power semua rekan hidup dan buff damage 40% selama 7 detik |
+| Aria | Heal 6× Healing Power ke rekan hidup dengan persentase HP terendah | Heal 6,5× Healing Power semua rekan hidup dan buff damage tetap 5% selama 7 detik |
 | Ren | Ambush 4× ke target belakang | Nightfall 11× ke musuh dengan persentase HP terendah |
 
 ## Auto-parry dan threat
@@ -98,7 +107,7 @@ Setiap monster menyimpan threat sendiri per hero, dibatasi 420. Damage nyata men
 
 Kael menahan hingga dua penyerang secara pasif. Dalam radius 282 unit dengan selisih vertikal di bawah 122, Kael menarik melee biasa. Flanker tetap dapat mencari celah. Shield Bash meningkatkan kapasitas menjadi tiga selama 5 detik dan menambah 65 threat pada musuh yang ditarik. Prioritas diberikan kepada boss lalu flanker saat taunt. Jika Kael sendirian, semua musuh tetap bisa menyerangnya.
 
-Target yang hendak dicapai dan hero yang menghalangi jalur dihitung terpisah. Tank dan Warrior di slot depan bisa mencegat melee biasa. Dread Knight memukul hero yang menghalangi jalurnya, termasuk saat hendak mengejar backline. Serangan berat langsung menghasilkan 2× ATK. Jika dicegat, penghalang menerima 1,6× ATK dan gelombang susulan menuju target awal dengan 0,65× ATK. Parry penghalang membatalkan keduanya.
+Target yang hendak dicapai dan hero yang menghalangi jalur dihitung terpisah. Tank dan Warrior di slot depan bisa mencegat melee biasa. Dread Knight memukul hero yang menghalangi jalurnya, termasuk saat hendak mengejar backline. Serangan berat langsung menghasilkan 2× ATK. Jika dicegat, penghalang menerima 1,6× ATK dan gelombang susulan menuju target awal dengan 0,65× ATK. Parry penghalang menahan 75% damage pukulan dan membatalkan gelombang susulan.
 
 AI hero mengevaluasi target setiap 0,18 detik, musuh sekitar 0,12 detik, dan keduanya memperbarui pilihan saat target gugur. Skor target saat ini mendapat bonus 38 pada AI monster agar tidak terlalu sering berbalik.
 
@@ -120,16 +129,16 @@ Tarek mendapat bonus anti-Elite pada semua grade di atas Normal. [Pengali grade 
 
 ### Aturan formasi lantai boss
 
-Boss selalu mendapat slot tengah meskipun berperan sebagai Mage. Mage, Support dan Archer pendamping mulai di belakang. Tank dan pendamping lain mulai di depan. Seperti formasi hero, slot menentukan posisi awal dan jalur pendekatan. Unit tetap bisa bergerak untuk menjangkau target. Summon mendapat slot tambahan.
+Mulai F11, briefing dan simulasi memakai grid 3 × 3 yang sama. Posisi awal menentukan jalur masuk. Setelah pertarungan dimulai unit tetap bebas bergerak. Jangkauan ekstra boss melee memungkinkan serangan dari belakang pengawal tanpa mengaktifkan perilaku jarak jauh.
 
-| Lantai | Depan | Tengah | Belakang |
-| --- | --- | --- | --- |
-| 10 | 2 Goblin Raider | Grimjaw | — |
-| 20 | Orc Grunt | Kragor | Orc Archer |
-| 30 | 2 Cave Viper | Vesperfang | — |
-| 40 | 2 Frostguard di jalur atas dan bawah | Winter Regent | Snow Priest |
-| 50 | Basalt Hulk | Ember Sovereign | Pyre Seer |
-| 60 | Citadel Tank | Dread Knight | Lich |
+| Lantai | Depan | Tengah | Belakang | Jangkauan boss |
+| --- | --- | --- | --- | ---: |
+| 10 | 2 Goblin Raider | Grimjaw | — | 168 |
+| 20 | 2 Orc Grunt | Kragor | Orc Archer, Orc Priest | 230 |
+| 30 | Crystal Bear, 2 Gloom Bat | Vesperfang, 2 Cave Viper | Silkspitter | 225 |
+| 40 | 2 Frostguard, Glacier Guard | Frostfang | Winter Regent, Snow Priest, Rimecaller | 630 |
+| 50 | Basalt Hulk, 2 Cinder Imp | Ember Sovereign, 2 Ash Prowler | 2 Pyre Seer | 235 |
+| 60 | Citadel Tank, 2 Spire Sentry | Dread Knight, 2 Sky Griffin | Lich, Bone Archer, slot Hollow Knight | 240 |
 
 Kalahkan boss untuk menang meski pendamping masih hidup. Penjaga Elite di antara penyerang dan caster mencegat satu hit tunggal dari depan dengan cooldown pribadi 4 detik. Jika keduanya siap, Frostguard yang paling dekat dengan jalur penyerang mencegat lebih dulu. Serangan area dan serangan dari belakang penjaga bisa melewatinya. Stun menghentikan penjagaan. Citadel Tank dan Frostguard memakai Shield Bash pada serangan kedua lalu setiap tiga serangan. Bash menghasilkan 1,25× ATK dan membuka celah minimal 2,5 detik pada penjaga tersebut.
 

@@ -106,6 +106,7 @@ const recruitUltimates={
   briska:singleUltimate(9,'Fire a siege bolt at the weakest enemy.'),
   tarek:singleUltimate(7,'Prioritize an Elite, Miniboss or Boss and deal 30% more damage to them.',{target:'elite',eliteBonus:.3})
 }
+const skillLevelMultiplier=level=>1+(level-1)/10
 function skillKit(role,active,ultimate,options={},effect,bonus,finisherKit){
   const scaling=role==='Support'?'healingPower':role==='Mage'?'magicAtk':'physicalAtk'
   const defaults={
@@ -240,7 +241,8 @@ function defineHero(data,profile,skillReferences,artIndex=classArt[data.class]){
 const originalDefinitions=originalRoster.map(([name,role,title,originStar,hp,atk,def,rate,skill,ult,effect,bonus,color],index)=>
   defineHero({id:'original-'+name.toLowerCase(),name,class:role,title,originStar,original:true,color,
     ...foundingProfiles['original-'+name.toLowerCase()]},
-    [hp,atk,def,rate],skillKit(role,skill,ult,{ultimateTarget:role==='Assassin'?'weakest':undefined},effect,bonus),index))
+    [hp,atk,def,rate],skillKit(role,skill,ult,{ultimateTarget:role==='Assassin'?'weakest':undefined},effect,bonus,
+      name==='Aria'?{factor:6.5,energyCost:120}:undefined),index))
 const summonedDefinitions=summonedRoster.map(([id,name,title,role,originStar,originWorld,personality,appearanceDescription,lore,gameplay,skill,ult])=>{
   const profile=heroKits[id]
   if(!recruitUltimates[id])throw Error('Missing ultimate for '+id)

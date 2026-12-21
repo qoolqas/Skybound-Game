@@ -5,6 +5,7 @@ const modal=$('#modal')
 let player,saveReady=true
 try{player=saveStore.read()}catch{player=seed();saveReady=false}
 const p=player
+const playerName=()=>SpireAccount.username??p.name
 let toastTimer
 function toast(message){
   if(!$('#toast'))return
@@ -36,9 +37,9 @@ const bar=n=>`<i class="meter"><b style="width:${Math.min(100,n)}%"></b></i>`
 function hud(book=questBook(p)){
   const menu=([name,id,target,dot])=>btn((target==='gear'?'<img class="dockHelm" src="assets/loot/skyward/12.webp" alt="">':icon(id))+name,target,'menu'+(dot?' dot':''))
   $('#hud').innerHTML=btn(face(p.avatar)+`<div class="who"><strong></strong><span><small>Lv. ${rank(p)}</small>${bar(p.xp%100)}</span></div>`,'profile','profile')+
-   '<div class="wallet">'+['energy','gold','gems'].map(k=>btn(icon(icons[k])+fmt(p[k])+(k==='energy'?'/120':'')+'<i>+</i>','resource '+k,'resource')).join('')+
+   '<div class="wallet">'+['energy','gold','gems'].map(k=>btn(icon(icons[k])+fmt(p[k])+(k==='energy'?'/'+staminaCap:'')+'<i>+</i>','resource '+k,'resource')).join('')+
    `<button class="round" aria-label="Settings" data-do="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 1h4l.7 3 2 .9 2.7-1.5 2.8 3-1.7 2.5.6 1.7 2.9 1v3.3l-3 1-1 1.7 1.2 2.5-3 2.3-2.5-1.7-1.6.6-.8 2.6H9.5l-.8-3-1.8-.8-2.6 1.2-2.5-2.8 1.6-2.5-.6-1.7-2.7-1V10l3-1 .8-1.7L2.7 5l2.8-2.5L8 4l1.5-.6ZM12 7.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg></button></div>`
-  $('.who strong').textContent=p.name
+  $('.who strong').textContent=playerName()
   $('#floor').textContent='Floor '+nextFloor(p)
   $('#quick').innerHTML=[['Quests',5,'quests',book.some(canClaimQuest)],['Dailies',6,'dailies'],['Summon',9,'summon'],['Mail',7,'mail',!p.mail]].map(menu).join('')
   $('#dock').innerHTML=[['Heroes',0,'heroes'],['Formation',1,'formation'],['Inventory',2,'inventory'],['Gear',3,'gear']].map(menu).join('')
@@ -80,28 +81,74 @@ function fatigueInfo(){
 }
 function formationRoster(slots){
   return ownedIds().filter(id=>formationFilter<0||heroFor(id).class===roles[formationFilter]).map(id=>{
-    const pos=slots.indexOf(id)
-    return `<div class="recruit">${card(id,'assign '+id,id===slots[selected]?'chosen':'')}
-      ${pos<0?'':'<strong>'+(pos<2?'Front':'Back')+'</strong>'}${fatigueBadge(id)}</div>`
+    const pos=slots.indexOf(id),owner=p.parties.findIndex(team=>team.includes(id))
+    const locked=owner>=0&&owner!==p.preset
+    const tag=locked?'🔒 Party '+(owner+1):pos<0?'':frontSlot(pos)?'Front':'Back'
+    return `<div class="recruit${locked?' reserved':''}">${card(id,'assign '+id,id===slots[selected]?'chosen':'')}
+      ${tag?'<strong>'+tag+'</strong>':''}${fatigueBadge(id)}</div>`
   }).join('')
 }
-let formationFilter=-1,smithBack=''
+function finishPlacement(){
+  save()
+  soundscape.cue('deploy')
+  go('edit')
+}
+function placeHero(dest,id){
+  const team=party(p),owner=p.parties.findIndex(t=>t.includes(id))
+  if(team[dest]===id)return go('edit')
+  if(p.heroes[id].mine)return toast('Recall this hero from the mine first')
+  if(team[dest]===null&&!team.includes(id)&&team.filter(k=>k!==null).length>=5)
+    return toast('Party full · Select a hero to replace')
+  const transfer=owner>=0&&owner!==p.preset
+  if(transfer&&!confirm('Move '+copyName(id)+' from Party '+(owner+1)+' to Party '+(p.preset+1)+'?'))return
+  if(switchSlot(p,dest,id,transfer))finishPlacement()
+}
+function formationUnit(id){
+  const h=heroFor(id),{motion,column}=h.assetReferences.battle
+  const shared=motion==='assets/motion.webp'
+  const layers=(h.id==='original-kael'?'url(assets/kael-motion.svg),':'')+'url('+motion+')'
+  return `<i style="background-image:${layers};background-size:600% ${shared?1200:200}%;background-position:0 ${shared?(2*column+1)*100/11:100}%"></i>
+    <span>${h.name} <small>Lv. ${p.heroes[id].level}</small></span>`
+}
+let formationFilter=-1,smithBack='',beforeAuto=null,formationScroll=0
+function toggleAutoFormation(){
+  const current=party(p)
+  const next=beforeAuto??autoFormation(p,stage?.dungeon>=0)
+  if(!next)return toast('No available heroes · Check other parties, mining and fatigue')
+  if(next.every((id,i)=>id===current[i]))return toast('Recommended formation already active')
+  beforeAuto=beforeAuto?null:current
+  p.parties[p.preset]=next
+  selected=null
+  save()
+  soundscape.cue('deploy')
+  formation()
+}
 function formation(resetScroll=false){
   const top=resetScroll?0:$('.rosterScroll')?.scrollTop||0
-  const slots=party(p)
+  const slots=party(p),count=slots.filter(id=>id!==null).length
   const active=activeBonds(p)
-  const line=(label,start,end)=>`<div><h3>${label}</h3><div class="row">${slots.slice(start,end).map((id,i)=>{
-    const k=i+start,cmd='slot '+k,cls=k===selected?'chosen':''
-    return '<div class="position">'+(id===null?btn('+',cmd,'card empty '+cls):card(id,cmd,cls)+fatigueBadge(id))+'</div>'
-  }).join('')}</div></div>`
-  panel('Formation',`<section class="activeParty"><div class="between presetBar"><div class="row">${[0,1,2].map(i=>btn('Party '+(i+1),'preset '+i,'sub '+(p.preset===i?'active':''))).join('')}</div><b>Power ${fmt(power(p))}</b></div>
-  <div class="lines">${line('Frontline',0,2)}${line('Backline',2,5)}</div>
+  const focus=selected??slots.findIndex(id=>id!==null),id=slots[focus]
+  const field=heroPositions.map(([col,row],k)=>{
+    const hero=slots[k],empty=hero==null
+    return `<button class="deploy${empty?' vacant':''}${focus===k?' chosen':''}" data-do="slot ${k}"
+      aria-label="${col?'Front':'Back'} ${['top','middle','bottom'][row]} · ${empty?'Empty':copyName(hero)}"
+      style="grid-area:${row+2}/${col+1};--phase:-${k*.43}s">${empty?'<b>+</b>':formationUnit(hero)}</button>`
+  }).join('')
+  panel('Formation',`<section class="activeParty"><div class="between presetBar"><div class="row">${[0,1,2].map(i=>btn('Party '+(i+1),'preset '+i,'sub '+(p.preset===i?'active':''))).join('')}</div><b>${count}/5　Power ${fmt(power(p))}</b></div>
+  <div class="deployment">
+    <div class="lines battlefield"><h3>Backline</h3><h3>Frontline</h3>${field}</div>
+    <aside class="unitInfo">${id==null?(count===5?'<b>Party full</b><small>Tap a deployed hero to move here</small>':'<b>Empty position</b><small>Select a hero below</small>'):
+      `<img src="${art(id)}" alt="" style="object-position:${heroFor(id).visualReferences.focus}">
+      <div><h3>${copyName(id)}</h3><small>Lv. ${p.heroes[id].level} · ${heroFor(id).class} · ${frontSlot(focus)?'Frontline':'Backline'}</small>${fatigueBadge(id)}</div>
+      <div class="unitActions">${btn('Equipment','equip '+id,'sub')}${btn('Remove','remove '+focus,'sub')}</div>`}</aside>
+  </div>
   <div class="bondStrip">${btn('Synergies ⓘ','bonds','link')}<div>${active.map(b=>btn('✦ '+b.name,'bond '+b.key,'bond')).join('')||'<small>Pair heroes to activate bonuses</small>'}</div></div>
   <small id="bondHint" hidden></small>
   <div class="between formationHelp">${fatigueInfo()}
-    <p>${selected===null?'Drag a card or tap a position to assign.':'Select a hero or another position.'}</p>
-    <div class="cluster">${partyMining(p)?btn('Recall miners','mine','sub'):''}${selected!==null?btn('Remove','remove','sub',slots[selected]===null||slots.filter(x=>x!==null).length<2):''}
-    ${action(stage?'Continue':'Done',stage?'brief':'close')}</div>
+    <p>${selected===null?'Drag a hero or tap a position to assign.':'Select a hero or another position.'}</p>
+    <div class="cluster">${partyMining(p)?btn('Recall<span> miners</span>','mine','sub'):''}
+    ${btn(beforeAuto?'↶ Undo':'✦ Auto<span> Formation</span>','autoFormation','sub autoFormation')}
+    ${action(stage?'Continue':'Done',stage?'brief':'close',!!stage&&!count)}</div>
   </div></section>
   <section class="rosterScroll" aria-label="Filter and choose heroes">
     ${rolePicker('formationFilter',formationFilter,true)}
@@ -135,9 +182,19 @@ function encounterStats(s){
   }).join('')
   return `<details class="enemyStats"><summary>Enemy stats</summary>
     <table><thead><tr><th>Enemy</th><th>HP</th><th>ATK</th><th>DEF</th></tr></thead><tbody>${rows}</tbody></table>
-    ${growth?`<small>Floor ${s.floor} before grade · HP ×${growth.hp.toFixed(2)} · ATK ×${growth.atk.toFixed(2)} · DEF +${growth.def}</small>${gradeLegend()}`:''}</details>`
+    ${growth?`<small>${s.boss?'Boss':'Floor '+s.floor} before grade · HP ×${growth.hp.toFixed(2)} · ATK ×${growth.atk.toFixed(2)} · DEF +${growth.def}</small>${gradeLegend()}`:''}</details>`
 }
-function enemyRoster(ids){
+function enemyRoster(stage){
+  const {ids}=stage
+  if(stage.dungeon<0&&stage.floor>10){
+    const cells=Array(9).fill('<span>–</span>')
+    enemyFormation(stage,ids).forEach(({cell},i)=>{
+      const m=monsters[ids[i]],grade=monsterGrades[m.grade]
+      cells[cell]='<span style="color:'+grade.color+'"><small>'+grade.label+'</small>'+m.name+'</span>'
+    })
+    if(stage.floor===60)cells[7]='<span><small>Summon</small>Hollow Knight</span>'
+    return '<div class="foeGrid"><b>Front</b><b>Middle</b><b>Back</b>'+cells.join('')+'</div>'
+  }
   return '<small class="gradeList">'+ids.map(id=>{
     const m=monsters[id],g=monsterGrades[m.grade]
     return `<span style="color:${g.color}"><b>${'◆'.repeat(g.rank)} ${g.label}</b> ${m.name}</span>`
@@ -185,10 +242,10 @@ function briefing(){
   <div class="chapter" style="--scene:url(${arenaArt(s)})">
     ${heading((s.encounter||s.theme.name)+' · '+s.type,tower?btn('Floors · '+s.floor+' / '+lastFloor,'floors','sub'):'Tier '+s.tier)}
     <section class="lumiHint">${p.lumi?.hidden?'':lumi.portrait(s.boss?'think':'map')}<p>${s.hint}</p></section><small>Tap a hero portrait, then an enemy. Repeat to release.${s.boss?' Breakers drain double stagger. At 0, interrupt attacks and deal +15% damage for 2.5s.':''}</small>
-    ${enemyRoster(s.ids)}${encounterStats(s)}${bossGearSummary(s)}
+    ${enemyRoster(s)}${encounterStats(s)}${bossGearSummary(s)}
   </div>
   <div class="between partySummary"><h3>Party · ${fmt(power(p))} power</h3><div class="cluster">${tower?fatigueInfo():''}${btn('Edit formation','edit','link')}</div></div>
-  <div class="squad">${party(p).map(id=>id===null?'<div></div>':'<div>'+card(id,'edit')+(tower?fatigueBadge(id):'')+'</div>').join('')}</div>
+  <div class="squad">${party(p).filter(id=>id!==null).map(id=>'<div>'+card(id,'edit')+(tower?fatigueBadge(id):'')+'</div>').join('')}</div>
   ${heading(tower?s.first?'First clear':'Replay rewards':'Victory rewards','+'+progression.victoryExp(s,p)+' hero EXP')}
   ${tower&&!s.first&&s.floor%5===0?'<small>Diamond rewards on replays of every fifth floor · '+Math.max(0,5-(p.replayGems||0))+'/5 left today across the tower</small>':''}
   ${tower?'<small>'+epicSets[s.chapter].name+' Necklace or Ring · '+accessoryChance(s.floor)+'% per win · equal chance, including replays</small>':''}
@@ -199,20 +256,22 @@ function briefing(){
   ${chosenPotion?'<div class="cluster">Drink at HP ≤ '+[10,20].map(n=>btn(n+'%','threshold '+n,'sub '+(potionThreshold===n?'active':''))).join('')+'</div><small>'+potions[chosenPotion].name+' · '+potions[chosenPotion].text+' Two doses per hero, shared stock. Cannot revive.</small>':'<small>Off · No potions will be used.</small>'}
   <div class="between battleLaunch"><div>${tower?btn('‹','browse '+(s.floor-1),'sub',s.floor<=1)+' Floor '+s.floor+' '+btn('›','browse '+(s.floor+1),'sub',s.floor>=nextFloor(p)):rich({energy:p.energy})}</div>
   ${partyMining(p)?btn('Recall miners','mine','sub'):''}
-  ${action(partyMining(p)?'Mining · edit party':tower&&exhausted(p)?'Rest or swap heroes':'Start Battle'+(s.cost?' · '+s.cost+' stamina':''),'fight',partyMining(p)||p.energy<s.cost||tower&&exhausted(p))}</div>`,tower?'':'dailies',true)
+  ${action(!power(p)?'Choose heroes':partyMining(p)?'Mining · edit party':tower&&exhausted(p)?'Rest or swap heroes':'Start Battle'+(s.cost?' · '+s.cost+' stamina':''),'fight',!power(p)||partyMining(p)||p.energy<s.cost||tower&&exhausted(p))}</div>`,tower?'':'dailies',true)
   modal.classList.add('briefView')
   modal.append($('.battleLaunch'))
 }
 function spend(cost){
   const missing=Object.keys(cost).find(k=>p[k]<cost[k])
   if(missing){toast('Not enough '+keys[missing].toLowerCase());return false}
-  if(cost.energy&&p.energy===120)p.regen=Date.now()
+  if(cost.energy&&p.energy===staminaCap)p.regen=Date.now()
   return pay(p,cost)
 }
 let locateIndex=-1,mineBack=''
 function go(command){
   const [cmd,arg,b]=command.split(' '),i=Number(arg),j=Number(b)
   const v=p.heroes[i]
+  if(page==='gear'&&$('.gearHeroes'))gearHeroScroll=$('.gearHeroes').scrollTop
+  if(cmd==='gear'&&!page){gearHeroScroll=0;gearHeroRole=-1;gearHeroSearch=''}
   if(page==='heroes'&&cmd==='hero')collectionScroll=$('.collection').scrollTop
   if(cmd==='filter'||(cmd==='heroes'&&page!=='hero'))collectionScroll=0
   refresh(p)
@@ -288,26 +347,35 @@ function go(command){
           '<small>'+(b.roles||b.pair.map(id=>definitions[id].name)).join(' + ')+'</small><p>'+b.effect+'</p></section>').join('')).join(''),'edit')
       return
     }
+    case 'autoFormation':return toggleAutoFormation()
+    case 'resumeFormation':
+      page='edit'
+      formation()
+      $('.rosterScroll').scrollTop=formationScroll
+      return
     case 'formationFilter':formationFilter=i;return formation(true)
-    case 'formation':stage=null;selected=null;formationFilter=-1;break
-    case 'edit':selected=null;break
+    case 'formation':stage=null;selected=null;beforeAuto=null;formationFilter=-1;break
+    case 'edit':selected=null;beforeAuto=null;break
     case 'preset':p.preset=i;selected=null;save();return go('edit')
     case 'slot':
     case 'assign':{
       const a=party(p)
       if(cmd==='assign'&&v?.mine)return toast('Recall this hero from the mine first')
       if(selected===null){
-        if(cmd==='assign'&&!a.includes(i))return toast('Select a position first')
+        if(cmd==='assign'&&!a.includes(i)){
+          if(!a.some(id=>id!==null))return placeHero(0,i)
+          return toast('Select a position first')
+        }
         selected=cmd==='slot'?i:a.indexOf(i)
         return formation()
       }
-      if(cmd==='assign')switchSlot(p,selected,i)
-      else [a[selected],a[i]]=[a[i],a[selected]]
-      save();return go('edit')
+      if(cmd==='assign')return placeHero(selected,i)
+      if(a[selected]===a[i])return go('edit')
+      ;[a[selected],a[i]]=[a[i],a[selected]]
+      return finishPlacement()
     }
     case 'remove':
-      if(selected===null||party(p).filter(id=>id!==null).length<=1)return
-      party(p)[selected]=null;save();return go('edit')
+      party(p)[i]=null;save();return go('edit')
     case 'train':case 'ascend':case 'resonateUp':{
       const scroll=page==='hero'?$('.body').scrollTop:0
       let message
@@ -324,36 +392,40 @@ function go(command){
       }
       save();go('hero '+i);$('.body').scrollTop=scroll;return celebrate(message)
     }
+    case 'ownedOnly':ownedOnly=!ownedOnly;return go('heroes')
     case 'filter':collectionFilter=arg;return go('heroes')
-    case 'avatar':p.avatar=i;save();return go('profile')
-    case 'rename':p.name=$('#name').value.trim()||p.name;save();return dismiss()
+    case 'avatar':
+      if(!owned(p,i))return
+      p.avatar=i;save();return go('profile')
     case 'sound':case 'music':
       p[cmd]=!p[cmd];soundscape.sync();save()
       if(page==='pause')return battleControl('pause')
       return go('settings')
     case 'qtab':case 'qchapter':case 'qfilter':case 'claim':case 'qgo':return questAction(cmd,arg)
-    case 'gift':if(!p.mail){p.mail=true;reward(p,{gold:1500,gems:150000});save()}return go('mail')
+    case 'gift':if(!p.mail){p.mail=true;reward(p,welcomeGift);save()}return go('mail')
     case 'refill':
-      if(p.energy<120&&p.tonic>0){p.tonic--;p.energy=Math.min(120,p.energy+60);save()}
+      if(p.energy<staminaCap&&p.tonic>0){p.tonic--;p.energy=Math.min(staminaCap,p.energy+60);save()}
       return go('resource energy')
 
     case 'clearGearFilters':
       gearFilter=-1
       Object.assign(gearView,{slot:-1,region:-1,rarity:-1,status:-1})
-      return go('gear')
-    case 'gearTab':gearView.tab=i;gearView.slot=-1;return go('gear')
+      return go('armory')
+    case 'gearHeroRole':gearHeroRole=i;gearHeroScroll=0;return gearLibrary()
+    case 'quickRemove':return quickRemove(i)
+    case 'gearTab':gearView.tab=i;gearView.slot=-1;return go('armory')
     case 'gearLock':p.gear[i].locked=!p.gear[i].locked;save();return gearDetails(i)
     case 'salvage':
       if(salvageOre(p,p.gear[i]))panel('Dismantle duplicate',itemText(p.gear[i])+'<p>Permanently remove this copy? Only ore is returned.</p>'+
         action('Dismantle · +'+salvageOre(p,p.gear[i])+' ore','salvageConfirm '+i),'item '+i)
       return
     case 'salvageConfirm':
-      if(dismantle(p,i)){save();go('gear');toast('Ore recovered')}
+      if(dismantle(p,i)){save();go('armory');toast('Ore recovered')}
       return
     case 'gearFilter':
       gearFilter=i
       if(i>=0){craftRole=i;recipeIndex=0}
-      return go('gear')
+      return go('armory')
     case 'blueprint':recipeIndex=i;return go('forge')
     case 'craftRole':craftRole=i;recipeIndex=0;return go('forge')
     case 'slotGear':page='slotGear';return chooseSlot(i)
@@ -364,9 +436,25 @@ function go(command){
       if(!smith(p,recipesFor(roles[craftRole],gearSlot)[recipeIndex],gearSlot,quality,epicSets[craftSet].id))return toast('Check Tower progress, Blacksmith and materials')
       p.targets=p.targets.filter(t=>t!==recipeKey())
       gearTarget=null;save();go('item '+(p.gear.length-1));return celebrate('Equipment forged')
+    case 'removeAll':{
+      if(i!==gearTarget||!v)return
+      const items=v.equipmentIds.filter(index=>index!==null&&p.gear[index]?.owner===i)
+      if(!items.length)return
+      for(const index of items)equipItem(p,index,null)
+      save()
+      heroEquipment(i)
+      return toast(items.length+' returned to Armory')
+    }
+    case 'autoEquip':{
+      const {changed,gain}=autoEquip(p,i)
+      if(!changed)return toast('No Power upgrade available from free gear')
+      save()
+      heroEquipment(i)
+      return celebrate(changed+' equipped · +'+fmt(gain)+' Power')
+    }
     case 'wear':case 'unwear':
       if(!equipItem(p,i,cmd==='wear'?j:null))return toast('Requires '+classLabel(p.gear[i]))
-      if(gearTarget===null)equipmentBack='gear'
+      if(gearTarget===null)equipmentBack='armory'
       save();go('equip '+(gearTarget??j));return celebrate(cmd==='wear'?'Equipped to '+copyName(j):'Returned to Gear')
     case 'build':return startConstruction(i)
     case 'brew':
@@ -381,6 +469,7 @@ function go(command){
       else toast('Not enough gold')
       return
     case 'fight':
+      if(!power(p))return go('edit')
       if(partyMining(p))return toast('Recall or swap mining heroes first')
       if(stage.dungeon<0&&exhausted(p))return toast('Rest or swap exhausted heroes')
       if(chosenPotion&&!p[chosenPotion])return toast('Potion unavailable')
@@ -394,29 +483,45 @@ function go(command){
     case 'advice':case 'skill':case 'ult':case 'auto':case 'speed':case 'pause':case 'resume':case 'retreat':case 'next':return battleControl(cmd,i)
   }
   if(cmd==='site'&&i===2&&page!=='forge'&&page!=='site'){
-    smithBack=page==='gear'?'gear':page==='equip'?'equip '+gearTarget:''
+    smithBack=['gear','armory'].includes(page)?page:page==='equip'?'equip '+gearTarget:''
   }
   if(cmd==='forge'&&page==='slotGear')smithBack='equip '+gearTarget
   if(cmd==='equip'){
-    if(page==='hero')equipmentBack='hero '+i
-    else if(page==='gear')equipmentBack='gear'
+    if(page==='formation'||page==='edit'){
+      formationScroll=$('.rosterScroll').scrollTop
+      equipmentBack='resumeFormation'
+    }else if(page==='hero')equipmentBack='hero '+i
+    else if(page==='gear'||page==='armory')equipmentBack=page
   }
   page=cmd
   switch(cmd){
     case 'brief':return briefing()
     case 'formation':case 'edit':return formation()
-    case 'profile':
-      panel('Adventurer',`<div class="bench">${roster('avatar',p.avatar)}</div><label>Player name <input id="name" maxlength="14" autocomplete="off"></label>
-      ${p.legacyHighestFloor?'<small>Previous tower record · Floor '+p.legacyHighestFloor+'</small>':''}<p>Level ${rank(p)} · ${p.xp%100}/100 XP · 25 XP per victory</p>${bar(p.xp%100)}
-      <p>${p.wins} victories · ${p.clear} floors cleared · ${p.parries} parries</p>${action('Save name','rename')}${accountRecords()}`)
-      $('#name').value=p.name
+    case 'chooseAvatar':
+      panel('Change portrait',`<div class="bench avatarChoices">${roster('avatar',p.avatar)}</div>`,'profile')
       return
+    case 'profile':
+      panel('Adventurer',`<section class="playerIdentity">
+        <button class="changePortrait" data-do="chooseAvatar" aria-label="Change profile picture" title="Change profile picture">
+          ${face(p.avatar)}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>
+        </button>
+        <h3 id="profileUsername"></h3>
+        <small>Heroes owned · <b>${ownedIds().length} / ${catalog.length}</b></small>
+      </section>
+      ${p.legacyHighestFloor?'<small>Previous tower record · Floor '+p.legacyHighestFloor+'</small>':''}<p>Level ${rank(p)} · ${p.xp%100}/100 XP · 25 XP per victory</p>${bar(p.xp%100)}
+      <p>${p.wins} victories · ${p.clear} floors cleared · ${p.parries} parries</p>${accountRecords()}`)
+      $('#profileUsername').textContent=playerName()
+      return
+    case 'account':return SpireAccount.leave()
     case 'settings':return panel('Settings',`${audioControls()}
       ${btn('Lumi · Guide settings','lumi options','sub')}
-      <h3>Battle controls</h3><p>Heroes move and attack automatically. Select a hero portrait, then tap an enemy to focus it even on Auto. Repeat to release. Ranged heroes move into range and may draw melee attacks. Breakers drain double stagger. At 0 stagger a boss is interrupted and takes 15% extra damage for 2.5s. Toggle Auto to cast skills and ultimates, or use 1–5 for skills and Shift + 1–5 for ultimates. Only Tanks and Warriors auto-parry. Their shield shows the cooldown. Press Esc for tactics and pause.</p>
-      <p>Progress saves locally in this browser. Battles in progress are not saved.</p>${btn('Player profile','profile','sub')}`)
+      <h3>Battle controls</h3><p>Heroes move and attack automatically. Select a hero portrait, then tap an enemy to focus it even on Auto. Repeat to release. Ranged heroes move into range and may draw melee attacks. Breakers drain double stagger. At 0 stagger a boss is interrupted and takes 15% extra damage for 2.5s. Toggle Auto to cast skills and ultimates, or use 1–5 for skills and Shift + 1–5 for ultimates. Only Tanks and Warriors auto-parry. Their shield shows the cooldown. A successful parry blocks 75% of the hit on every floor. Press Esc for tactics and pause.</p>
+      <p id="saveStatus">${SpireAccount.status()}</p>
+      <p>Battles in progress are not saved.</p>${btn('Player profile','profile','sub')}
+      ${btn(SpireAccount.online?'Log out':'Return to welcome','account','sub')}`)
     case 'resource':return panel(keys[arg],`<div>${rich({[arg]:p[arg]})}</div>`+({
-      energy:'<p>Recover 1 stamina every 5 minutes, up to 120. Each Daily attempt costs 20 stamina.</p>'+rich({tonic:p.tonic})+action('Use 1 tonic · +'+Math.min(60,120-p.energy)+' stamina','refill',p.energy>=120||!p.tonic)+btn('Quests','quests','sub'),
+      energy:'<p>Recover 1 stamina every 5 minutes, up to '+staminaCap+'. Each Daily attempt costs 20 stamina.</p>'+rich({tonic:p.tonic})+action('Use 1 tonic · +'+Math.min(60,staminaCap-p.energy)+' stamina','refill',p.energy>=staminaCap||!p.tonic)+btn('Quests','quests','sub'),
       gold:'<p>Earn gold from tower battles, quests and the Treasury.</p>'+action('Daily dungeons','dailies'),
       gems:'<p>Earn Diamonds from Tower clears, milestone replays, Treasury, quests and achievements. Daily and Weekly rewards grow every 10 floors cleared.</p>'+action('Daily dungeons','dailies')
     })[arg])
@@ -424,11 +529,12 @@ function go(command){
     case 'hero':return detail(i)
     case 'preview':return preview(i,b)
     case 'resonate':return resonancePanel(i)
-    case 'mail':return panel('Mail',list(icon(7)+'<h3>Welcome to Skybound Spire</h3><p>A gift for your first ascent.</p>'+rich({gold:1500,gems:150000}),action(p.mail?'Claimed':'Claim','gift',p.mail)))
+    case 'mail':return panel('Mail',list(icon(7)+'<h3>Welcome to Skybound Spire</h3><p>A gift for your first ascent.</p>'+rich(welcomeGift),action(p.mail?'Claimed':'Claim','gift',p.mail)))
     case 'quests':return questPanel()
     case 'dailies':tier=dailyTier(p);return dailyPanel()
     case 'inventory':return inventoryPanel()
-    case 'gear':return gearPanel()
+    case 'gear':return gearLibrary()
+    case 'armory':return gearPanel()
     case 'equip':return heroEquipment(i)
     case 'item':return gearDetails(i)
     case 'forge':return forgePanel()
@@ -442,7 +548,9 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-do]')
   if(!button||button.disabled)return
   const cmd=button.dataset.do.split(' ')[0]
-  if(!['skill','ult','sound','craft','pull','skipSummon'].includes(cmd))soundscape.cue('tap')
+  const placing=selected!==null&&(cmd==='slot'||cmd==='assign')||
+    cmd==='assign'&&!party(p).some(id=>id!==null)
+  if(!placing&&!['skill','ult','sound','craft','pull','skipSummon','autoFormation','autoEquip'].includes(cmd))soundscape.cue('tap')
   go(button.dataset.do)
 })
 modal.addEventListener('cancel',e=>{e.preventDefault();back?go(back):dismiss()})

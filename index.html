@@ -14,32 +14,64 @@
 <link rel="stylesheet" href="districts.css">
 <link rel="stylesheet" href="lumi.css">
 <link rel="stylesheet" href="tutorial.css">
+<link rel="stylesheet" href="welcome.css">
 </head>
-<body>
+<body class="landing">
+<section id="welcome" aria-labelledby="brand">
+  <div class="portal">
+    <svg viewBox="0 0 200 52" aria-hidden="true"><g fill="currentColor">
+      <path id="feather" d="M82 23Q43 22 1 4Q19 30 83 28M83 31Q49 31 27 25Q46 39 86 35M87 38L55 37Q69 45 92 42"/>
+      <use href="#feather" transform="translate(200) scale(-1 1)"/>
+      <path d="M100 0L106 18L116 25L106 33L100 52L94 33L84 25L94 18Z"/>
+    </g><path fill="#1575ad" d="M100 12L107 25L100 40L93 25Z"/><path fill="#aaffff" d="M100 12V40L93 25Z"/></svg>
+    <h1 id="brand">Skybound <span>Spire</span></h1>
+    <div class="filigree" aria-hidden="true">◆</div>
+    <div id="choices">
+      <button class="sun" id="login">Log in</button>
+      <button id="register">Create account</button>
+      <button class="plain" id="guest">Play as guest</button>
+      <p>Guest progress stays in this browser.</p>
+    </div>
+    <form id="credentials" hidden>
+      <p id="signupHint" hidden>No email needed. Use a unique password and keep it safe. Password recovery is unavailable.</p>
+      <label>Username<input type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3–20 letters (A–Z), numbers or underscores" placeholder="3–20 letters, numbers or _"></label>
+      <label>Password<input type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required></label>
+      <label class="showPassword"><input type="checkbox"> Show password</label>
+      <button class="sun" type="submit">Log in</button>
+      <button class="plain" type="button" id="back">‹ Back</button>
+    </form>
+    <p id="accountNotice" role="status"></p>
+  </div>
+</section>
 <main id="home">
   <div class="sky"></div><div class="motes" aria-hidden="true"></div>
   <header id="hud"></header>
   <nav id="quick" aria-label="Activities"></nav>
-  <button id="marker" data-do="challenge" aria-label="Skybound Spire">
-    <svg viewBox="0 0 160 62" aria-hidden="true">
-      <defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fffde6"/><stop offset=".5" stop-color="#ffd573"/><stop offset="1" stop-color="#ac6521"/></linearGradient>
-      <g id="wing" fill="url(#metal)" stroke="#6b451e" stroke-width=".9" stroke-linejoin="round">
-        <path d="M67 25Q44 26 7 11Q17 31 59 34Q23 30 21 27Q29 40 61 40Q47 42 36 39Q48 51 69 45Z"/>
-        <path d="M60 31Q27 25 13 16Q32 23 57 26M60 38Q38 36 28 31" fill="#fff6d4" stroke="none"/>
-      </g></defs>
-      <use href="#wing"/><use href="#wing" transform="translate(160 0) scale(-1 1)"/>
-      <path fill="url(#metal)" stroke="#805222" d="M80 1L90 17L107 30L80 59L53 30L70 17Z"/>
-      <path fill="#0c325c" stroke="#fff3bf" stroke-width="1.5" d="M80 8L100 30L80 53L60 30Z"/>
-      <path fill="#82faff" d="M80 12L95 30L80 48L65 30Z"/><path fill="#008aff" d="M80 12V48L65 30Z"/><path fill="#2160b5" d="M65 30H95L80 48Z"/>
-      <path fill="white" d="M80 11L83 27L94 30L83 32L80 47L77 32L65 30L77 27Z"/>
-    </svg>
-    <strong>Skybound Spire</strong><span id="floor"></span><i></i>
-  </button>
-  <div id="towerModes" hidden>
-    <button class="sub" data-do="home">‹ Floating City</button>
-    <button class="gold" data-do="challenge">Challenge Tower</button>
-    <button class="sub" disabled>Invasion · Locked</button>
-  </div>
+  <nav id="towerModes" aria-label="Tower modes" hidden>
+    <button class="cityReturn" data-do="home"><span aria-hidden="true">‹</span> Floating City</button>
+    <button class="towerChallenge" data-do="challenge">
+      <svg viewBox="0 0 160 62" aria-hidden="true">
+        <defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fffde6"/><stop offset=".5" stop-color="#ffd573"/><stop offset="1" stop-color="#ac6521"/></linearGradient>
+        <g id="wing" fill="url(#metal)" stroke="#6b451e" stroke-width=".9" stroke-linejoin="round">
+          <path d="M67 25Q44 26 7 11Q17 31 59 34Q23 30 21 27Q29 40 61 40Q47 42 36 39Q48 51 69 45Z"/>
+          <path d="M60 31Q27 25 13 16Q32 23 57 26M60 38Q38 36 28 31" fill="#fff6d4" stroke="none"/>
+        </g></defs>
+        <use href="#wing"/><use href="#wing" transform="translate(160 0) scale(-1 1)"/>
+        <path fill="url(#metal)" stroke="#805222" d="M80 1L90 17L107 30L80 59L53 30L70 17Z"/>
+        <path fill="#0c325c" stroke="#fff3bf" stroke-width="1.5" d="M80 8L100 30L80 53L60 30Z"/>
+        <path fill="#82faff" d="M80 12L95 30L80 48L65 30Z"/><path fill="#008aff" d="M80 12V48L65 30Z"/><path fill="#2160b5" d="M65 30H95L80 48Z"/>
+        <path fill="white" d="M80 11L83 27L94 30L83 32L80 47L77 32L65 30L77 27Z"/>
+      </svg>
+      <span class="gateBanner">
+        <strong>Challenge Tower</strong>
+        <span id="floor"></span>
+      </span>
+    </button>
+    <button class="invasion" disabled>
+      <strong>Invasion</strong>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0zm2 4v5h2v-5z" fill="currentColor" fill-rule="evenodd"/></svg>Locked</span>
+    </button>
+  </nav>
   <footer>
     <nav id="dock" aria-label="City menu"></nav>
     <button class="enter" data-do="tower">
@@ -96,6 +128,7 @@
 <script src="src/tower.js"></script>
 <script src="src/economy.js"></script>
 <script src="src/model.js"></script>
+<template id="gameScripts">
 <script src="src/quests.js"></script>
 <script src="src/quest-ui.js"></script>
 <script src="src/combat.js"></script>
@@ -117,5 +150,8 @@
 <script src="src/battle-fx.js"></script>
 <script src="src/story.js"></script>
 <script src="src/tutorial.js"></script>
+</template>
+<script src="src/config.js"></script>
+<script src="src/account.js"></script>
 </body>
 </html>

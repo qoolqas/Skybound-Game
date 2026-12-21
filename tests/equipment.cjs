@@ -132,3 +132,45 @@ test('Flat stats precede additive city and full set percentages',()=>{
   assert.ok(Math.abs(s.hp-(base.hp+96*18+40+280)*1.2)<=1)
   assert.equal(s.attackSpeed,base.attackSpeed*1.06)
 })
+
+test('Auto Equip maximizes full loadout Power, preserves other owners and is stable on repeat',()=>{
+  const {autoEquip}=require('../tools/equipment.cjs')
+  const p=seed()
+  const options=[]
+  for(let slot=0;slot<8;slot++){
+    const pair=['greenveil','redrock'].map(setId=>({slot,setId,role:'Warrior',rarity:2,owner:null}))
+    if(slot===6)pair[0].substat={atk:2}
+    if(slot===7)pair[1].substat={magicDef:3}
+    p.gear.push(...pair)
+    options.push(pair)
+  }
+  p.gear.push({slot:0,role:'Mage',rarity:2,setId:'skyward',owner:null},
+              {slot:2,role:'Archer',rarity:2,setId:'skyward',owner:null})
+  equipItem(p,17,7)
+  equipItem(p,0,6)
+  const initial=stats(p,6).power
+  const expected=Math.max(...Array.from({length:256},(_,bits)=>
+    stats(p,6,options.map((pair,i)=>pair[(bits>>i)&1])).power))
+  const result=autoEquip(p,6)
+  assert.equal(stats(p,6).power,expected)
+  assert.equal(result.gain,expected-initial)
+  assert.equal(p.gear[16].owner,null)
+  assert.equal(p.gear[17].owner,7)
+  assert.equal(p.heroes[7].equipmentIds[2],17)
+  assert.equal(p.heroes[6].equipmentIds.filter(i=>i!==null).length,8)
+  const saved=JSON.stringify(p)
+  assert.deepEqual(autoEquip(p,6),{changed:0,gain:0})
+  assert.equal(JSON.stringify(p),saved)
+  assert.deepEqual(decodeSave(saved).heroes[6].equipmentIds,p.heroes[6].equipmentIds)
+})
+
+test('Auto Equip keeps a lower tier piece when breaking the set loses Power',()=>{
+  const {autoEquip}=require('../tools/equipment.cjs')
+  const p=seed()
+  for(const [slot,setId] of [[2,'greenveil'],[3,'greenveil'],[2,'redrock']])
+    p.gear.push({slot,setId,role:'Warrior',owner:null,rarity:2})
+  equipItem(p,2,6)
+  autoEquip(p,6)
+  assert.deepEqual(p.heroes[6].equipmentIds.slice(2,4),[0,1])
+  assert.equal(p.gear[2].owner,null)
+})

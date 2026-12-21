@@ -25,7 +25,7 @@ const tip=(report,label)=>report.tips.find(t=>t.label===label)
 test('Timeout still recommends a weapon when two pieces of armor cap the boss bonus',()=>{
   const {p,b}=setup(50)
   p.city[2]=3
-  for(const id of party(p))for(const slot of [2,5]){
+  for(const id of party(p).filter(id=>id!==null))for(const slot of [2,5]){
     p.gear.push({role:'Tank',slot,owner:null,rarity:2,setId:'moonfrost'})
     equipItem(p,p.gear.length-1,id)
   }
@@ -106,7 +106,7 @@ test('Missing Support uses a free reserve or a stocked potion, never a busy hero
 test('Level gaps, caps and locked skills produce different advice',()=>{
   const {p,b}=setup(34)
   timeout(b)
-  const team=party(p).map(id=>p.heroes[id])
+  const team=party(p).filter(id=>id!==null).map(id=>p.heroes[id])
   for(const h of team)h.level=12
   team[2].level=3
   assert.match(tip(defeatAdvice(p,b),'Hero').text,/9 levels/)

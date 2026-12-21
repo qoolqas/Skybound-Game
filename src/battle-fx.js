@@ -511,7 +511,7 @@ function drawStatus(u,t,units,panels){
   else if(warning)status=warning.name||'!'
   else if(u.slowUntil>t)status='Slow'
   else if(readyEscort(u,t))status=u.name+' · Guarded'
-  else if(u.flanker&&u.focus?.slot>=2)status='Flank'
+  else if(u.flanker&&backSlot(u.focus?.slot))status='Flank'
   else if(u.markedUntil>t)status='Marked'
   else if(u.weakenedUntil>t)status='Weaken'
   else if(u.exposedUntil>t)status='DEF ↓'

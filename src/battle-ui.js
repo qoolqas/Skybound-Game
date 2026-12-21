@@ -176,15 +176,16 @@ function updateCommands(){
     c.skill.disabled=approaching||h.stun>t||!h.hp||h.mp<h.cost||h.cd>t||h.busy>t
     c.skill.style.setProperty('--cd',Math.max(0,h.cd-t)/h.cooldown*100+'%')
     setText(c.price,!h.hp?'KO':approaching?'Closing':h.cd>t?(h.cd-t).toFixed(1)+'s':h.cost+' MP')
-    c.ult.disabled=!game.inReach(h,true)||stage.type==='Sealed'||h.stun>t||!h.hp||h.energy<100||h.busy>t
-    c.ult.style.setProperty('--energy',h.energy+'%')
-    setText(c.energy,stage.type==='Sealed'?'Sealed':h.energy===100?'Ready':h.energy+'%')
+    const gauge=Math.floor(100*h.energy/h.energyCost)
+    c.ult.disabled=!game.inReach(h,true)||stage.type==='Sealed'||h.stun>t||!h.hp||gauge<100||h.busy>t
+    c.ult.style.setProperty('--energy',gauge+'%')
+    setText(c.energy,stage.type==='Sealed'?'Sealed':gauge===100?'Ready':gauge+'%')
   }
   const left=Math.max(0,Math.ceil(stage.duration-t))
   setText($('#timer'),Math.floor(left/60)+':'+String(left%60).padStart(2,'0'))
   const goal={
     Defense:'Keep all heroes alive',Retrieval:game.kills+' / '+stage.quota+' relics',Hunt:'Hunt the '+(monsters[stage.huntId]?.name||'target'),
-    Survival:'Hold the line', 'Elite Hunt':'Defeat all elite guards', 'Boss Battle':game.foes[0].name,
+    Survival:stage.swarm&&game.nextWave<stage.duration&&game.nextWave-t<=2?'Reinforcements · '+Math.ceil(game.nextWave-t)+'s':'Hold the line', 'Elite Hunt':'Defeat all elite guards', 'Boss Battle':game.foes[0].name,
     Silence:'Defeat the healer',Sealed:'Ultimates disabled',Blitz:'Clear before time runs out'
   }
   setText($('#progress'),(goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+p[stage.potion]:''))

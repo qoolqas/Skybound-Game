@@ -23,7 +23,7 @@ test('Six originals, eleven Common Folk, eight supplied Mercenaries and four Eli
     [['Alden',3],['Lyra',3],['Kael',3],['Selene',3],['Aria',3],['Ren',3]])
   assert.equal(Object.keys(definitions).length,29)
   assert.deepEqual(summonedDefinitions.filter(h=>h.originStar===4).map(h=>[h.name,h.class,h.element]),
-    [['Elian','Mage','Light'],['Arthur','Warrior','Light'],['Savyra','Warrior','Light'],['Alsar','Warrior','Gravity']])
+    [['Lumien','Mage','Light'],['Arthur','Warrior','Light'],['Savyn','Warrior','Light'],['Alsar','Warrior','Gravity']])
   const common=summonedDefinitions.filter(h=>h.originStar===1)
   const mercenaries=summonedDefinitions.filter(h=>h.originStar===2)
   assert.deepEqual(mercenaries.map(h=>h.name),'Garrick Sella Rovan Marek Silas Veyra Briska Tarek'.split(' '))
@@ -458,7 +458,7 @@ test('Event Horizon stops pulling and cannot hit after Alsar falls during windup
   assert.equal(v.hp,5000)
   assert.equal(b.shots.length,0)
 })
-test('Elian fires instant single-target beams, refocuses and sends Heavenfall to every foe',()=>{
+test('Lumien fires instant single-target beams, refocuses and sends Heavenfall to every foe',()=>{
   const {b,h}=lightBattle('elian'),[front,middle,rear]=b.foes
   b.focusOn(h,rear)
   assert.ok(b.use(h.id))
@@ -524,7 +524,7 @@ test('Dawnpiercer inherits the old 720-unit line and Celestial Onslaught hits on
     assert.equal(h.counter,0)
   }
 })
-test('Savyra locks a diagonal at cast and checks positions at impact even after the target dies',()=>{
+test('Savyn locks a diagonal at cast and checks positions at impact even after the target dies',()=>{
   const {b,h}=lightBattle('savyra'),[front,side,behind]=b.foes
   front.x=h.x-72;front.y=h.y-96
   b.focusOn(h,front)
@@ -554,8 +554,8 @@ test('Celestial Onslaught rolls crit per strike, scales with training and stops 
   let rolls=0
   b.roll=()=>rolls++%2?99:0
   assert.ok(b.use(h.id,true))
-  close(b.shots[0].raw,h.physicalAtk*.75*1.15)
-  close(b.shots.at(-1).raw,h.physicalAtk*4*1.15)
+  close(b.shots[0].raw,h.physicalAtk*.75*1.10)
+  close(b.shots.at(-1).raw,h.physicalAtk*4*1.10)
   b.step(1.3)
   assert.deepEqual(b.events.filter(e=>e.thrust).map(e=>e.critical),[true,false,true,false])
   h.hp=0

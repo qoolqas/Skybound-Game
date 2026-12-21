@@ -60,7 +60,7 @@ details summary{color:#bce5ff;cursor:pointer}
 .siteBuilding{position:absolute;width:13%;transform:translate(-50%,-50%);filter:drop-shadow(0 5px 4px #17122977)}
 .siteBuilding img{width:100%}
 .siteBuilding span{position:absolute;left:50%;bottom:0;white-space:nowrap;transform:translateX(-50%);padding:4px 8px;background:#0b1b35eb;border:1px solid var(--gold);color:#ffe7ac;border-radius:7px;font:600 clamp(13px,1vw,18px) var(--serif)}
-.lines .card:not(.empty),[data-do^="assign "],[data-gear]{touch-action:none;cursor:grab}
+[data-do^="assign "],[data-gear]{touch-action:none;cursor:grab}
 .dropHere{outline:2px solid var(--gold);filter:brightness(1.3)}
 .dragGhost{position:fixed;z-index:10;pointer-events:none;transform:translate(-50%,-60%);filter:drop-shadow(0 0 8px #ffce60)}
 .dragGhost>*{width:62px;height:62px}
@@ -224,15 +224,14 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
 .briefView .squad{max-width:640px;width:100%;margin:auto}
 .partySummary{flex-wrap:wrap}
 .potionRow .active span{color:inherit}
-.formationView{height:min(94dvh,910px)}
 .formationView .body{padding:0;gap:0;grid-template-rows:auto minmax(0,1fr);overflow:hidden;min-height:0;height:100%}
 .activeParty{display:grid;gap:10px;padding:14px 24px 12px;background:linear-gradient(#243f67,#192e50);border-bottom:1px solid #b39766}
-.formationView .lines{width:min(100%,82dvh,660px);margin:auto;grid-template-columns:2fr 3fr;gap:16px}
-.formationView .lines>div{max-width:none}
-.formationView .lines h3{margin-bottom:6px;font-size:1em}
-.formationView .position{flex:1;min-width:0;align-self:flex-start}
-.formationView .lines .card{display:block;width:100%;max-width:none}
 .formationHelp .cluster{flex-wrap:nowrap}
+.formationHelp .autoFormation{color:#ffdf91;border-color:#be9b60;white-space:nowrap}
+@media(max-width:430px),(max-height:560px) and (max-width:850px){
+ .formationHelp .cluster:has([data-do="mine"]) .sub span{display:none}
+ .formationHelp{gap:4px}
+}
 .formationHelp p{font-size:.9em}
 .rosterScroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#ad9569 #142443;padding:14px 20px}
 .rosterScroll .filters{margin-bottom:10px}
@@ -249,9 +248,8 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
   .dailyChoice .loot{font-size:12px}
   .formationCards .card{touch-action:pan-y}
   .recruit strong{top:2px;left:1px;font-size:8px;padding:1px}
-  .formationView .lines,.formationView .row{gap:5px}
-  .formationView .lines .card small,.formationHelp p{display:none}
-  .formationView .lines h3{font-size:14px}
+  .formationView .row{gap:5px}
+  .formationHelp p{display:none}
   .activeParty,.rosterScroll{padding:10px}
   .activeParty .sub,.activeParty .gold{font-size:12px;padding:8px 7px}
   .presetBar{font-size:12px;gap:4px}
@@ -259,29 +257,65 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
   .body .restClock{font-size:10px}
   .briefView .partySummary{gap:6px;font-size:12px}
 }
-@media(max-height:560px) and (min-width:600px){
+@media(max-height:560px) and (min-width:540px){
   .formationView .body{grid-template-columns:46% 54%;grid-template-rows:minmax(0,1fr)}
   .activeParty{padding:8px;gap:5px;align-content:center;border-bottom:none;border-right:1px solid #b39766;font-size:12px}
   .activeParty .sub,.activeParty .gold{font-size:11px;padding:6px}
-  .formationHelp p,.formationView .lines .card small{display:none}
-  .formationView .lines,.formationView .row,.formationHelp .cluster{gap:4px}
-  .formationView .lines{width:min(100%,90dvh)}
+  .formationHelp p{display:none}
+  .formationView .row,.formationHelp .cluster{gap:4px}
   .rosterScroll{padding:8px}
   .formationCards .card{touch-action:pan-y}
   .recruit strong{font-size:8px}
 }
 @media(max-height:560px){
   .formationView .heading{padding:7px}
-  .formationView .lines h3{margin-bottom:2px}
   .formationView .restClock{font-size:10px}
 }
 .briefView .battleLaunch{flex:none;padding:10px clamp(12px,2vw,30px);background:#122442;border-top:1px solid #cfb77c88;gap:6px;flex-wrap:wrap}
 @media(max-width:640px){.briefView .battleLaunch{font-size:13px;padding:9px}.battleLaunch .sub{padding:.55em .7em}}
 
-/* City and Spire share a player HUD. */
-#home:not(.spireMode) :is(.sky,#marker),.spireMode :is(footer,#quick){display:none}
-#towerModes{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);display:flex;gap:12px;justify-content:center;width:94%;flex-wrap:wrap}
-#towerModes button{min-width:150px}
+/* Tower entrance */
+#home:not(.spireMode) .sky,.spireMode :is(footer,#quick,#hud){display:none}
+#towerModes{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding-bottom:max(6dvh,env(safe-area-inset-bottom));gap:1em;
+  font-size:clamp(12px,min(3.75vw,2.35dvh),32px);
+  --banner:polygon(0 50%,6% 0,94% 0,100% 50%,94% 100%,6% 100%);
+}
+.cityReturn{
+  position:absolute;top:max(4%,env(safe-area-inset-top));left:max(3%,env(safe-area-inset-left));
+  display:flex;align-items:center;gap:.55em;padding:.55em 1.25em .55em .8em;
+  background:linear-gradient(115deg,#081b39f5,#123463db);border:1px solid #efd193;
+  border-radius:2em;box-shadow:0 3px 10px #00133788;font:600 max(14px,.92em) 'Segoe UI',sans-serif
+}
+.cityReturn span{font:2em/.7 var(--serif);color:var(--gold)}
+.towerChallenge{display:grid;justify-items:center;width:min(24em,94vw);filter:drop-shadow(0 5px 8px #001230ad)}
+.towerChallenge svg{width:6em;position:relative;margin-bottom:-.96em;z-index:1}
+.gateBanner,.invasion{position:relative;isolation:isolate;clip-path:var(--banner);text-shadow:0 2px 4px #020820}
+.gateBanner{
+  display:grid;place-content:center;width:100%;height:5.6em;
+  background:linear-gradient(#fff8c7,#eaa737 42%,#fffbd3 52%,#b9761c 90%,#ffea93)
+}
+.gateBanner:before,.invasion:before{content:'';position:absolute;inset:2px 3px;clip-path:inherit;z-index:-1}
+.gateBanner:before{
+  background:radial-gradient(ellipse at 50% 120%,#089eff99,transparent 65%),linear-gradient(#255996,#0b234e 55%,#061936);
+  box-shadow:inset 0 0 12px #6ecaff
+}
+.gateBanner strong{font-size:1.85em;color:#fff2c2}
+.gateBanner:after{content:'»';position:absolute;right:8%;top:50%;transform:translateY(-55%);font-size:2em;color:var(--gold)}
+#floor{display:flex;align-items:center;gap:.6em;color:#ffe094;letter-spacing:.055em;font-size:1.06em}
+#floor:before,#floor:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffda86)}
+#floor:after{transform:rotate(180deg)}
+#towerModes .towerChallenge:hover,#towerModes .towerChallenge:focus-visible{filter:brightness(1.15) drop-shadow(0 0 12px #ffde80);scale:1.03}
+#towerModes .invasion{
+  opacity:1;width:17em;height:3.3em;display:flex;justify-content:center;align-items:center;gap:1em;
+  background:#a9afc1;color:#e2e5f1
+}
+.invasion:before{inset:1px 2px;background:linear-gradient(90deg,#15152944,#16152ceb 43%),url(assets/black-crown.webp) -3em 30%/12em auto no-repeat #16152c}
+.invasion strong{font-size:1.26em;margin-left:1em}
+.invasion span{display:flex;align-items:center;gap:.3em;font:600 .85em 'Segoe UI',sans-serif;color:#c1c8df}
+.invasion svg{width:1em}
+@media(max-height:500px){#towerModes{gap:.55em;padding-bottom:3dvh}}
 #town .zoom{bottom:19%;right:2%}
 .plot{position:absolute;transform:translate(-50%,-50%);width:12%;display:grid;place-items:center}
 .plot:has(img){aspect-ratio:1}.plot img{width:100%;opacity:.8;position:absolute;bottom:0}.plot:has(img) span{align-self:end}
@@ -299,10 +333,9 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
 @media(max-width:700px){
   #town .zoom{bottom:25%;gap:4px}
   #town .zoom button{padding:6px 9px}
-  #towerModes{flex-direction:column;max-width:250px}
   #town .pin.gate{top:20%}
 }
-@media(max-height:500px){#town .zoom{bottom:21%;font-size:11px}#town .zoom button{padding:5px}#towerModes{flex-direction:row;max-width:none}}
+@media(max-height:500px){#town .zoom{bottom:21%;font-size:11px}#town .zoom button{padding:5px}}
 .specialty{display:block;font:600 min(10.5cqw,16px)/1.15 'Segoe UI',sans-serif;color:#9de5fe}
 .bondStrip,.bondStrip>div,.talentAction{display:flex;align-items:center;gap:8px}
 .bondStrip>div{overflow:auto;scrollbar-width:thin;flex:1}
@@ -392,12 +425,33 @@ dialog.journal{height:min(94dvh,850px)}
 .gearTile>small{color:#90dabd}
 .gearOwner{display:grid;justify-items:center;gap:2px}
 .gearOwner .face{width:28px;border-width:1px}
-.gearProfile{display:grid;grid-template-columns:29% minmax(0,1fr);gap:18px;align-items:start;container-type:inline-size}
-.gearProfile figure{margin:0;border:1px solid #ddb874;border-radius:12px;position:relative;overflow:hidden;background:#091934;height:260px}
+.gearProfile{display:grid;grid-template-columns:24% minmax(0,1fr);gap:18px;align-items:start;container-type:inline-size}
+.gearProfile figure{margin:0;border:1px solid #ddb874;border-radius:12px;position:relative;overflow:hidden;background:#091934;width:100%;aspect-ratio:3/4}
 .gearProfile figure img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
 .gearProfile figcaption{position:absolute;inset:auto 0 0;padding:40px 10px 10px;background:linear-gradient(transparent,#04152def 65%)}
 .gearProfile figcaption b{font: bold 1.35em var(--serif);color:var(--gold)}
 .gearProfile summary{padding-top:6px}
+.gearTools{display:grid;gap:10px;min-width:0}
+.gearTools input{flex:1;min-width:0;max-width:300px;border:1px solid #789cbd;border-radius:7px;background:#0a1a35;color:white;padding:9px;font-size:16px}
+.gearTools input::placeholder{color:#b7cce6}
+.gearTools .cluster{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.gearTools button{white-space:nowrap;flex:none}
+.gearTools .between>.cluster{flex:none}
+#removeGear{position:fixed;inset:auto;margin:0;padding:0;background:#102145;border:1px solid #efbc75;border-radius:8px;box-shadow:0 5px 16px #020a1ed9}
+#removeGear .sub{padding:9px 15px;background:#682e3e;color:#fff3dd;border:0}
+@media(max-width:700px){
+ .gearTools{gap:6px}
+ .gearTools .between,.gearTools .cluster{gap:4px}
+ .gearTools button{font-size:12px;padding:7px 5px}
+}
+.equipActions{flex-wrap:wrap;gap:6px}
+.equipActions .cluster{margin-left:auto}
+.equipActions .sub{color:#ffdf91;border-color:#be9b60}
+@media(max-width:480px){
+ .equipActions h3{font-size:14px}
+ .equipActions .cluster{gap:5px}
+ .equipActions button{font-size:12px;padding:7px}
+}
 .gearSets{background:#09193475;border-radius:8px}
 .equipmentView .worn button{font-size:.88em;padding:6px 1px;gap:3px}
 .equipmentView .worn :is(strong,img){width:48px}
@@ -407,7 +461,6 @@ dialog.journal{height:min(94dvh,850px)}
 .gearDelta .loss{color:#ffaaa0}
 details>.gearProfile{margin-top:10px}
 @container (max-width:570px){
- .gearProfile figure{height:180px}
  .gearProfile .statTile{padding:5px;gap:4px}
  .gearProfile .statTile svg{width:14px}
 }
@@ -416,10 +469,116 @@ details>.gearProfile{margin-top:10px}
  .gearFilters>select{flex:auto}
  .targets button{padding:6px 9px}
  .gearProfile{grid-template-columns:1fr;gap:10px}
- .gearProfile figure{height:156px}
- .gearProfile figure img{object-position:center 6%}
+ .gearProfile figure{width:min(100%,clamp(144px,24dvh,185px));justify-self:center}
  .gearProfile .statTiles{margin:6px 0}
  .gearProfile .statTile b{font-size:1.22em}
  .equipmentView .worn :is(strong,img){width:38px}
  .equipmentView .worn b{font-size:11px;overflow-wrap:anywhere}
 }
+
+/* Formation uses the lower portion of the arena, scaled uniformly at every width. */
+dialog.formationView{width:min(96vw,1060px);height:min(95dvh,1000px)}
+.formationView .activeParty{padding:10px 16px;gap:6px}
+.deployment{display:grid;grid-template-rows:minmax(0,1fr);height:clamp(235px,42dvh,460px);grid-template-columns:minmax(0,1fr) 26%;border:1px solid #bc995b;border-radius:10px;overflow:hidden;background:#0c203e}
+.formationView .lines.battlefield{isolation:isolate;position:relative;overflow:hidden;width:100%;height:100%;grid-template:24px repeat(3,minmax(0,1fr))/repeat(2,1fr);gap:0;padding:4px 7% 6px}
+.battlefield:before{content:"";position:absolute;inset:-100% 0 0;z-index:-1;background:linear-gradient(transparent 40%,#071830de 50%,transparent 63%),url(assets/arena.webp) center bottom/cover}
+.formationView .battlefield h3{color:#ffe6a5;text-shadow:0 2px 4px #000;margin:0}
+.deploy{position:relative;container-type:size;touch-action:none;cursor:grab;justify-self:center;width:min(100%,175px);--glow:#94e8ff}
+.deploy.vacant{cursor:pointer}
+.deploy:before{content:"";position:absolute;left:50%;bottom:13%;transform:translateX(-50%);width:min(78%,100cqh);height:24%;border-radius:50%;border:2px solid var(--glow);background:#16649199;box-shadow:0 0 8px var(--glow),inset 0 0 8px var(--glow)}
+.deploy.vacant:before{border-style:dashed;background:#09193291;box-shadow:none}
+.deploy:is(.chosen,.dropHere){--glow:#ffde72}
+.deploy:is(.chosen,.dropHere):before{background:#d98d1fb3;box-shadow:0 0 12px #ffd349}
+.deploy i{position:absolute;height:86%;aspect-ratio:340/256;left:50%;bottom:20%;translate:-50% 0;filter:drop-shadow(1px 2px 2px #0711268a)}
+@media(prefers-reduced-motion:no-preference){
+ .deploy i{animation:formationIdle 1.8s var(--phase) ease-in-out infinite alternate}
+}
+@keyframes formationIdle{to{transform:translateY(-2px)}}
+.deploy span,.deploy b{position:absolute;bottom:1%;left:50%;translate:-50% 0;white-space:nowrap;padding:1px 8px;background:#071832f5;border:1px solid var(--glow);border-radius:20px;color:white;font:bold clamp(11px,13cqh,16px)/1.25 Georgia}
+.deploy b{bottom:20%;font:24px/31px Arial;width:33px;padding:0}
+.deploy.chosen span{background:#422a0c;color:#ffe3a1}
+.unitInfo{min-height:0;display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:12px;gap:9px;border-left:1px solid #bc995b;justify-content:center}
+.unitInfo img{width:100%;min-height:0;flex:1;object-fit:cover;border:1px solid #bd9458;border-radius:8px}
+.unitInfo h3{color:#ffdf98}
+.unitActions{display:flex;gap:5px}
+.unitActions .sub{flex:1;padding-inline:5px;font-size:14px}
+.unitActions .sub:first-child{color:#ffdf91;border-color:#be9b60}
+@media(max-width:800px),(max-height:650px){
+ .formationView .unitActions .sub{font-size:11px;padding:7px 5px}
+ .unitInfo>div:first-of-type{min-width:0}
+}
+.reserved img{filter:brightness(.48) saturate(.5)}
+.reserved strong{background:#4e375c}
+.formationView .formationCards{grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+@media(max-width:800px),(max-height:650px){
+ .formationView .activeParty{padding:6px;gap:4px;align-content:start;grid-auto-rows:max-content}
+ .deployment{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:clamp(200px,36dvh,370px) auto}
+ .unitInfo{flex-direction:row;align-items:center;justify-content:space-between;min-height:42px;border:0;padding:3px 7px;font-size:12px}
+ .unitInfo img,.unitInfo h3,.formationHelp p{display:none}
+ .unitInfo .restClock{margin:0;text-align:left}
+ .formationView .formationCards{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+ .formationView .lines.battlefield{padding-inline:2%}
+ .formationView .body{grid-template-rows:minmax(0,auto) minmax(135px,1fr)}
+ .formationView .presetBar b{font-size:11px}
+ .formationView .row{gap:3px}
+ .formationView .presetBar .sub{padding:7px 5px}
+ .formationView .bondStrip button{font-size:11px}
+}
+@media(max-height:560px) and (min-width:540px){
+ .formationView .body{grid-template-rows:minmax(0,1fr)}
+ .deployment{grid-template-rows:clamp(160px,42dvh,255px) auto}
+ .formationView .activeParty{padding-block:3px}
+ .formationView .formationCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:370px),(max-height:630px){
+ .rosterScroll .filters{flex-wrap:nowrap;overflow:auto;scrollbar-width:thin}
+ .rosterScroll .filters button{flex:none}
+ .deploy span small{display:none}
+ .formationView .formationCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:801px) and (min-height:651px){
+ .formationView .activeParty{grid-template-columns:minmax(0,1fr) auto}
+ .formationView :is(.presetBar,.deployment,#bondHint){grid-column:1/-1}
+ .formationHelp{gap:12px}
+ .formationView #bondHint{grid-row:4}
+ .formationView .rosterScroll{padding:7px 14px}
+}
+@media(min-width:801px) and (min-height:651px) and (max-height:810px){
+ .formationView .heading{padding:7px}
+ .formationView .formationCards{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+ .formationView .activeParty{padding-block:6px}
+ .formationHelp p{display:none}
+}
+@media(max-height:610px) and (max-width:539px){
+ .deployment{grid-template-rows:174px auto}
+ .formationView .activeParty{padding-block:3px}
+}
+@media(pointer:coarse){
+ .formationView .formationCards .card{touch-action:pan-y}
+}
+@media(max-height:360px) and (min-width:540px){
+ .formationView .body{grid-template-columns:52% 48%}
+ .formationView .presetBar b{font-size:10px}
+ .formationView .formationCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .formationView .lines.battlefield{grid-template-rows:18px repeat(3,1fr);padding-block:1px}
+ .formationView .deployment{grid-template-rows:136px auto}
+ .formationView .unitInfo{min-height:32px;padding:1px 5px}
+ .unitInfo div>small:first-child{display:none}
+ .formationView .activeParty{gap:2px}
+ .formationView .activeParty button:not(.deploy){padding:4px}
+}
+
+.playerIdentity{display:grid;justify-items:center;gap:6px;padding:6px 0 12px;text-align:center;border-bottom:1px solid #ddb87455}
+.playerIdentity h3{font-size:1.55em;overflow-wrap:anywhere;max-width:100%}
+.changePortrait{position:relative;border-radius:50%;margin:4px 0 10px}
+.changePortrait .face{width:clamp(110px,18dvh,156px);border:3px solid #ffe6a2;box-shadow:0 0 0 3px #674729,0 0 0 5px #e6b964,0 6px 20px #020923a8}
+.changePortrait svg{position:absolute;bottom:0;right:0;width:38px;padding:7px;background:linear-gradient(#ffe69e,#ecae44);border:2px solid #fff0b4;border-radius:50%;fill:none;stroke:#462408;stroke-width:2;stroke-linejoin:round;box-shadow:0 2px 7px #0009}
+.avatarChoices .portrait .face{width:60px}
+.avatarChoices .portrait.active{background:#294b73}
+.avatarChoices .portrait small{overflow-wrap:anywhere;max-width:100%}
+
+/* The briefing reads the same column-major grid as the combat simulation. */
+.foeGrid{display:grid;grid-template: auto repeat(3,auto) / repeat(3,minmax(0,1fr));grid-auto-flow:column;gap:4px;margin:10px 0;text-align:center;font-size:clamp(11px,1.4vw,15px)}
+.foeGrid b{grid-row:1;color:#ffe0a0}
+.foeGrid span{display:grid;align-content:center;padding:4px 1px;background:#081732c9;border:1px solid #7995b74d;border-radius:6px;overflow-wrap:anywhere}
+.foeGrid span small{font-size:.78em;color:inherit;opacity:.85}

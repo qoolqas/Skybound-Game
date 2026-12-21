@@ -8,19 +8,22 @@ const fs=require('node:fs')
   const browser=await chromium.launch({channel:'chrome',headless:true})
   try{
     const page=await browser.newPage()
-    await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href)
+    await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href+'?guest')
     await page.evaluate(()=>tutorial.disable())
     const scenes=await page.evaluate(()=>[musicScene(),...[1,10,11,20,21,30,31,40,41,50,51,60].map(n=>musicScene(stageFor(p,n))),'effects'])
     assert.deepEqual(scenes,['home','sky','boss0','ember','boss1','frost','boss2','frost','boss3','ember','boss4','sky','boss5','effects'])
     const clips=[],rate=24000
+    scenes.push('deploy')
     for(const scene of scenes){
       const {peak,rms,clip}=await page.evaluate(async({scene,rate,record})=>{
-        const duration=scene==='effects'?9:6
+        const duration=scene==='deploy'?1:scene==='effects'?9:6
         const ac=new OfflineAudioContext(2,rate*duration,rate)
         const mixer=createMixer(ac)
         mixer.music.gain.value=p.musicVolume/100
         mixer.effects.gain.value=p.soundVolume/100
-        if(scene==='effects'){
+        if(scene==='deploy'){
+          playCue(mixer.fx,.06,'deploy')
+        }else if(scene==='effects'){
           originalDefinitions.concat(definitions.elian,definitions.arthur,definitions.alsar).forEach((h,i)=>{
             const unit={...h,role:h.class}
             playCue(mixer.fx,i,'ultimate',{unit,x:450})

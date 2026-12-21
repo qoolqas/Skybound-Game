@@ -1,7 +1,7 @@
 'use strict'
 // Pointer capture keeps the gesture alive if the modal scrolls under a finger.
 let gesture=null
-const draggable='[data-gear], [data-do^="assign "], .lines .card:not(.empty)'
+const draggable='[data-gear], [data-do^="assign "], .deploy:not(.vacant)'
 modal.addEventListener('dragstart',e=>{if(e.target.closest(draggable))e.preventDefault()})
 modal.addEventListener('pointerdown',e=>{
   const source=e.target.closest(draggable)
@@ -63,5 +63,5 @@ modal.addEventListener('pointerup',e=>{
     if(slot!==undefined&&+slot!==p.gear[g.id].slot)return toast('Drop on '+slots[p.gear[g.id].slot])
     return go('wear '+g.id+' '+owner)
   }
-  if(switchSlot(p,+target.dataset.do.split(' ')[1],g.id)){save();go('edit')}
+  placeHero(+target.dataset.do.split(' ')[1],g.id)
 })

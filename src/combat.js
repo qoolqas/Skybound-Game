@@ -6,6 +6,7 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const TICK=1/60
 const footprint=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.55)
+const daybreakMultiplier=(u,t)=>u.buff>t?1.05:1
 const heavyUnit=u=>u.capacity||u.role==='Tank'||u.boss
 function spacing(a,b){
   const friendly=a.enemy===b.enemy
@@ -17,7 +18,7 @@ const mass=u=>(u.boss?6:heavyUnit(u)?4:u.ranged?2:1)*(u.cast?2:1)
 function chargeUltimate(hero,base,time){
   if(hero.ownGuardUntil>time)return
   const rate=hero.role==='Tank'?0.6:hero.role==='Support'?0.7:0.85
-  hero.energy=Math.min(100,hero.energy+Math.round(base*rate))
+  hero.energy=Math.min(hero.energyCost,hero.energy+Math.round(base*rate))
 }
 const pulseLead=2.4
 const pulseName=boss=>boss.pulseName
@@ -78,14 +79,26 @@ const towerCurve=[
   [1.24,1.22,2.10,1.48],
   [1.44,1.35,1.95,2.00]
 ]
-function towerGrowth(floor){
+// Room-specific adjustments after exponential growth: boss HP/ATK, escort HP/ATK.
+const roomBudget={
+  30:[1.05,1,1,1],
+  40:[1.08,.90,.48,.60],
+  50:[.85,.95,.48,.60],
+  60:[.85,.95,.48,.60]
+}
+function towerGrowth(floor,boss=floor%10===0){
   const chapter=Math.floor((floor-1)/10)
   let hp=1+.14*(floor-1)
   for(let band=1;band<=chapter;band++)hp+=.14*(floor-10*band)
   const atk=1+.13*(floor-1)+.07*Math.max(0,floor-10)
   const end=towerCurve[chapter],start=towerCurve[Math.max(0,chapter-1)]
   const scale=i=>floor%10===0?end[i+2]:start[i]+(end[i]-start[i])*(floor%10)/10
-  return {hp:hp*scale(0),atk:atk*scale(1),def:2*chapter}
+  // The old late-room multiplier covered just two or three escorts.
+  // Split that budget across the larger formation, keeping boss HP above baseline.
+  const budget=roomBudget[floor]
+  const depth=Math.max(0,floor-10)*(boss?1:.55)
+  const health=budget?.[boss?0:2]??1,attack=budget?.[boss?1:3]??1
+  return {hp:hp*scale(0)*1.007**depth*health,atk:atk*scale(1)*1.00385**depth*attack,def:2*chapter}
 }
 function monsterStats(m,stage){
   const n=stage.floor-1,def=tactics[m.family].def
@@ -94,21 +107,33 @@ function monsterStats(m,stage){
     const depth=Math.max(0,n-9),growth=1+n*.14+depth*.32
     return {hp:Math.round(m.hp*growth),atk:Math.round(m.atk*(growth-depth*.084)),def}
   }
-  const grade=monsterGrades[m.grade],growth=towerGrowth(stage.floor)
+  const grade=monsterGrades[m.grade],growth=towerGrowth(stage.floor,m.grade==='boss')
   return {hp:Math.round(m.hp*grade.hp*growth.hp),atk:Math.round(m.atk*grade.atk*growth.atk),
     def:def+grade.def+growth.def}
 }
 const summonWind=1.2
-// Boss takes precedence over class, including ranged bosses. Like hero slots,
-// these anchors set the opening formation and approach lanes, not a movement lock.
-function bossFormation(ids){
-  const rows=ids.map(id=>{
-    const m=monsters[id]
-    if(m.grade==='boss')return 'middle'
-    return ['Mage','Support','Archer'].includes(tactics[m.family].role)?'back':'front'
+// Grid indices run top to bottom in each column. Keep the boss first for the HUD.
+const enemyGrid=[755,925,1095].flatMap(x=>[330,417,504].map(y=>[x,y]))
+const bossSlots={
+  27:[4,0,6,2,8],
+  33:[4,3,5,1,7,0,2],
+  10:[7,2,0,1,8,5,6],
+  15:[4,1,0,2,3,5,8,6],
+  5:[4,1,0,2,3,5,8,6] // reserve back center for Raise Knight
+}
+function enemyFormation(stage,ids){
+  if(stage.dungeon>=0||stage.floor<=10){
+    if(!stage.boss)return null
+    return [[845,409],[674,490],[674,328]].map((point,i)=>({point,row:i?'front':'middle'}))
+  }
+  const used=new Set()
+  return ids.map((id,i)=>{
+    const ai=tactics[monsters[id].family]
+    const order=ai.reach>200?[6,8,7,3,5,4]:ai.flanker?[3,5,4]:[1,0,2,4,3,5]
+    const cell=(stage.boss?bossSlots[ids[0]]?.[i]:null)??order.find(k=>!used.has(k))??enemyGrid.findIndex((_,k)=>!used.has(k))
+    used.add(cell)
+    return {cell,row:['front','middle','back'][Math.floor(cell/3)],point:enemyGrid[cell]}
   })
-  const positions={middle:[[845,409]],front:[[674,490],[674,328]],back:[[1088,350],[1088,487]]}
-  return rows.map(row=>({row,point:positions[row].shift()}))
 }
 function readyEscort(caster,t,attacker){
   if(!caster.escorts)return null
@@ -128,7 +153,9 @@ function inSpearLine(line,v){
   const along=x*line.dx+y*line.dy
   return along>=0&&along<=line.length&&Math.abs(x*line.dy-y*line.dx)<=line.halfWidth
 }
-const anchors=[[335,357],[373,470],[117,330],[197,413],[105,504]]
+const anchors=heroPositions.map(([, ,x,y])=>[x,y])
+// Retain existing encounters and reserve a 3 × 3 layout for larger waves.
+
 const spawns=[[869,339],[960,453],[1100,369],[811,498]]
 function unitAt(x,y,fields){
   return {
@@ -145,6 +172,7 @@ class Battle {
     this.stage=stage
     this.inventory=p
     const ids=party(p).filter(id=>id!==null).map(id=>p.heroes[id].heroDefinitionId)
+    if(!ids.length||ids.length>5)throw Error('Invalid party size')
     if(new Set(ids).size!==ids.length)throw Error('Duplicate hero in party')
     this.time=this.elapsed=this.kills=this.parries=this.ultimates=this.breaks=0
     this.result=null
@@ -164,32 +192,59 @@ class Battle {
         ...h,...kit,...s,id,role,slot,heroDefinitionId:h.id,passive:passivePower(h,p.heroes[id].skillLevels.passive||1)/100,enemy:false,ai:classAI[role],
         bossGear:bossGear(p,id,stage),bossResistance:bossResistance(p,id,stage),
         spriteIndex:h.assetReferences.battle.column,skill:active.name,ult:ultimate.name,
-        effect:active.description,bonus:ultimate.description,rate:1/s.attackSpeed,
+        effect:active.description,bonus:ultimate.description,energyCost:ultimate.energyCost??100,rate:1/s.attackSpeed,
         crit:s.criticalRate,regen:s.mpRegen,cooldown:kit.cooldown*(1-s.cooldownReduction/100),
         drinks:0,mp:Math.min(s.maxMp,60+10*p.city[3]),skillLevels:p.heroes[id].skillLevels,next:.26+slot*.115
       })]
     })
     for(const ally of this.allies)applyBonds(ally,this.bonds)
-    this.formation=stage.boss?bossFormation(stage.ids):null
-    this.summonSlot=stage.ids.length
-    this.summonPoint=stage.boss?[988,312]:spawns[this.summonSlot]
-    this.foes=stage.ids.map((id,i)=>this.spawn(id,i))
+    this.nextWave=stage.swarm?.interval
+    this.waveIndex=0
+    this.foes=this.spawnWave(stage.ids)
     if(stage.boss){
       const guards=this.foes.filter(m=>m.row==='front')
       for(const guard of guards)guard.coverAt=0
       for(const caster of this.foes)if(caster.row==='back')caster.escorts=guards.filter(g=>g.elite)
     }
   }
+  spawnWave(ids){
+    if(ids.length>enemyGrid.length)throw Error('Enemy formation exceeds nine slots')
+    this.formation=enemyFormation(this.stage,ids)
+    const layout=ids.length>spawns.length?enemyGrid:spawns
+    this.summonSlot=ids.length
+    this.summonPoint=this.formation?enemyGrid.findLast(point=>!this.formation.some(pos=>pos.point===point)):layout[ids.length]??enemyGrid[ids.length]
+    return ids.map((id,i)=>this.spawn(id,i,this.formation?.[i]?.point??layout[i]))
+  }
   spawn(id,slot,spawnPoint){
     const m=monsters[id]
     const position=this.formation?.[slot]
     const point=spawnPoint??position?.point??spawns[slot]
     const ai=tactics[m.family]
-    return unitAt(...point,{
+    const unit=unitAt(...point,{
       ...m,...ai,slot,row:position?.row,enemy:true,boss:m.grade==='boss',elite:m.grade==='elite',
       stagger:100,nextPulse:ai.nova,...monsterStats(m,this.stage),next:this.time+.58+slot*.18,
       threat:new Map(),color:'#ff7858'
     })
+    // Extend melee reach after unitAt classifies the attack style.
+    if(unit.boss)unit.reach=({27:230,33:225,15:235,5:240})[id]??unit.reach
+    return unit
+  }
+  reinforce(){
+    const {swarm,reinforcements}=this.stage
+    const count=Math.min(swarm.limit-living(this.foes).length,this.nextWave+swarm.interval>=this.stage.duration?3:2)
+    for(let i=0;i<count;i++){
+      const id=reinforcements[this.waveIndex++%reinforcements.length]
+      let slot=this.foes.findIndex(m=>!m.hp)
+      if(slot<0)slot=this.foes.length
+      // A living Lich can still summon, even after reinforcements reuse a dead slot.
+      if(slot===this.summonSlot)this.summonSlot=Math.max(this.foes.length,slot+1)
+      const point=[1110,[330,504,417][i]]
+      const unit=this.spawn(id,slot,point)
+      unit.row='back'
+      unit.next=this.time+.75+i*.15
+      this.foes[slot]=unit
+    }
+    this.nextWave+=swarm.interval
   }
   event(kind,unit,extra={}){
     this.events.push({kind,unit,x:unit.x,y:unit.y,at:this.time,color:unit.color,...extra})
@@ -226,7 +281,7 @@ class Battle {
       if(u.role==='Tank'){
         // Hold the front if another melee enemy is still pushing. Let the
         // Warrior peel for the backline unless the Tank has issued a taunt.
-        const bypass=v.flanker&&v.focus?.slot>=2&&u.taunt<=this.time
+        const bypass=v.flanker&&backSlot(v.focus?.slot)&&u.taunt<=this.time
         return -distance(u,v)-(bypass?575:0)+(u.focus===v?55:0)
       }
       const protect=u.role==='Warrior'&&v.flanker&&v.x<480
@@ -234,11 +289,11 @@ class Battle {
     })
     if(u.heldBy?.hp&&candidates.includes(u.heldBy)&&u.heldBy.taunt>this.time)return u.heldBy
     const hunt=u.flanker||(u.armored&&u.turn%2===1)
-    const front=candidates.filter(h=>h.slot<2)
+    const front=candidates.filter(h=>frontSlot(h.slot))
     const exposed=h=>!u.ranged&&h.ranged&&h.order?.hp&&h.x>h.homeX+60&&distance(u,h)<u.reach+90
-    const pool=hunt||!front.length?candidates:u.ranged?front:candidates.filter(h=>h.slot<2||exposed(h))
+    const pool=hunt||!front.length?candidates:u.ranged?front:candidates.filter(h=>frontSlot(h.slot)||exposed(h))
     return best(alternatives(pool),h=>{
-      const back=h.slot>=2
+      const back=backSlot(h.slot)
       let score=(u.threat.get(h)||0)+(u.focus===h?38:0)
       const gap=distance(u,h)
       score-=gap*(hunt?.12:.42)
@@ -265,7 +320,7 @@ class Battle {
     const dx=goal.x-m.x,dy=goal.y-m.y,len=Math.max(1,Math.hypot(dx,dy))
     return best(candidates.filter(h=>{
       if(h===goal||h.stun>this.time)return false
-      if(!m.boss&&(h.slot>=2||!h.parryCD||m.flanker))return false
+      if(!m.boss&&(backSlot(h.slot)||!h.parryCD||m.flanker))return false
       const x=h.x-m.x,y=h.y-m.y
       const along=(x*dx+y*dy)/len
       const across=Math.abs(x*dy-y*dx)/len
@@ -285,8 +340,8 @@ class Battle {
       // A ritual or a marked area is committed to the ground, not a hero.
       if(m.cast?.area||m.cast?.summon)continue
       // A full tank can still be shot when it is the last living frontline hero.
-      const spareFront=allies.some(h=>h!==tank&&h.slot<2)
-      const choices=!room&&tank&&allies.length>1&&(spareFront||tank.slot>=2||m.flanker)
+      const spareFront=allies.some(h=>h!==tank&&frontSlot(h.slot))
+      const choices=!room&&tank&&allies.length>1&&(spareFront||backSlot(tank.slot)||m.flanker)
         ?allies.filter(h=>h!==tank):allies
       m.heldBy=null
       const goal=this.target(m,choices)
@@ -338,7 +393,7 @@ class Battle {
     }
     if(d<=u.reach)return u
     // Pick a path above/below the scrum to reach an unguarded backline.
-    const flank=(u.flanker&&v.slot>=2&&v.taunt<=this.time)||u.ai?.flank
+    const flank=(u.flanker&&backSlot(v.slot)&&v.taunt<=this.time)||u.ai?.flank
     if(flank&&side===sign&&Math.abs(v.x-u.x)>185){
       const edge=v.homeY>400?515:302
       return {x:v.x-sign*108,y:edge}
@@ -487,10 +542,19 @@ class Battle {
     const boss=this.foes[0]
     return boss.hp>0&&!boss.wardActive&&boss.nextPulse-this.time>pulseLead+wind
   }
+  summonAvailable(){
+    if(!this.summonPoint||this.foes[this.summonSlot]?.hp)return false
+    if(this.summonSlot>=enemyGrid.length){
+      const free=this.foes.findIndex(m=>!m.hp)
+      if(free<0)return false
+      this.summonSlot=free
+    }
+    return true
+  }
   basic(u){
     const v=u.focus
     if(u.next>this.time||u.stun>this.time||u.parried>this.time)return
-    if(u.summon&&this.time>=u.summonAt&&!this.foes[this.summonSlot]?.hp&&this.clearOfPulse(summonWind)){
+    if(u.summon&&this.time>=u.summonAt&&this.summonAvailable()&&this.clearOfPulse(summonWind)){
       const [x,y]=this.summonPoint
       u.cast={summon:u.summon,x,y,name:u.skill,release:this.time+summonWind}
       this.animate(u,'wind',summonWind)
@@ -512,7 +576,7 @@ class Battle {
     const {v,heavy,goal,area,summon,bash,name}=u.cast
     u.cast=null
     if(summon){
-      if(!this.clearOfPulse(0)||this.foes[this.summonSlot]?.hp)return
+      if(!this.clearOfPulse(0)||!this.summonAvailable())return
       const knight=this.spawn(summon,this.summonSlot,this.summonPoint)
       this.foes[this.summonSlot]=knight
       u.summonAt=this.time+9
@@ -528,7 +592,7 @@ class Battle {
       u.recover=this.time+.25
       this.event('blast',u,{area})
       for(const h of living(this.allies)){
-        if(inBlast(area,h))this.strike(u,h,u.spire?.85:1.35,{name,slow:u.spire})
+        if(inBlast(area,h))this.strike(u,h,u.spire?.85:1.35,{name,slow:u.spire,special:true})
       }
       return
     }
@@ -552,19 +616,19 @@ class Battle {
     this.strike(u,v,screened?1.6:heavy?(u.cleaver?1.45:2):bash?1.25:1,{heavy,name,travel:u.ranged&&!u.skillReferences?.active.beam})
     if(screened){
       this.event('intercept',v,{text:'Intercept',color:'#ffd776'})
-      if(!(v.parryCD&&v.parryReady<=this.time))this.strike(u,goal,.65,{travel:true,name})
+      if(!(v.parryCD&&v.parryReady<=this.time))this.strike(u,goal,.65,{travel:true,name,special:true})
     }
   }
   strike(u,v,mult,options){
     this.shots.push(this.makeStrike(u,v,mult,options))
   }
-  makeStrike(u,v,mult,{travel=false,delay=0,heavy=false,skill=false,ult=false,stun=0,name,slow}={}){
+  makeStrike(u,v,mult,{travel=false,delay=0,heavy=false,skill=false,ult=false,stun=0,name,slow,special=false}={}){
     const at=this.time+delay
     const flight=travel?clamp(distance(u,v)/1120,.14,.62):0
     const key=ult?'ultimate':'active'
     const attack=skill?u[u.skillReferences[key].scaling]:u.atk
-    const raw=attack*mult*(u.buff>this.time?1.4:1)*(skill?1+.15*(u.skillLevels[key]-1):1)
-    return {u,v,x:u.x,y:u.y-68,at,impact:at+flight,raw,travel,heavy,skill,ult,stun,name,slow}
+    const raw=attack*mult*daybreakMultiplier(u,this.time)*(skill?skillLevelMultiplier(u.skillLevels[key]):1)
+    return {u,v,x:u.x,y:u.y-68,at,impact:at+flight,raw,travel,heavy,skill,ult,stun,name,slow,special}
   }
   impact(s){
     const {u,raw,heavy,skill,ult,stun}=s,t=this.time
@@ -582,6 +646,9 @@ class Battle {
       v=v.guard
       this.event('intercept',v,{text:'Intercept',color:'#ffd776'})
     }
+    // Scale direct boss blows only. Poison and burn still use the original raw attack.
+    const pressure=u.boss&&!skill&&!ult&&!s.special&&this.stage.boss?clamp((this.stage.floor-10)/20,0,1):0
+    const direct=raw*(1+.25*pressure)
     // A parry protects only its owner. A second attacker can exploit the cooldown.
     if(v.parryCD&&v.parryReady<=t){
       v.parryReady=t+v.parryCD
@@ -590,6 +657,8 @@ class Battle {
       chargeUltimate(v,28,t)
       this.parries++
       this.event('parry',v,{color:'#83edff'})
+      this.damage(u,v,direct*.25,{parried:true,attackName:s.name})
+      if(!v.hp)return
       if(u.hp){
         u.broken=t+6
         this.damage(v,u,v.atk*1.45,{counter:true})
@@ -619,7 +688,7 @@ class Battle {
     const gravity=u.instinct==='gravity'
     if(gravity&&!ult)v.gravity=(v.gravity||0)+1
     if(gravity&&skill&&!ult&&s.center)this.pull(v,s.center,ability.drawTime,u)
-    this.damage(u,v,raw*execute*elite*(focused?1+u.passive:1),{heavy,skill,ult,pierce:ability?.pierce,attackName:s.name,
+    this.damage(u,v,direct*execute*elite*(focused?1+u.passive:1),{heavy,skill,ult,pierce:ability?.pierce,attackName:s.name,
       thrust:s.thrust,finishingThrust:!!(s.line&&ult),drawn:gravity&&skill})
     if(gravity&&v.gravity&&(ult||v.gravity===5)){
       const stacks=v.gravity
@@ -650,7 +719,7 @@ class Battle {
     // Secondary damage must never add stacks or start a recursive explosion.
     for(const foe of living(this.foes)){
       if(radius?distance(foe,center)>radius:foe!==center)continue
-      this.damage(u,foe,u.physicalAtk*.3*stacks*(u.buff>this.time?1.4:1),{collapse:true})
+      this.damage(u,foe,u.physicalAtk*.3*stacks*daybreakMultiplier(u,this.time),{collapse:true})
     }
   }
   roll(){
@@ -704,7 +773,7 @@ class Battle {
     v.hp-=n
     u.total+=n
     if(v.enemy)this.aggro(v,u,n*u.threat/100)
-    else chargeUltimate(v,10,t)
+    else if(!flags.parried)chargeUltimate(v,10,t)
     if(v.boss&&v.hp&&v.stun<=t&&!flags.dot){
       const amount=flags.counter?10:flags.thrust?1:flags.ult?6:flags.skill?4:1
       v.stagger=Math.max(0,v.stagger-amount*(u.specialty==='Breaker'?2:1))
@@ -759,7 +828,7 @@ class Battle {
     const foes=living(this.foes)
     if(this.result||!h||!foes.length||h.stun>t||h.busy>t||!this.inReach(h,ult))return false
     if(ult&&this.stage.type==='Sealed')return false
-    if(ult?h.energy<100:h.mp<h.cost||t<h.cd)return false
+    if(ult?h.energy<h.energyCost:h.mp<h.cost||t<h.cd)return false
     if(ult){h.energy=0;this.ultimates++}
     else {h.mp-=h.cost;h.cd=t+h.cooldown}
     const key=ult?'ultimate':'active',ability=h.skillReferences[key]
@@ -782,7 +851,7 @@ class Battle {
       barrage:ability.barrage,duration,gravity})
     if(h.role==='Support'){
       for(const a of ult?living(this.allies):[weakest(this.allies)]){
-        const raw=h[ability.scaling]*(h.instinct==='mend'&&a.hp<a.max*.5?1+h.passive:1)*(1+h.healingBonus/100)*(1+.15*(h.skillLevels[key]-1))*ability.factor
+        const raw=h[ability.scaling]*(h.instinct==='mend'&&a.hp<a.max*.5?1+h.passive:1)*(1+h.healingBonus/100)*skillLevelMultiplier(h.skillLevels[key])*ability.factor
         const n=Math.min(a.max-a.hp,Math.round(raw))
         a.hp+=n;h.healed+=n
         if(ult)a.buff=t+7
@@ -868,7 +937,7 @@ class Battle {
     const heroes=living(this.allies)
     const wounded=weakest(heroes)
     const ready=heroes.filter(h=>h.stun<=this.time&&!h.cast&&!(h.busy>this.time)&&!(h.recover>this.time))
-    const ultimate=this.stage.type!=='Sealed'&&ready.find(h=>h.energy>=100&&this.inReach(h,true))
+    const ultimate=this.stage.type!=='Sealed'&&ready.find(h=>h.energy>=h.energyCost&&this.inReach(h,true))
     const skill=ready.find(h=>{
       if(!this.inReach(h)||h.mp<h.cost||h.cd>this.time)return false
       if(h.role==='Support')return wounded.hp<wounded.max*.79
@@ -882,14 +951,16 @@ class Battle {
   }
   check(){
     const type=this.stage.type,alive=living(this.foes)
-    if(!living(this.allies).length||type==='Defense'&&this.allies.some(h=>!h.hp))this.result='Defeat'
+    if(this.stage.boss&&!this.foes[0].hp)this.result='Victory'
+    else if(!living(this.allies).length||type==='Defense'&&this.allies.some(h=>!h.hp))this.result='Defeat'
     else if(type==='Survival'){
       if(this.time>=this.stage.duration)this.result='Victory'
-      else if(!alive.length)this.foes=(this.stage.reinforcements||this.stage.ids).map((id,i)=>this.spawn(id,i))
+      else if(this.stage.swarm){
+        if(this.time>=this.nextWave)this.reinforce()
+      }else if(!alive.length)this.foes=this.spawnWave(this.stage.reinforcements||this.stage.ids)
     }else if(!alive.length||type==='Hunt'&&!alive.some(m=>m.id===this.stage.huntId)
       ||type==='Elite Hunt'&&!alive.some(m=>m.elite)||type==='Retrieval'&&this.kills>=this.stage.quota
-      ||type==='Silence'&&!alive.some(m=>m.mend)
-      ||this.stage.boss&&!alive.some(m=>m.boss))this.result='Victory'
+      ||type==='Silence'&&!alive.some(m=>m.mend))this.result='Victory'
     if(!this.result&&this.time>=this.stage.duration)this.result='Defeat'
   }
   tick(){

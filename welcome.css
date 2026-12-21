@@ -1,0 +1,36 @@
+.landing> :not(#welcome){display:none!important}
+#welcome{position:fixed;inset:0;overflow:auto;display:flex;padding:4vh 6vw;background:linear-gradient(90deg,#031639a8,transparent 54%),url(assets/spire.webp) center/cover}
+.portal{margin:auto 0;width:min(370px,100%);text-align:center;padding:30px 36px;border:1px solid #ffe6a4;border-radius:18px;background:linear-gradient(155deg,#174878f5,#081935f7 60%,#0f3055f7);box-shadow:0 18px 50px #03122c80,inset 0 0 0 5px #08182f,inset 0 0 0 6px #c89e536e}
+.portal svg{width:53%;margin:0 auto 6px;color:#ffe19b}
+#brand{font: bold 40px/1 var(--serif);letter-spacing:.025em;text-transform:uppercase;text-shadow:0 3px 0 #091733,0 0 20px #71dfff70}
+#brand span{display:block;font-size:1.38em;letter-spacing:.14em;padding-left:.14em;color:#ffe19b}
+.filigree{display:flex;align-items:center;gap:12px;margin:14px 0;color:#ffdb88;font-size:11px}
+.filigree:before,.filigree:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffdf98)}
+.filigree:after{transform:rotate(180deg)}
+.portal button{display:block;width:100%;font:700 19px var(--serif);padding:12px;border:1px solid #eacc91;border-radius:9px;background:linear-gradient(#225383,#102f53);box-shadow:inset 0 0 0 3px #07173252,0 3px 6px #02132c88;margin-top:12px}
+.portal .sun{background:linear-gradient(#fff0b3,#efaf48);color:#44240c;box-shadow:inset 0 0 0 3px #ad631653,0 3px 7px #03132d;border-color:#ffe7a5}
+.portal .plain{background:none;box-shadow:none;border:none;color:#c2ecff;font:600 15px 'Segoe UI',sans-serif;margin-top:8px}
+.portal p{font-size:13px;color:#c4d2e6}
+.portal label{display:block;text-align:left;font-size:14px;margin:10px 0;color:#ffdf98}
+.portal label[hidden]{display:none}
+.portal input{display:block;margin-top:4px;width:100%;padding:10px;border-radius:6px;border:1px solid #769abe;background:#071a33;color:white;font-size:16px}
+.portal .showPassword{display:flex;align-items:center;gap:7px;color:#c2ecff;cursor:pointer}
+.portal .showPassword input{width:auto;margin:0}
+#accountNotice:not(:empty){margin-top:10px;color:#ffe2a1}
+@media(max-aspect-ratio:1/1){
+ #welcome{background-position:center;padding:18px;justify-content:center}
+ .portal{margin:auto 0 2vh;padding:21px 24px}
+ #brand{font-size:min(9vw,37px)}
+}
+@media(max-height:620px){
+ #welcome{padding:12px 4vw}
+ .portal{padding:14px 25px;width:min(310px,100%)}
+ .portal svg{width:32%}
+ #brand{font-size:29px}
+ .filigree{margin:6px 0}
+ .portal button{padding:8px;margin-top:7px}
+ .portal:has(form:not([hidden])) :is(svg,h1,.filigree){display:none}
+ .portal label{margin:6px 0}
+ .portal input{padding:7px}
+ .portal #credentials button{margin-top:4px;padding:6px}
+}

@@ -26,8 +26,9 @@ function trial(i,group,gear,options={}){
     h.skillLevels={active:skill,ultimate:skill,passive:skill}
     // Mixed uses one current weapon, prepared also adds the matching chest and off-hand.
     const slots=[0,3,1,4,2,5].slice(0,gear==='none'?0:Math.min(i+1,6))
+    if(options.accessories&&i>0)slots.push(6,7)
     for(const slot of slots){
-      const set=i&&(gear==='mixed'&&slot===0||gear==='prepared'&&[0,1,3].includes(slot)||gear==='full')?epicSets[i-1]:null
+      const set=i&&(slot>=6||gear==='mixed'&&slot===0||gear==='prepared'&&[0,1,3].includes(slot)||gear==='full')?epicSets[i-1]:null
       p.gear.push({slot,role:definitionOf(p,id).class,rarity:set?2:i?1:0,setId:set?.id,owner:null})
       equipItem(p,p.gear.length-1,id)
     }

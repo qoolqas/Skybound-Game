@@ -8,18 +8,18 @@ const ownedIds=()=>Object.values(p.heroes).map(h=>h.instanceId)
 const roster=(prefix,current=-1,role=null)=>ownedIds().filter(id=>!role||heroFor(id).class===role).map(id=>
   btn(face(id)+'<small>'+copyName(id)+'</small>',prefix+' '+id,'portrait '+(current===id?'active':''))).join('')
 const copyName=id=>heroFor(id).name
-function card(id,command,cls=''){
+function card(id,command,cls='',subtitle=heroFor(id).specialty){
   const h=heroFor(id),v=p.heroes[id]
   const image=`<img src="${art(id)}" style="object-position:${h.visualReferences.focus}" alt="">`
   return btn(`${image}<span class="stars">${'★'.repeat(h.originStar)}</span>
-    <span><b>${copyName(id)}</b><em class="specialty">${h.specialty}</em><small>${v?v.mine?'Mining':h.class+' · Lv. '+v.level:'Summon'}</small></span>`,command,'card '+cls+(h.originStar===4?' elite':'')+(v?'':' locked'))
+    <span><b>${copyName(id)}</b><em class="specialty">${subtitle}</em><small>${v?v.mine?'Mining':h.class+' · Lv. '+v.level:'Summon'}</small></span>`,command,'card '+cls+(h.originStar===4?' elite':'')+(v?'':' locked'))
 }
-let collectionFilter='all',collectionScroll=0
+let collectionFilter='all',ownedOnly=false,collectionScroll=0
 function collection(){
   const ids=ownedIds()
   const unlocked=new Set(ids.map(id=>heroFor(id)))
-  catalog.forEach((h,index)=>{if(!unlocked.has(h))ids.push(-index-1)})
-  ids.sort((a,b)=>catalog.indexOf(heroFor(a))-catalog.indexOf(heroFor(b)))
+  if(!ownedOnly)catalog.forEach((h,index)=>{if(!unlocked.has(h))ids.push(-index-1)})
+  ids.sort((a,b)=>heroFor(b).originStar-heroFor(a).originStar||catalog.indexOf(heroFor(a))-catalog.indexOf(heroFor(b)))
   const visible=ids.filter(id=>{
     const h=heroFor(id)
     if(collectionFilter==='all')return true
@@ -29,8 +29,9 @@ function collection(){
   const total=new Set(Object.values(p.heroes).map(h=>h.heroDefinitionId)).size
   const filters=[['all','All'],['common','1★ Common Folk'],['mercenary','2★ Mercenaries'],['original','3★ Originals'],['elite','4★ Elite']]
   panel('Heroes',`<div class="between library"><div class="cluster">${filters.map(([value,text])=>btn(text,'filter '+value,'sub '+(collectionFilter===value?'active':''))).join('')}</div>
+    <button class="sub ${ownedOnly?'active':''}" data-do="ownedOnly" aria-pressed="${ownedOnly}">${ownedOnly?'☑':'☐'} Owned only</button>
     ${btn("Summon","summon","link")}<small>${total} / ${Object.keys(definitions).length} heroes</small></div>
-    <div class="collection ${collectionFilter}">${visible.map(id=>card(id,'hero '+id)).join('')}</div>`,'',true)
+    <div class="collection ${collectionFilter}">${visible.map(id=>card(id,'hero '+id)).join('')||'<p style="grid-column:1/-1">You don’t own any heroes of this rarity yet.</p>'}</div>`,'',true)
   modal.classList.add('heroLibrary')
   $('.collection').scrollTop=collectionScroll
 }
@@ -131,13 +132,13 @@ function detail(id){
     const value=n=>{
       if(passive)return passivePower(h,n)+'%'
       if(wall)return +(7+.3*(n-1)).toFixed(1)+'s'
-      const factor=f=>+(f*(1+.15*(n-1))+1e-9).toFixed(3)
+      const factor=f=>+(f*skillLevelMultiplier(n)+1e-9).toFixed(3)
       const b=ability.barrage
       if(b)return b.count+' × '+factor(b.factor)+' + '+factor(ability.factor-b.count*b.factor)+'×'
       return factor(ability.factor)+'×'
     }
     const unit=passive?'':wall?'Shield duration':({physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing power'})[ability.scaling]
-    const label=key==='active'?'Active · '+kit.cost+' MP · '+kit.cooldown+'s':passive?'Passive':'Ultimate'
+    const label=key==='active'?'Active · '+kit.cost+' MP · '+kit.cooldown+'s':passive?'Passive':'Ultimate · '+(ability.energyCost??100)+' Energy'
     const bonus=passive?Object.entries(ability.bonus).map(([stat,n])=>'+'+n+' '+stat.replace(/([A-Z])/g,' $1').toUpperCase()).join(' · '):''
     const desc=passive?instincts[h.instinct][0]:wall?ability.description.replace('7s',value(level)):ability.description
     const locked=cost&&v.level<cost.heroLevel
@@ -195,14 +196,14 @@ async function previewAbility(hero,ultimate,surface){
   sample.heroes[0]=createInstance(hero.id,0)
   const protective=['Tank','Support'].includes(hero.class)
   if(protective&&!sample.heroes[1])sample.heroes[1]=createInstance('dain',1)
-  sample.parties[0]=[0,protective?1:null,null,null,null]
+  sample.parties[0]=[0,protective?1:null,null,null,null,null]
   const gravity=hero.element==='Gravity'
   const scene=new Battle(sample,{...stageFor(sample,1),ids:protective?[4]:gravity?[1,2,0]:[4,1,2]})
   const caster=scene.allies[0]
   const barrage=ultimate&&caster.skillReferences.ultimate.barrage
   caster.x=caster.homeX=caster.ranged?335:440
   caster.y=caster.homeY=407
-  caster.energy=100
+  caster.energy=caster.energyCost
   if(protective){
     const ally=scene.allies[1]
     ally.x=ally.homeX=220;ally.y=ally.homeY=460

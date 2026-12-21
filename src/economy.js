@@ -98,6 +98,58 @@ function recipesFor(wearer,slot){
   if(slot>=2)return [wearer]
   return [wearer,...roles.filter(r=>r!==wearer&&gearClasses({role:r,slot}).includes(wearer))]
 }
+function autoEquip(p,id){
+  const worn=p.heroes[id].equipmentIds
+  const choices=slots.map(()=>new Map())
+  p.gear.forEach((g,index)=>{
+    if(g.owner!==id&&(g.owner!==null||!canEquip(p,g,id)))return
+    const add=modifiers(g),group=choices[g.slot]
+    const key=JSON.stringify([epicSet(g)?.id,add])
+    // Identical copies are interchangeable. Prefer the one already equipped.
+    if(!group.has(key)||g.owner===id)group.set(key,{g,index,add})
+  })
+  const groups=choices.filter(group=>group.size).map(group=>{
+    const options=Array.from(group.values())
+    for(const option of options)option.power=stats(p,id,[option.g]).power
+    return options.sort((a,b)=>b.power-a.power)
+  })
+  const maxima=groups.map(group=>{
+    const max={}
+    for(const {add} of group)for(const [key,value] of Object.entries(add))
+      max[key]=Math.max(max[key]||0,value)
+    return max
+  })
+  const remaining=groups.map((_,i)=>groups.slice(i).flat().map(o=>o.g))
+  const before=stats(p,id).power
+  let best=before,plan=[]
+  const picked=[],items=[],adds=[]
+  function visit(i){
+    if(i===groups.length){
+      const score=gearStatsFor(p,id,adds,setProgress(items)).power
+      if(score>best){
+        best=score
+        plan=picked.filter(({g,index})=>worn[g.slot]!==index)
+      }
+      return
+    }
+    // Bound unfinished sets by counting every available set once per slot.
+    // Accessory pairs are ordered by increasing tier, so the strongest wins.
+    const sets=setProgress(items.concat(remaining[i]))
+    if(gearStatsFor(p,id,adds.concat(maxima.slice(i)),sets).power<=best)return
+    for(const option of groups[i]){
+      picked.push(option)
+      items.push(option.g)
+      adds.push(option.add)
+      visit(i+1)
+      adds.pop()
+      items.pop()
+      picked.pop()
+    }
+  }
+  visit(0)
+  for(const {index} of plan)equipItem(p,index,id)
+  return {changed:plan.length,gain:best-before}
+}
 function canEquip(p,g,id){
   return !!g&&owned(p,id)&&gearClasses(g).includes(definitionOf(p,id).class)
 }
@@ -227,7 +279,15 @@ function completeSites(p,now=Date.now()){
   }
   return done
 }
-const summonRules={price:100,interval:10,chance:[69,25,5,1]}
+const summonRules={price:100,interval:10,eliteLimit:90,chance:[69,25,5,1]}
+function summonOdds(p){
+  const pull=p.eliteMisses+1
+  if(pull>=summonRules.eliteLimit)return [0,0,0,100]
+  const [common,uncommon,rare,base]=summonRules.chance
+  const elite=pull>=86?20:pull>=81?10:pull>=76?5:pull>=71?3:base
+  if(p.pityRemaining===1)return [0,0,100-elite,elite]
+  return [common+base-elite,uncommon,rare,elite]
+}
 function poolFor(p,star){
   return Object.values(definitions).filter(h=>h.originStar===star)
 }
@@ -236,13 +296,13 @@ function summon(p,count,random=Math.random){
   const results=[]
   countActivity(p,{summons:count})
   for(let k=0;k<count;k++){
-    let roll=random()*100,star=summonRules.chance.length
-    while(star>1&&roll>=summonRules.chance[star-1]){
-      roll-=summonRules.chance[star-1]
+    const odds=summonOdds(p)
+    let roll=random()*100,star=odds.length
+    while(star>1&&roll>=odds[star-1]){
+      roll-=odds[star-1]
       star--
     }
-    // The recurring guarantee raises low rolls without replacing a natural Elite.
-    if(p.pityRemaining===1)star=Math.max(3,star)
+    p.eliteMisses=star===4?0:p.eliteMisses+1
     p.pityRemaining=p.pityRemaining===1?summonRules.interval:p.pityRemaining-1
     const pool=poolFor(p,star),h=pool[Math.floor(random()*pool.length)]
     const existing=heroByDefinition(p,h.id)
@@ -308,11 +368,73 @@ function autoWorkers(p,index,now=Date.now()){
   return heroes.filter(h=>!protectedIds.has(h.instanceId)&&!h.mine&&!(h.fatigue>=100&&h.restUntil>now))
     .map(h=>h.instanceId).sort((a,b)=>yieldScore(b)-yieldScore(a)).slice(0,Math.max(0,free))
 }
-function switchSlot(p,dest,id){
+// Rank complete parties, so a slightly weaker hero can complete a useful pair.
+// These are selection weights only. They never change combat stats or displayed Power.
+function autoFormation(p,daily=false,now=Date.now()){
+  const reserved=new Set(p.parties.filter((_,i)=>i!==p.preset).flat())
+  const pool=[]
+  for(const hero of Object.values(p.heroes)){
+    const id=hero.instanceId
+    if(reserved.has(id)||hero.mine||(!daily&&hero.fatigue>=100&&hero.restUntil>now))continue
+    const {class:role,id:key}=definitionOf(p,id)
+    const {power,hp,physicalDef,magicDef}=stats(p,id)
+    const training=Object.values(hero.skillLevels).reduce((sum,n)=>sum+n-1,0)
+    pool.push({id,key,role,value:power*(1+.008*training),bulk:hp+5*(physicalDef+magicDef)})
+  }
+  if(!pool.length)return null
+  pool.sort((a,b)=>b.value-a.value||a.id-b.id)
+  const size=Math.min(5,pool.length),picked=[],counts={},keys=new Set()
+  let bestScore=-1,bestTeam
+  function choose(start,total){
+    const needed=size-picked.length
+    if(!needed){
+      const guards=(counts.Tank||0)+(counts.Warrior||0)
+      let bonus=counts.Tank ? .10 : guards ? .05 : 0
+      if(guards>=2)bonus+=.05
+      if(counts.Support)bonus+=.07
+      if(counts.Archer||counts.Mage)bonus+=.05
+      if(counts.Support>1)bonus-=.05*(counts.Support-1)
+      if(guards>3)bonus-=.05*(guards-3)
+      for(const bond of bonds){
+        const [a,b]=bond.pair||bond.roles
+        if(bond.pair?keys.has(a)&&keys.has(b):counts[a]&&counts[b])bonus+=.015
+      }
+      const score=total*(1+bonus)
+      if(score>bestScore){bestScore=score;bestTeam=picked.slice()}
+      return
+    }
+    for(let i=start;i<=pool.length-needed;i++){
+      const h=pool[i]
+      picked.push(h)
+      keys.add(h.key)
+      counts[h.role]=(counts[h.role]||0)+1
+      choose(i+1,total+h.value)
+      counts[h.role]--
+      keys.delete(h.key)
+      picked.pop()
+    }
+  }
+  choose(0,0)
+
+  // Put the strongest guard in the center, then fill the flanks.
+  const order=['Tank','Warrior','Assassin','Archer','Mage','Support']
+  bestTeam.sort((a,b)=>order.indexOf(a.role)-order.indexOf(b.role)||b.bulk-a.bulk)
+  const melee=bestTeam.filter(h=>order.indexOf(h.role)<3).length
+  const front=bestTeam.splice(0,Math.min(3,Math.max(melee,size-3)))
+  const slots=Array(6).fill(null)
+  front.forEach((h,i)=>slots[[5,0,1][i]]=h.id)
+  bestTeam.reverse().forEach((h,i)=>slots[[3,2,4][i]]=h.id)
+  return slots
+}
+function switchSlot(p,dest,id,transfer=false){
   const team=party(p)
-  if(!Number.isInteger(dest)||dest<0||dest>=5||!owned(p,id)||p.heroes[id].mine)return false
+  if(!Number.isInteger(dest)||dest<0||dest>=team.length||!owned(p,id)||p.heroes[id].mine)return false
   if(team.some(k=>k!==null&&k!==id&&definitionOf(p,k)===definitionOf(p,id)))return false
   const other=team.indexOf(id)
+  if(other<0&&team[dest]===null&&team.filter(k=>k!==null).length>=5)return false
+  const source=p.parties.find(t=>t!==team&&t.includes(id))
+  if(source&&!transfer)return false
+  if(source)source[source.indexOf(id)]=null
   if(other>=0)team[other]=team[dest]
   team[dest]=id
   return true

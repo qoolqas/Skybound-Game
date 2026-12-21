@@ -12,8 +12,8 @@ const path=require('node:path')
     const play=async commands=>{
       for(const cmd of commands.split('|'))await page.locator('[data-do="'+cmd+'"]:visible').last().click({timeout:3500})
     }
-    await page.goto(pathToFileURL(path.resolve('index.html')).href)
-    await page.evaluate(()=>tutorial.disable())
+    await page.goto(pathToFileURL(path.resolve('index.html')).href+'?guest')
+    await page.evaluate(()=>{p.seenUpdate=releaseNotes.id;tutorial.disable()})
     assert.equal(await page.locator('.plot').count(),3)
     assert.equal(await read(()=>expandCity(p,0)),false)
     await read(()=>{

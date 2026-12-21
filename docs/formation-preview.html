@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formation · Skybound Spire | Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060f23;color:#fff7e4;font:16px Segoe UI,sans-serif}main{max-width:1200px;margin:auto;border:2px solid #c69b55;border-radius:18px;overflow:hidden;background:linear-gradient(#203d68,#101e3c)}
+header{text-align:center;font:bold 35px/64px Georgia;color:#ffdf97;background:#0b1c3b;border-bottom:1px solid #ab8853}
+header span{font-size:21px;vertical-align:4px;margin:0 15px}
+nav,footer,section,.flex{display:flex;align-items:center;gap:12px}nav,footer,section{padding:14px 22px}button{cursor:pointer;color:inherit;font:600 17px Segoe UI;background:linear-gradient(#304e79,#14294d);border:1px solid #758ba8;border-radius:8px;padding:9px 20px}
+button:hover{filter:brightness(1.2)}.active{background:linear-gradient(#fff1b0,#efa93c);color:#492a03;border-color:#ffdf83;box-shadow:inset 0 0 0 2px #d7973f}
+.push{margin-left:auto}strong{font:bold 23px Georgia;color:#ffdf92}small{color:#bfd4ec;font-size:15px}
+article{display:grid;grid-template-columns:1fr 305px;margin:0 22px;border:1px solid #b7945d;border-radius:12px;overflow:hidden}
+#field{position:relative;height:500px;background:linear-gradient(#071630e8,transparent 34%,#06143152),url(../assets/arena.webp) center bottom/100% 198%}
+.label{position:absolute;top:13px;transform:translateX(-50%);font:bold 19px Georgia;color:#ffe1a2;text-shadow:0 2px 4px #001}
+.slot{position:absolute;transform:translate(-50%,-50%);width:164px;height:145px;background:none;border:0;padding:0}
+.ring{position:absolute;bottom:28px;left:25px;width:114px;height:32px;border:2px solid #9beaff;border-radius:50%;background:#13558399;box-shadow:0 0 9px #59cdff,inset 0 0 12px #68d8ff}
+.chosen .ring{background:#fdbf4455;border:3px solid #fff1a5;box-shadow:0 0 16px #ffba21,inset 0 0 14px #ffd146}
+.sprite{position:absolute;width:146px;height:110px;bottom:38px;left:9px;filter:drop-shadow(1px 3px 3px #09203eaa);animation:idle 2.2s infinite ease-in-out alternate}
+@keyframes idle{to{transform:translateY(-3px)}}
+.tag{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:#07172def;border:1px solid #92bcda;border-radius:18px;padding:3px 12px;white-space:nowrap;font-size:16px}
+.chosen .tag{border-color:#ffdd85;color:#ffdc84;background:#402810}
+.empty .ring{border:2px dashed #fff6d8;box-shadow:none;background:#132a4288}
+.plus{display:block;position:relative;font:36px/42px Segoe UI;border-radius:50%;width:46px;height:46px;margin:14px auto 0;background:#12223cd6;border:2px solid #ffefc9}
+aside{border-left:1px solid #b7945d;background:#0b1b36;padding:17px 20px}
+.portrait{height:224px;background-size:cover;background-position:center 24%;border-radius:8px;border:1px solid #d5ad67;position:relative}
+.stars{color:#ffcf61;letter-spacing:2px;text-shadow:0 2px 4px #301706;position:absolute;right:8px;top:6px;font-size:20px}
+h2{margin:12px 0 4px;font: bold 26px Georgia;color:#ffe2a2}p{margin:13px 0;color:#cde2f6}
+meter{display:block;width:100%;height:8px;appearance:none;background:#273f61;border-radius:10px;margin:7px 0 18px}meter::-webkit-meter-bar{background:#273f61;border:none}meter::-webkit-meter-optimum-value{background:#68ded6;border-radius:8px}
+aside button{width:100%;font-size:15px}footer{min-height:74px}footer span{color:#9ef2d1;border:1px solid #459d94;background:#103c47;padding:5px 11px;border-radius:20px}
+section{border-top:1px solid #99794b;background:#0a1933;flex-wrap:wrap;gap:9px}section button{font-size:15px;padding:7px 16px}
+#cards{display:grid;grid-template-columns:repeat(7,1fr);gap:13px;padding:0 22px 20px;background:#0a1933}
+.card{position:relative;overflow:hidden;height:188px;border:1px solid #e2b86c;padding:0;background:#15294a}
+.art{position:absolute;inset:0;background-size:cover;background-position:center top}
+.card b{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#091733 64%);padding:42px 0 8px;font:bold 19px Georgia}
+.card small{display:block;font:14px Segoe UI;margin-top:3px}.badge{position:absolute;top:0;left:0;background:#16345a;padding:3px 7px;font-size:13px;border-radius:0 0 7px}.locked .art{filter:brightness(.48) saturate(.5)}.locked .badge{background:#523957}.card .stars{font-size:13px;letter-spacing:0;right:4px}
+@media(max-width:900px){article{grid-template-columns:1fr}aside{display:none}#cards{grid-template-columns:repeat(4,1fr)}nav,footer{flex-wrap:wrap}.slot{scale:.85;transform-origin:0 0}article{margin:0 6px}nav button{padding:8px}footer small{order:4;width:100%}}
+</style>
+<main><header><span>✦</span>Formation<span>✦</span></header>
+<nav></nav><article><div id="field"></div><aside></aside></article>
+<footer></footer><section></section><div id="cards"></div></main>
+<script>
+const heroes=[
+['Dain','Warrior',1,1],['Fenna','Archer',8,1],['Nera','Assassin',1,1],['Lio','Archer',3,1],['Pell','Warrior',1,1],['Lyra','Archer',13,3,1],['Selene','Mage',12,3,3],
+['Alsar','Warrior',14,4],['Alden','Warrior',18,3,0],['Kael','Tank',18,3,2],['Lumien','Mage',14,4],['Aria','Support',19,3,4]]
+const $=s=>document.querySelector(s),teams=[[10,7,11,9,null,8],[1,0,null,null,null,null],[null,2,null,null,null,null]]
+let team=0,slot=1,filter='All',drag=null
+const path=i=>'../assets/'+(heroes[i][4]==null?'heroes/'+(heroes[i][0]==='Lumien'?'elian':heroes[i][0].toLowerCase())+'/':'')
+const art=i=>path(i)+(heroes[i][4]==null?'card':'hero'+heroes[i][4])+'.webp'
+function move(i,dest){
+ const t=teams[team],owner=teams.findIndex(a=>a.includes(i))
+ if(owner===team)[t[t.indexOf(i)],t[dest]]=[t[dest],i]
+ else{
+ if(t[dest]==null&&t.filter(v=>v!=null).length===5){alert('Party full. Select a hero to replace.');return}
+ if(owner>=0){if(!confirm('Move '+heroes[i][0]+' from Party '+(owner+1)+' to Party '+(team+1)+'?'))return
+ teams[owner][teams[owner].indexOf(i)]=null}
+ t[dest]=i
+ }
+ slot=dest;render()
+}
+function pick(j){const t=teams[team];if(t[j]==null&&t[slot]!=null)move(t[slot],j);else{slot=j;render()}}
+function render(){
+const t=teams[team],id=t[slot],h=heroes[id],count=t.filter(v=>v!=null).length
+$('nav').innerHTML=teams.map((a,i)=>`<button class="${team===i?'active':''}" onclick="team=${i};slot=teams[team].findIndex(x=>x!=null);if(slot<0)slot=0;render()">Party ${i+1}</button>`).join('')+`<small class="push">Heroes</small><strong>${count} / 5</strong>　<small>Power</small><strong>${t.filter(v=>v!=null).reduce((sum,i)=>sum+[232,752,240,312,245,1500,1460,2230,2012,2040,2190,2020][i],0).toLocaleString('en-US')}</strong>`
+$('#field').innerHTML='<div class="label" style="left:29%">Backline</div><div class="label" style="left:68%">Frontline</div>'+t.map((i,j)=>{
+const col=heroes[i]?.[4],pos=col==null?'0 100% / 600% 200%':'0 '+(2*col+1)*100/11+'% / 600% 1200%'
+return `<button class="slot ${j===slot?'chosen':''} ${i==null?'empty':''}" style="left:${j%2?68:29}%;top:${25+Math.floor(j/2)*28}%" onclick="pick(${j})" ondragover="event.preventDefault()" ondrop="event.preventDefault();if(drag!=null)move(drag,${j})" draggable="${i!=null}" ondragstart="drag=${i}"><span class="ring"></span>${i==null?'<span class="plus">+</span>':`<span class="sprite" style="background:${col===2?'url(../assets/kael-motion.svg) '+pos+',':''}url(${path(i)}motion.webp) ${pos};animation-delay:-${j*.4}s"></span><span class="tag">${heroes[i][0]} <small>Lv. ${heroes[i][2]}</small></span>`}</button>`}).join('')
+const fatigue=id>=7?30:0
+$('aside').innerHTML=h?`<div class="portrait" style="background-image:url(${art(id)})"><span class="stars">${'★'.repeat(h[3])}</span></div><h2>${h[0]}</h2><small>Lv. ${h[2]}　·　${h[1]}　·　${slot%2?'Frontline':'Backline'}</small><p class="flex">Fatigue <small class="push">${fatigue} / 100</small></p><meter value="${fatigue}" max="100"></meter><button onclick="teams[team][slot]=null;render()">Remove from party</button><p style="text-align:center"><small>Drag to swap · Tap + to move</small></p>`:'<h2>Empty position</h2><p>Select a hero from the roster.</p>'
+const roles=t.map(i=>heroes[i]?.[1])
+$('footer').innerHTML='Synergies '+[['Tank','Warrior','Vanguard'],['Mage','Support','Dawnlight']].map(([a,b,n])=>roles.includes(a)&&roles.includes(b)?'<span>✦ '+n+'</span>':'').join('')+'<small class="push">Drag a hero onto the battlefield</small><button class="active" onclick="alert(\'Preview only. Changes last until reload.\')">　Done　</button>'
+$('section').innerHTML=['All','Tank','Warrior','Assassin','Archer','Mage','Support'].map(r=>`<button class="${filter===r?'active':''}" onclick="filter=this.innerText;render()">${r}</button>`).join('')
+$('#cards').innerHTML=heroes.map(([n,r,l,s],i)=>{
+const owner=teams.findIndex(a=>a.includes(i)),lock=owner>=0&&owner!==team
+return filter!=='All'&&filter!==r?'':`<button class="card ${lock?'locked':''}" draggable="true" ondragstart="drag=${i}" onclick="${owner===team?'slot='+t.indexOf(i)+';render()':'move('+i+',slot)'}"><div class="art" style="background-image:url(${art(i)})"></div><b>${n}<small>${r} · Lv. ${l}</small></b><span class="stars">${'★'.repeat(s)}</span>${owner<0?'':'<span class="badge">'+(lock?'🔒 Party '+(owner+1):'Deployed')+'</span>'}</button>`}).join('')
+}
+document.ondragend=()=>drag=null
+render()
+</script></html>
+

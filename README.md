@@ -1,5 +1,67 @@
 # Skybound Spire
 
+## Aturan skill untuk semua hero baru
+
+Ikuti [standar pembuatan skill hero](docs/combat.md#standar-pembuatan-skill-hero) untuk semua kelas dan rarity. Gunakan `skillLevelMultiplier(level)` di battle dan preview.
+
+Setiap upgrade skill aktif dan ultimate menambah 10% dari damage atau healing dasar. Lv.1, 5 dan 15 menghasilkan 100%, 140% dan 240%. Passive, durasi shield dan basic attack tetap mengikuti aturan masing-masing.
+
+Dalam simulasi Auto tanpa potion, tim campuran F50 Lv.37 dengan lima gear Epic Moonfrost per hero kehabisan waktu. Dengan tambahan dua aksesori Epic per hero, tim menang dalam 112 detik. Pada F60 Lv.46, tiga gear inti Epic Ashen ditambah sepasang aksesori Epic menghasilkan kemenangan dalam 116 detik. Tes 60 lantai dengan party original memakai delapan slot Epic dan skill aktif serta ultimate Lv.10 mulai F41. Ini menguji pertarungan dengan investasi yang ditentukan, tanpa simulasi biaya farming. Tes game, characters dan progression lulus 118/118.
+
+## Riwayat pengujian pertumbuhan skill healing
+
+Holy Light dan Daybreak naik 10% dari nilai dasar per level. Preview skill dan battle memakai rumus yang sama. Saat pengujian awal ini, damage masih naik 15% per level. Perbandingan Auto tanpa potion pada F30, F40, F50 dan F60 untuk tim Alsar dan original menghasilkan 7/8 kemenangan pada pertumbuhan damage 15% maupun 12%, lalu 5/8 pada 10% maupun 8%. Ini skenario tetap dengan investasi per chapter. Sebelum mengubah damage global, cek F50 dengan variasi gear dan aksesori. Tes game, characters, dan progression lulus 118/118.
+
+## Parry universal dan healing Aria
+
+Parry menahan 75% hit yang bisa ditangkis di semua mode. Daybreak Lv.1 memulihkan 6,5 kali Healing Power Aria per rekan hidup dan memerlukan 120 energi. Buff 5% tetap 7 detik. Gauge UI tetap 0–100%. Pengali heal bertambah 10% dari nilai dasar per level skill, lalu memperhitungkan Healing Bonus dan passive untuk target di bawah setengah HP.
+
+127 tes terkait lulus. Simulasi cepat Auto F30 dengan dua Epic per DPS dan skill Lv.3 menghasilkan sisa HP boss 0,6% untuk satu DPS dan kemenangan 99,7 detik untuk dua DPS. Uji lagi F20 karena party Alsar Lv.12 kalah meski party original menang. Party tanpa healer di F10 kalah pada Lv.5 dengan half potion dan menang pada Lv.6. Belum ada penyesuaian tambahan pada statistik musuh.
+
+## Riwayat penyesuaian Daybreak dan parry boss
+
+Target investasi DPS per chapter menjadi patokan minimum yang fleksibel. Daybreak Aria memberi bonus damage tetap 5% selama 7 detik pada semua level. Heal tetap. Basic attack boss F20 naik 12,5% dan 15% lolos parry. Mulai F30 kenaikannya 25% dan 30% lolos parry. HP boss, AoE, dan damage racun tetap.
+
+Jalankan `node tools/formation-balance.cjs --quick` untuk 24 pertarungan boss dan 8 variasi F30, Auto tanpa potion. Hasil ini memperbarui pembanding historis di formation-after.csv. Pada formasi contoh, Alsar skill Lv.3 dengan enam Rare kehabisan waktu (8,6% tersisa), dengan main hand Epic Redrock menang 118,9 detik. Hero lain tanpa gear dan skill Lv.1. Tim original F50 kehabisan waktu dengan 6,6% HP boss tersisa walau semua hidup. Evaluasi lagi F50 dengan aksesori dan potion sebelum mengubah healing atau scaling lanjutan. Sebanyak 116 tes game, characters, dan progression lulus.
+
+## Sesi setelah refresh
+
+Setelah login atau registrasi, Supabase JS menyimpan sesi di browser untuk project yang sama dan memperbarui token otomatis. Refresh memverifikasi akun dengan Auth lalu memuat cloud save. Logout di Settings mengakhiri sesi di browser ini. Guest tetap lokal. Jika koneksi gagal, periksa koneksi lalu refresh untuk mencoba lagi. Pemain dari versi dengan sesi di memori perlu login sekali setelah update. Pertempuran berjalan tetap tidak disimpan.
+
+Tes tests/account.cjs dengan Chrome, SDK asli dan API simulasi lulus untuk refresh setelah registrasi dan login, logout, sesi kedaluwarsa serta konflik save. Perubahan tersedia di dist-live dan belum di-deploy.
+
+## Username di kota · 21 Desember 2026
+
+Rilis pengguna di https://skybound-spire.pages.dev/ memakai project Skybound Singapore. Pemeriksaan dashboard menunjukkan tiga ID player_saves cocok dengan akun Authentication → Users. Kolom Email menyimpan alias username huruf kecil dengan akhiran @skybound.invalid. Nama karakter dalam snapshot terpisah.
+
+Perubahan lokal menampilkan username dari sesi di kiri atas dan profil, termasuk untuk akun lama. Guest tetap menampilkan nama lokal. Nama karakter tetap bisa diubah tanpa mengubah login. Tes Chrome tests/account.cjs dengan SDK asli dan API simulasi lulus untuk Guest, registrasi, perubahan nama, login ulang dan konflik save. Folder dist-live diperbarui tanpa mengganti config produksi. Perubahan tampilan ini belum diunggah.
+
+## Welcome, akun Supabase dan Cloudflare Pages · 21 Desember 2026
+
+Permintaan sesi ini mencakup welcome, login dan registrasi dengan `assets/spire.webp`, penyimpanan Supabase dan persiapan rilis Cloudflare. Pratinjau [desktop](docs/welcome-1366.jpg), [ponsel](docs/welcome-390.jpg) dan [landscape](docs/welcome-740.jpg).
+
+- Buka `index.html` lalu pilih **Play as guest** untuk save lama di browser dan origin yang sama. File lokal, domain Pages dan domain sendiri memiliki penyimpanan berbeda. Guest tetap bisa offline dan progresnya tidak otomatis dipindahkan ke akun. Gunakan Settings untuk kembali ke welcome. Tes gameplay memakai `?guest`.
+- Pemain meminta [pendaftaran sederhana](docs/register.jpg) tanpa alamat email pribadi. Username menerima 3–20 huruf Latin, angka atau garis bawah. Huruf besar dan kecil setara. Password minimal 8 karakter. Gunakan password unik karena belum ada pemulihan akun. Nama karakter terpisah dari username.
+- Supabase Auth memakai ID internal berbentuk username@skybound.invalid. Password dikirim melalui SDK ke Supabase Auth dan tidak masuk snapshot. Sesi sekarang dipulihkan setelah reload. Akun baru mulai dari awal. Setiap akun menyimpan satu snapshot JSONB di `player_saves`. Progres pertempuran yang sedang berjalan tidak disimpan.
+- Saat koneksi putus, perubahan tertunda disimpan di localStorage per ID akun. Lihat status di Settings dan tunggu **Cloud save up to date** sebelum pindah perangkat. Jika versi bentrok, hentikan permainan, reload lalu login kembali jika diminta. Konfirmasi pemuatan versi cloud menyimpan salinan lokal tertunda dengan akhiran `:backup:<timestamp>`. Pemulihan salinan ini masih manual.
+
+### Langkah rilis
+
+Pemeriksaan awal project lama di Chrome 21 Desember 2026 menunjukkan Skybound Free di Sydney, schema public kosong, Confirm email aktif dan Cloudflare Pages skybound-spire.pages.dev tanpa koneksi Git. Remote origin mengarah ke qoolqas/Skybound-Game. Catatan ini mendahului rilis Singapore.
+
+1. Hanya untuk project baru, jalankan [player_saves.sql](supabase/player_saves.sql) sekali di SQL Editor project khusus game. [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) membatasi akses ke pemilik.
+2. Di Authentication → Sign In / Providers, aktifkan pendaftaran dan Email provider, nonaktifkan Confirm email dan atur minimum password 8 karakter. Ini berlaku untuk seluruh project. Jangan gunakan alamat Auth sebagai bukti kepemilikan email. Format username di UI tidak mencegah signup langsung melalui API. Pertimbangkan Auth Hook untuk pembatasan server dan CAPTCHA untuk mengurangi spam.
+3. Atur SUPABASE_URL=https://eijjdgbruprgewbvmnrh.supabase.co dan SUPABASE_PUBLISHABLE_KEY berawalan sb_publishable_ di environment build. Jangan gunakan secret key atau service_role. Jalankan `node tools/pages.cjs` dan unggah isi dist ke project [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) yang ada. Untuk integrasi Git bawaan buat project Pages baru, preset None, root repo, perintah dan output sama. Alternatif untuk project lama adalah GitHub Actions dengan Wrangler.
+4. Uji signup, username duplikat, login, logout, restore dari perangkat lain, konflik dua tab, putus koneksi dan penolakan baca/tulis antar akun sebelum rilis. Pemain masih bisa mengubah snapshot sendiri. Validasi reward dan transaksi di server sebelum kompetisi atau pembayaran.
+
+Tes lokal Chrome dan SDK Supabase JS 2.49.4 dengan API simulasi lulus untuk guest, username, signup, login lintas kapitalisasi, logout, restore dan konflik. Jalankan `node tests/account.cjs` dengan SUPABASE_SDK menunjuk file UMD lokal untuk simulasi. Tes tutorial dan audio sebelumnya lulus. Build dicoba dengan nilai simulasi. SQL, penerimaan alias oleh Auth live, HP fisik dan deploy versi ini belum diuji.
+
+## Gerbang Tower · 21 Desember 2026
+
+Lobi memakai `assets/tower-gate.webp` agar pemain terasa sudah di depan gerbang. Challenge Tower dan nomor lantai menjadi satu pilihan utama. Invasion tetap terkunci. Tombol Floating City di kiri atas mengembalikan pemain ke kota beserta profil dan resource. Gambar lama `assets/spire.webp` tetap dipakai prolog dan disimpan untuk rencana login/welcome.
+
+Tes tutorial Chrome lulus pada lebar 1280 dan 390 px. Tampilan dan navigasi kembali diperiksa pada 1366×768, 390×844 dan 740×360 di browser. Belum diuji di HP fisik.
+
 ## Pencahayaan bangunan distrik
 
 Hero Lodge, Airship Dock, Market dan Arcane Mine sempat tembus pandang saat pagi dan sore karena kedua gambar memudar bersamaan. Kini hanya gambar malam yang berubah opacity di atas gambar siang. Tes `tests/districts.cjs` memeriksa keempat pasangan gambar pada 05.15 dan 18.45 waktu kota.
@@ -18,15 +80,15 @@ Pemain memilih desain Gravity dengan rambut hitam, ekspresi tenang dan greatswor
 
 Uji karakter, progres, quest, game dan pergerakan lulus 124 tes. Chrome headless memeriksa pratinjau 1366 × 768 dan 390 × 844, audio, roster dan penyimpanan. Uji animasi tiap hero menonaktifkan serangan dasar selama pengambilan sampel agar Nera tidak kalah sebelum cast. Simulasi summon dan reload berhasil. Alsar menuntaskan F1 sendiri di Auto dalam 6,82 detik simulasi. Pada 13 lantai sampel hingga F60, tim uji menghasilkan 92 skill dan 59 ultimate Alsar tanpa nilai posisi atau damage yang tidak valid. Keseimbangan di lantai tinggi masih perlu playtest.
 
-## Savyra Kynhild · 20 Desember 2026
+## Savyn Kynhild · 20 Desember 2026
 
-Pemain memilih ilustrasi Valkyrie berambut merah muda untuk kartu Savyra dan meminta Warrior DPS 4★ dengan burst tinggi dan serangan piercing. [Kartu](assets/heroes/savyra/preview.webp) memakai JPEG kiriman pemain. [Sprite](docs/elite-art.md#savyra-kynhild) menampilkan pelindung pinggul pendek, paha terlihat dan sepatu armor perak. Ada 6 frame lari, 6 frame serangan dan 4 pose khusus.
+Pemain memilih ilustrasi Valkyrie berambut merah muda untuk kartu Savyn dan meminta Warrior DPS 4★ dengan burst tinggi dan serangan piercing. [Kartu](assets/heroes/savyra/preview.webp) memakai JPEG kiriman pemain. [Sprite](docs/elite-art.md#savyn-kynhild) menampilkan pelindung pinggul pendek, paha terlihat dan sepatu armor perak. Ada 6 frame lari, 6 frame serangan dan 4 pose khusus.
 
 Pemain memilih ultimate hybrid. Dawnpiercer mengambil efek dan jangkauan ultimate lama dengan damage 4,2× Physical ATK. Celestial Onslaught memakai [16 frame tambahan](assets/heroes/savyra/ultimate.webp) untuk delapan tusukan ke satu target, lalu satu tusukan besar menembus barisan. Pada Lv.1, target utama bisa menerima 8 × 0,75 + 4 = 10× Physical ATK sebelum bonus dan mitigasi. Diamond Edge memperkuat Dawnpiercer dan tusukan terakhir jika mengenai sedikitnya dua lawan. Lihat [aturan combat](docs/combat.md#elite-4).
 
-Buka **Heroes → 4★ Elite → Savyra → kartu → Ultimate** untuk melihat empat sayap terbuka, lingkaran berlian, bayangan tubuh dan jejak tombak merah muda serta emas. Delapan hit punya suara pendek. Jeda benturan dan gerak lambat menandai tusukan terakhir. Uji revisi mencakup 73 tes karakter, combat dan pergerakan serta pengecekan Chrome untuk efek, audio dan akhir pertempuran.
+Buka **Heroes → 4★ Elite → Savyn → kartu → Ultimate** untuk melihat empat sayap terbuka, lingkaran berlian, bayangan tubuh dan jejak tombak merah muda serta emas. Delapan hit punya suara pendek. Jeda benturan dan gerak lambat menandai tusukan terakhir. Uji revisi mencakup 73 tes karakter, combat dan pergerakan serta pengecekan Chrome untuk efek, audio dan akhir pertempuran.
 
-Uji karakter, progres, quest, game dan pergerakan lulus 117 tes. Chrome headless pada 1366×768 dan 390×844 menampilkan kartu dan kelima tab animasi. Simulasi summon dengan angka acak tetap menghasilkan Savyra dan ia memenangkan F1 sendirian di Auto. Perlu playtest keseimbangan melawan boss dan formasi menyebar di lantai tinggi.
+Uji karakter, progres, quest, game dan pergerakan lulus 117 tes. Chrome headless pada 1366×768 dan 390×844 menampilkan kartu dan kelima tab animasi. Simulasi summon dengan angka acak tetap menghasilkan Savyn dan ia memenangkan F1 sendirian di Auto. Perlu playtest keseimbangan melawan boss dan formasi menyebar di lantai tinggi.
 
 ## Pergerakan hero dan monster · 20 Desember 2026
 
@@ -196,18 +258,18 @@ Prototipe RPG single-player berdasarkan GDD v0.2 dengan Character System v0.4. B
 
 ![Floating City](docs/cityStart.jpg)
 
-## Elite 4★ · Elian, Arthur, Savyra dan Alsar
+## Elite 4★ · Lumien, Arthur, Savyn dan Alsar
 
-Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum summon. Keempatnya berasal dari Solenne. Alsar menggunakan Gravity, sedangkan Elian, Arthur dan Savyra menggunakan Light. Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
+Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum summon. Keempatnya berasal dari Solenne. Alsar menggunakan Gravity, sedangkan Lumien, Arthur dan Savyn menggunakan Light. Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
 
 | Hero | Class | Active | Passive | Ultimate |
 | --- | --- | --- | --- | --- |
-| [Elian](assets/heroes/elian/preview.webp) | Mage | Prism Lance menembakkan laser kuning bertepi biru ke satu musuh | Refraction memperkuat tembakan berturut-turut ke sasaran yang sama | Heavenfall menjatuhkan pilar cahaya ke seluruh barisan musuh |
+| [Lumien](assets/heroes/elian/preview.webp) | Mage | Prism Lance menembakkan laser kuning bertepi biru ke satu musuh | Refraction memperkuat tembakan berturut-turut ke sasaran yang sama | Heavenfall menjatuhkan pilar cahaya ke seluruh barisan musuh |
 | [Arthur](assets/heroes/arthur/preview.webp) | Warrior | Dawn Cross menebas satu musuh dua kali | Sunforged Aegis memberi perisai setiap tiga hit | Solar Crown menghantam radius 175 di titik yang ditandai |
-| [Savyra](assets/heroes/savyra/preview.webp) | Warrior DPS | Dawnpiercer menembus jalur sepanjang 720 unit | Diamond Edge memperkuat tusukan yang menembus setidaknya dua musuh | Celestial Onslaught menyerang satu musuh delapan kali lalu menembus barisan |
+| [Savyn](assets/heroes/savyra/preview.webp) | Warrior DPS | Dawnpiercer menembus jalur sepanjang 720 unit | Diamond Edge memperkuat tusukan yang menembus setidaknya dua musuh | Celestial Onslaught menyerang satu musuh delapan kali lalu menembus barisan |
 | [Alsar](assets/heroes/alsar/preview.webp) | Warrior AoE | Gravitational Cleave menarik musuh di depan | Crushing Weight meledak pada stack kelima | Event Horizon mengumpulkan musuh lalu menghabiskan stack untuk damage tambahan |
 
-Star Summon memberi peluang 1% untuk 4★, masing-masing 0,25% per hero. Setiap tarikan ke-10 menjamin minimal 3★. Tarikan satuan dan ×10 memakai penghitung yang sama. Hero baru tidak otomatis masuk inventaris save lama.
+Peluang 4★ di Star Summon untuk pull 1–70 sebesar 1%, 71–75 sebesar 3%, 76–80 sebesar 5%, 81–85 sebesar 10%, 86–89 sebesar 20% dan pull 90 dijamin 4★. Setiap 4★ termasuk duplikat langsung mereset penghitung 4★. Save lama mulai dari nol untuk penghitung ini. Setiap tarikan ke-10 menjamin minimal 3★. Tarikan satuan dan ×10 memakai penghitung yang sama. Hero baru tidak otomatis masuk inventaris save lama.
 
 ## Floating City dan progres awal
 
@@ -265,7 +327,7 @@ Di [rarityRule](src/characters.js), pengali dasar adalah 1,15 pangkat (bintang �
 
 Buka **Heroes → hero → baris bintang** untuk [membandingkan hero satu class](docs/rarity.jpg) di Lv.20 A0 R0 dengan pasif, tanpa gear atau kota. Hero yang belum dimiliki juga terlihat. **Star Summon → Pool & rules** menampilkan aturan semua tier.
 
-Uji di Tank, Warrior, Assassin dan Archer membandingkan Power terendah tier lebih tinggi dengan Power tertinggi tier di bawahnya dalam class yang sama. Di Lv.20 A0 R0 tanpa gear, selisih 2★ terhadap 1★ sekitar 21–24%, sementara 3★ terhadap 2★ sekitar 13–23%. Dengan enam item Ashen per hero di v8, selisih masing-masing sekitar 6–9% dan 5–7%. Power memperkirakan kontribusi HP, kedua DEF, ATK, healing Support, kecepatan, Crit dan CDR. Skill, kecepatan dan peran tetap memengaruhi hasil pertarungan. Elian menambah pilihan Mage 4★. Support masih tersedia di 3★.
+Uji di Tank, Warrior, Assassin dan Archer membandingkan Power terendah tier lebih tinggi dengan Power tertinggi tier di bawahnya dalam class yang sama. Di Lv.20 A0 R0 tanpa gear, selisih 2★ terhadap 1★ sekitar 21–24%, sementara 3★ terhadap 2★ sekitar 13–23%. Dengan enam item Ashen per hero di v8, selisih masing-masing sekitar 6–9% dan 5–7%. Power memperkirakan kontribusi HP, kedua DEF, ATK, healing Support, kecepatan, Crit dan CDR. Skill, kecepatan dan peran tetap memengaruhi hasil pertarungan. Lumien menambah pilihan Mage 4★. Support masih tersedia di 3★.
 
 Pada simulasi Auto lantai 30 sebelum ekspansi dengan Alden dan Selene A5 R5, skill Lv.10 dan kota maksimal, duo Lv.35 kalah dengan dua senjata Ashen dan menang dengan set lengkap. Di Lv.45 duo menang dengan dua senjata masing-masing, tetapi Selene gugur. Ini satu pola RNG. Uji berikutnya perlu melihat tempo progres setelah mendapat 3★ pertama pada save pemain.
 
@@ -411,13 +473,13 @@ Tower berisi 60 lantai. Gunakan **Enter Tower → Floors** untuk memilih ulang l
 | Lantai | Tema | Miniboss Survival | Boss | Pengawal |
 | --- | --- | --- | --- | --- |
 | 1–10 | Greenveil Woods | Goblin Hexer | Grimjaw, The Goblin Lord | 2 Goblin Raider |
-| 11–20 | Redrock Pass | High Priest | Kragor, The Orc Warchief | Orc Grunt dan Orc Archer |
-| 21–30 | Fanghollow Cave | Broodmother | Vesperfang, The Cave Serpent | 2 Cave Viper |
-| 31–40 | Moonfrost Sanctum | Snow Priest | Winter Regent | 2 Frostguard dan Snow Priest |
-| 41–50 | Ashen Caldera | Pyre Seer | Ember Sovereign | Basalt Hulk dan Pyre Seer |
-| 51–60 | Skyward Citadel | Lich | Dread Knight | Citadel Tank dan Lich |
+| 11–20 | Redrock Pass | High Priest | Kragor, The Orc Warchief | 2 Orc Grunt, Orc Archer, Orc Priest |
+| 21–30 | Fanghollow Cave | Broodmother | Vesperfang, The Cave Serpent | 2 Cave Viper, Crystal Bear, Silkspitter, 2 Gloom Bat |
+| 31–40 | Moonfrost Sanctum | Snow Priest | Winter Regent | 2 Frostguard, Glacier Guard, Rimecaller, Frostfang, Snow Priest |
+| 41–50 | Ashen Caldera | Pyre Seer | Ember Sovereign | Basalt Hulk, 2 Cinder Imp, 2 Ash Prowler, 2 Pyre Seer |
+| 51–60 | Skyward Citadel | Lich | Dread Knight | Citadel Tank, 2 Spire Sentry, 2 Sky Griffin, Bone Archer, Lich |
 
-Ada 42 varian musuh termasuk enam boss dan satu summon. Peta menandai grade tertinggi tiap lantai. Bingkai HP memakai perak untuk Normal, biru muda ◆ untuk Elite, ungu ◆◆ untuk Miniboss dan emas ◆◆◆ untuk Boss. [Formasi](docs/combat.md#aturan-formasi-lantai-boss) menempatkan boss di tengah, Mage, Support dan Archer di belakang serta pengawal lain di depan.
+Ada 42 varian musuh termasuk enam boss dan satu summon. Peta menandai grade tertinggi tiap lantai. Bingkai HP memakai perak untuk Normal, biru muda ◆ untuk Elite, ungu ◆◆ untuk Miniboss dan emas ◆◆◆ untuk Boss. [Formasi](docs/combat.md#aturan-formasi-lantai-boss) menempatkan boss melee di tengah dan Winter Regent di belakang. Preview memakai titik awal simulasi.
 
 Sepuluh tujuan tetap tersedia. Survival muncul di tengah tiap babak dengan satu Miniboss di gelombang awal. Selain Boss Battle dan Elimination ada Hunt, Elite Hunt, Retrieval, Defense tanpa korban, Silence untuk membunuh healer, Sealed tanpa ultimate dan Blitz berbatas waktu.
 
@@ -434,7 +496,7 @@ Satu babak berisi 10 lantai. Dalam tabel ini `c` bernilai 0 hingga 5 sesuai urut
 | Kelipatan 10 | 2 material boss, 1 gear Epic dan tier Daily baru hingga lantai 30 | 1 material boss |
 | Daily | 20 stamina per percobaan, 60 × tier EXP dasar per hero | Material atau Treasury bisa diulang selama stamina cukup |
 
-Tower bebas stamina. Tier Daily 1, 2, 3, 4 tersedia sejak awal dan sesudah menyelesaikan lantai 10, 20, 30. Stamina pulih satu setiap lima menit hingga 120. Hadiah quest setiap kelipatan 10 sampai lantai 60 bisa diklaim sekali.
+Tower bebas stamina. Tier Daily 1, 2, 3, 4 tersedia sejak awal dan sesudah menyelesaikan lantai 10, 20, 30. Stamina pulih satu setiap lima menit hingga 240. Hadiah quest setiap kelipatan 10 sampai lantai 60 bisa diklaim sekali.
 
 [Grimjaw](docs/tower-10.jpg) · [Kragor](docs/tower-20.jpg) · [Vesperfang](docs/tower-30.jpg) · [Winter Regent](docs/tower-40.jpg) · [Ember Sovereign](docs/tower-50.jpg) · [Dread Knight](docs/tower-60.jpg)
 
@@ -445,8 +507,8 @@ Arena boss mengikuti identitas boss di `src/tower.js`. Latar khusus tampil saat 
 Pengguna meminta progres berbasis farming, gacha, gear khusus class bergambar dan berdeskripsi, crafting di Blacksmith dan Alchemy Workshop, pembangunan Floating City, drag and drop, serta upgrade hero dengan efek dan informasi lebih jelas. Angka berikut merupakan pilihan awal implementasi untuk diuji.
 
 - **Hero awal.** Profil baru mendapat 2 hero 1★ sebagai starter, yaitu **Dain** (Warrior) dan **Fenna** (Archer), dengan formasi awal keduanya. Alden, Lyra, Kael, Selene, Aria dan Ren semuanya 3★ permanen dan tersedia melalui Summon. Kartu yang belum dimiliki bisa ditinjau di Heroes.
-- **Summon.** Profil baru mulai dengan 0 gems. Biaya 100 per tarikan, pilihan ×1 atau ×10. Peluang dasar 1★ 69%, 2★ 25%, 3★ 5%, 4★ 1%. Peluang antarhero setara dalam rarity masing-masing. Setiap tarikan ke-10, 20, 30 dan seterusnya memberi hero acak 3★ (99%) atau 4★ (1%). Mendapat hero langka lebih awal tidak mereset hitungan. Save lama melanjutkan garansi yang belum selesai atau memulai siklus baru. Tidak ada transaksi uang asli.
-- **Heroes.** Detail menunjukkan biaya dan hasil berikutnya, termasuk level, skill, cap, pertumbuhan dan jumlah fragment yang bisa digunakan. Efek cahaya dan suara menandai keberhasilan. Level hanya bertambah melalui EXP dari kemenangan di Challenge Floor dan Daily. Hero Lodge memberi tambahan 5% EXP per level bangunan. Dari level skill n, kalikan n + floor((n−1)² / 4) dengan 0,90 untuk Active, 1,20 untuk Ultimate dan 0,65 untuk Passive, lalu bulatkan ke atas dan tambah 1. Total sampai Lv.15 masing-masing 297, 390 dan 220 tomes (907 per hero). Dua upgrade pertama bebas syarat level. Setelah itu, level hero minimal ceil((n−2) × cap A5 / 12). Upgrade lama tetap berlaku. Damage atau heal skill bertambah 15% dari nilai dasar per level, durasi ultimate Tank bertambah 0,3 detik. Pengali dasar 1★ / 2★ / 3★ / 4★ sebesar 100% / 115% / 132% / 152%, dengan growth per level 8,2% / 8,7% / 9,2% / 9,7% di A0.
+- **Summon.** Profil baru mulai dengan 0 gems. Biaya 100 per tarikan, pilihan ×1 atau ×10. Peluang dasar 1★ 69%, 2★ 25%, 3★ 5%, 4★ 1%. Peluang antarhero setara dalam rarity masing-masing. Setiap tarikan ke-10, 20, 30 dan seterusnya memberi minimal 3★ dengan peluang 4★ mengikuti progres pity. Mendapat hero langka lebih awal tidak mereset siklus 10 pull. Save lama melanjutkan garansi yang belum selesai atau memulai siklus baru. Tidak ada transaksi uang asli.
+- **Heroes.** Detail menunjukkan biaya dan hasil berikutnya, termasuk level, skill, cap, pertumbuhan dan jumlah fragment yang bisa digunakan. Efek cahaya dan suara menandai keberhasilan. Level hanya bertambah melalui EXP dari kemenangan di Challenge Floor dan Daily. Hero Lodge memberi tambahan 5% EXP per level bangunan. Dari level skill n, kalikan n + floor((n−1)² / 4) dengan 0,90 untuk Active, 1,20 untuk Ultimate dan 0,65 untuk Passive, lalu bulatkan ke atas dan tambah 1. Total sampai Lv.15 masing-masing 297, 390 dan 220 tomes (907 per hero). Dua upgrade pertama bebas syarat level. Setelah itu, level hero minimal ceil((n−2) × cap A5 / 12). Upgrade lama tetap berlaku. Damage dan healing skill bertambah 10% dari nilai dasar per level, durasi ultimate Tank bertambah 0,3 detik. Pengali dasar 1★ / 2★ / 3★ / 4★ sebesar 100% / 115% / 132% / 152%, dengan growth per level 8,2% / 8,7% / 9,2% / 9,7% di A0.
 - **Formation.** Seret hero dari cadangan ke posisi tujuan atau tukar dua slot. Bisa juga ketuk posisi lalu pilih hero. Tiga preset tetap tersimpan.
 - **Inventory** menampilkan wallet, material dan potion beserta gambar, kegunaan dan sumber. **Gear** menggantikan Forge di menu utama. Filter class lalu seret item ke portrait. Di **Heroes → Equipment**, seret gear yang cocok ke slotnya atau ketuk item untuk membandingkan, memasang atau memindahkannya. Gear yang diganti kembali ke Gear. Senjata dan off hand memakai ikon per class. Armor dan aksesori memakai ikon universal per slot dan region.
 - **City → Blacksmith → Craft gear.** Tersedia 42 kombinasi class dan slot. Normal, Rare dan Epic memerlukan Blacksmith level 1, 2 dan 3. Level 4 memberi diskon gold 10%. Unique dinonaktifkan. Pilih Epic untuk melihat enam set babak dengan 42 kombinasi per set.
@@ -461,7 +523,7 @@ Pengguna meminta progres berbasis farming, gacha, gear khusus class bergambar da
 
 **Target produk.** RPG fantasi PvE single-player berbasis browser, akun dan cloud save, party maksimal lima hero, auto battle real-time dengan skill manual, animasi chibi anime 2D tampak samping. Hero dipanggil dari beragam dunia. Gunakan budaya fantasi dengan pengaruh linguistik beragam tanpa menyamakan asal hero dengan negara nyata. Gacha lokal sudah tersedia sesuai permintaan fase 04. Monetisasi belum diterapkan.
 
-**Status implementasi.** 29 definisi aktif, terdiri dari 6 original, 11 Common Folk, 8 Mercenaries dan 4 Elite. Keenam original adalah 3★ yang dapat diperoleh dari Summon sejak awal, termasuk Ren. Distribusi target awal 36 pendatang di bawah belum menghitung tambahan Elian, Arthur, Savyra dan Alsar. Selene 3★ kelak harus punya ID berbeda dari `original-selene`.
+**Status implementasi.** 29 definisi aktif, terdiri dari 6 original, 11 Common Folk, 8 Mercenaries dan 4 Elite. Keenam original adalah 3★ yang dapat diperoleh dari Summon sejak awal, termasuk Ren. Distribusi target awal 36 pendatang di bawah belum menghitung tambahan Lumien, Arthur, Savyn dan Alsar. Selene 3★ kelak harus punya ID berbeda dari `original-selene`.
 
 **Status playtest.** Hadiah gratis seluruh Common Folk dan Mercenaries serta latihan duplikat Brann dari versi lama telah digantikan oleh Summon. Akun server dan cloud sync masih direncanakan.
 
@@ -741,7 +803,7 @@ Chrome headless melalui node tests/last-hit.cjs lulus untuk kemenangan biasa, ke
 
 Arsip sebelum revisi Diamond. First clear memberi 100 gems per lantai pada bab pertama, naik 100 setiap 10 lantai hingga 600. Total 21.000 gems untuk 60 lantai. Replay tetap seperti sebelumnya. Gems Treasury digandakan untuk tiga kemenangan pertama per hari. Tombol + Gold dan Gems mengarahkan ke Daily. Penukaran gems untuk gold dan stamina dihapus.
 
-First Steps memberi tambahan 1 Stamina Tonic. Second Wind memberi 1 tonic setiap hari setelah menang satu Daily dungeon. Klaim di Quests, gunakan melalui + Stamina untuk memulihkan hingga 60 dengan batas 120. Save lama mulai dengan stok 0 dan tidak mengulang hadiah yang sudah diklaim.
+First Steps memberi tambahan 1 Stamina Tonic. Second Wind memberi 1 tonic setiap hari setelah menang satu Daily dungeon. Klaim di Quests, gunakan melalui + Stamina untuk memulihkan hingga 60 dengan batas 240. Save lama mulai dengan stok 0 dan tidak mengulang hadiah yang sudah diklaim.
 
 Tes game dan progression lulus 70/70. Uji Chrome portrait melalui node tests/rewards.cjs memeriksa akses Daily, klaim, reload, reset harian dan refill. Dampak ke kecepatan summon perlu playtest. Simulasi anggaran lama mendahului revisi ini.
 
@@ -862,3 +924,46 @@ Tower memanggil Dain dan Fenna. Mereka mengenal Player melalui Lumi dan hanya ta
 - Tekan lama Lumi atau buka Settings → Lumi → Game Handbook untuk membaca pelajaran, memutar ulang cerita terbuka dan mengaktifkan kembali petunjuk battle. Save menyimpan pilihan, posisi dialog, langkah formasi, level bangunan dan petunjuk di `p.tutorial`. Akun lama dapat menonton prolog, hanya menerima petunjuk baru atau menonaktifkan tutorial.
 
 Uji Chrome melalui `node tests/tutorial.cjs` pada 1280×720 dan 390×844. Skenario memakai hasil battle dan timer yang dipercepat untuk menguji pemicu, pemulihan setelah reload, perluasan kota, replay dan migrasi. Belum ada playthrough penuh F1–60 atau uji perangkat fisik. Tes terpisah `tests/residents.cjs` masih mengharapkan lebar tetap 92 px sedangkan CSS kota menggunakan lebar relatif terhadap peta. Phase 06 tidak mengubah skala penduduk.
+
+## Formation · 21 Desember 2026
+
+- Maksimal lima hero menempati enam posisi. Tap dua posisi untuk menukar hero, atau pilih posisi lalu tap kartu. Chibi bisa diseret. Di layar sentuh, geser roster untuk menggulir. Arena memakai ukuran cover agar rasio gambar tetap terjaga.
+- Tiga party terpisah. Transfer meminta konfirmasi. Saat membuka save lama, party aktif diprioritaskan, lalu party lain sesuai urutan. Hanya slot duplikat yang dikosongkan. Party kosong tidak bisa memulai battle.
+- Lima koordinat lama dipertahankan untuk menjaga hasil battle. Posisi baru di tengah depan ikut aturan frontline. Preview menunjukkan jalur dan barisan. AI tetap bergerak setelah mulai. Kapasitas sembilan musuh disiapkan tanpa mengubah encounter. Penempatan boss berdasarkan tipe dan balancing wave baru ditunda.
+- 131 tes game, karakter, progression, movement dan defeat lulus. Tutorial desktop dan mobile, drag, tap, transfer, reload serta tampilan portrait dan landscape diperiksa di Chrome. Pengujian perangkat fisik masih terbuka.
+- [Desktop](docs/formation-desktop.jpg) · [Mobile](docs/formation-mobile.jpg) · [Mobile kecil](docs/formation-small.jpg) · [Landscape](docs/formation-landscape.jpg)
+- Formation memainkan dua nada pendek saat memasang, menukar atau memindahkan hero. Uji Web Audio dan interaksi Chrome memastikan aksi gagal, transfer batal, slot yang sama dan Effects nonaktif tidak memicu suara sukses.
+
+### Auto Formation
+
+- Tekan **✦ Auto Formation** untuk menyusun party aktif dan menyimpan hasilnya. **Undo** mengembalikan susunan sebelumnya selama masih di editor yang sama dan belum melakukan perubahan manual.
+- Semua kombinasi hingga lima hero yang tersedia dinilai dari Power termasuk gear, level skill, keseimbangan role, dan sinergi. Tank dan petarung jarak dekat diprioritaskan di depan, Support di belakang tengah. Skor rekomendasi tidak mengubah statistik battle. Rekomendasi bersifat umum dan belum memperhitungkan lawan tiap lantai.
+- Hero party lain dan penambang dilewati. Hero yang kelelahan hanya bisa dipilih otomatis saat menyiapkan Daily. Jika tidak ada kandidat, susunan lama dipertahankan.
+- 43 tes progression lulus. Chrome guest menguji Auto, Undo, isolasi party, reload dan layout pada enam ukuran layar termasuk saat Recall miners tersedia. Belum diuji di perangkat fisik.
+
+### Heroes collection
+- By request, All lists 4★ through 1★ in descending order, preserving catalog order within each rarity. Owned only hides locked previews across tabs and defaults to off on reload.
+- Chrome guest checks passed at 390 and 1366 px for sorting, owned counts, switching to Elite and restoring all 29 cards. Physical devices remain untested.
+Display name changed from Savyra to Savyn Kynhild by request. The savyra ID and asset paths remain unchanged for existing saves.
+
+Renamed Elian to Lumien. The elian save ID and asset folder remain unchanged.
+- Dari Formation, pilih chibi lalu Equipment. Tombol kembali setelah memasang atau melepas gear memulihkan pilihan hero, filter, posisi scroll roster dan konteks lantai. Power dihitung ulang. Alur diuji di Chrome desktop dan mobile emulasi.
+- Kartu hero Equipment kini memakai rasio 3:4 dengan artwork preview yang sama. Tes Equipment lulus dan ukuran kartu Aria diverifikasi pada lebar 320, 390, 844 dan 1366 px di Chrome.
+- Equipment → Auto Equip memilih kombinasi delapan slot dengan Power tertinggi dari gear yang sedang dipakai hero dan gear kosong yang kompatibel. Bonus set, pasangan aksesori dan substat ikut dihitung. Tidak memindahkan gear dari hero lain atau mengganti saat Power sama. Belum mengoptimalkan efek khusus boss. 53 tes equipment/progression serta UI Chrome 1366 dan 390 px lulus, termasuk perbandingan 256 kombinasi.
+- Gear membuka grid hero milik pemain dengan pencarian nama, filter class, dan jumlah slot terisi. Pilih kartu untuk membuka Equipment. Armory menyimpan daftar lengkap dan detail item. Tap slot terisi menampilkan Remove di atasnya, tap di luar atau Escape untuk batal. Uji UI Chrome desktop/mobile lulus, termasuk slot tepi dan roster penuh. Perangkat fisik belum diuji.
+- Remove All di sebelah Auto Equip mengembalikan seluruh gear milik hero terpilih ke Armory. Profil menampilkan username akun tanpa edit, atau nama lokal untuk guest, jumlah hero, dan potret bulat besar dengan ikon pensil untuk memilih hero milik pemain. Tes Equipment desktop/mobile, layout 320–1366 px dan akun simulasi termasuk pemulihan avatar lulus. Belum diuji di server produksi atau perangkat fisik.
+
+## Formasi musuh dan balancing F11–60
+
+- F1–10 dan Daily tetap memakai aturan lama. Mulai F11, briefing dan battle memakai grid 3 × 3. Boss melee bertarung dari tengah dengan jangkauan tambahan, Winter Regent berada di belakang. Kalahkan boss untuk menang tanpa menghabisi pengawal. [Rincian formasi](docs/combat.md#aturan-formasi-lantai-boss) dan [kurva stat](docs/tower-60.md#stat-monster).
+- Survival F15/25/35/45/55 berlangsung 50/60/70/80/90 detik. Gelombang baru tiba tiap 15/13/11/10/8 detik meski musuh lama masih hidup. Peringatan muncul dua detik sebelumnya. Batas aktif 6/7/8/9/9 termasuk summon. Setiap gelombang menambah dua unit dan gelombang terakhir hingga tiga. Kelebihan tidak diantrekan.
+- [Simulasi Auto](tools/formation-balance.cjs) membandingkan [sebelum](docs/formation-before.csv) dan [sesudah](docs/formation-after.csv). Jalankan dengan node tools/formation-balance.cjs. Setiap lantai diuji terpisah tanpa potion dengan investasi per babak yang sama. Tim budget 1★ turun dari 54 ke 50 kemenangan. Tim mixed, original dan alsar masing-masing menang 60 kali. Seluruh 40 hasil F1–10 identik. Hasil deterministik ini tidak mengukur peluang menang akun pemain.
+- Uji terpisah F30 mengikuti posisi dan level screenshot, Power 10.759, tiga fasilitas pendukung level 2. Tanpa gear dan skill level 1 berubah dari menang 101,6 detik menjadi kalah dengan sisa HP boss 5,4%. Tiga Rare per hero (Main Hand, Off Hand, Chest Armor) menang 103,3 detik, skill level 5 saja menang 86,8 detik, kombinasi keduanya menang 80,1 detik.
+- [Tiga simulasi akun](docs/formation-campaign.csv) memakai node tools/tower-run.cjs 3 prepared dengan farming, upgrade, crafting dan potion. Ketiganya menyelesaikan F60. Pantau beban farming F20, F30 dan F60 terutama untuk tim tanpa healer. F60 membutuhkan 10, 31 dan 30 kekalahan sebelum menang.
+- 146 tes logika lulus. Chrome memeriksa briefing dan battle F25/30/40/55/59/60 pada 390 dan 1280 px, peringatan Survival, reward, animasi pengawal serta slow motion. Uji perangkat fisik dan akun produksi belum dilakukan.
+
+### Mail, stamina dan Update Notes
+
+- Welcome Mail yang belum diklaim memberi 1.000 Diamond dan 1.500 Gold. Klaim lama tetap tersimpan. Stamina awal dan maksimum 240, regenerasi 1 per 5 menit, tonic 60, Daily 20.
+- Untuk setiap rilis, ganti id dan highlights pada releaseNotes di src/tutorial.js. Catatan singkat muncul sekali per ID rilis di kota setelah login atau prolog, termasuk guest. seenUpdate disimpan di save pemain saat popup ditampilkan.
+- Uji game (39), reward, city, tutorial 1280/390 dan akun simulasi termasuk login ulang lulus. Belum dirilis ke produksi.

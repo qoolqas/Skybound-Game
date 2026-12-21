@@ -4,18 +4,18 @@ Dibuat dengan ImageGen bawaan. Referensi gaya kartu memakai [Alden](../assets/he
 
 | Hero | Sumber | Hasil di game |
 | --- | --- | --- |
-| Elian | [Kartu](../example/assets/4star/elian/card.png) · [16 pose](../example/assets/4star/elian/sheet.png) | [card](../assets/heroes/elian/card.webp) · [preview](../assets/heroes/elian/preview.webp) · [motion](../assets/heroes/elian/motion.webp) · [actions](../assets/heroes/elian/actions.webp) |
+| Lumien | [Kartu](../example/assets/4star/elian/card.png) · [16 pose](../example/assets/4star/elian/sheet.png) | [card](../assets/heroes/elian/card.webp) · [preview](../assets/heroes/elian/preview.webp) · [motion](../assets/heroes/elian/motion.webp) · [actions](../assets/heroes/elian/actions.webp) |
 | Arthur | [Kartu](../example/assets/4star/arthur/card.png) · [16 pose](../example/assets/4star/arthur/sheet.png) | [card](../assets/heroes/arthur/card.webp) · [preview](../assets/heroes/arthur/preview.webp) · [motion](../assets/heroes/arthur/motion.webp) · [actions](../assets/heroes/arthur/actions.webp) |
 | Alsar | [Kartu dan dua lembar 16 pose](#alsar) | [card](../assets/heroes/alsar/card.webp) · [preview](../assets/heroes/alsar/preview.webp) · [motion](../assets/heroes/alsar/motion.webp) · [actions](../assets/heroes/alsar/actions.webp) · [ultimate](../assets/heroes/alsar/ultimate.webp) |
-| Savyra | JPEG pilihan pemain dan 16 pose baru | [card](../assets/heroes/savyra/card.webp) · [preview](../assets/heroes/savyra/preview.webp) · [motion](../assets/heroes/savyra/motion.webp) · [actions](../assets/heroes/savyra/actions.webp) |
+| Savyn | JPEG pilihan pemain dan 16 pose baru | [card](../assets/heroes/savyra/card.webp) · [preview](../assets/heroes/savyra/preview.webp) · [motion](../assets/heroes/savyra/motion.webp) · [actions](../assets/heroes/savyra/actions.webp) |
 
 ## Kartu
 
 Create one full-bleed vertical 3:4 fantasy RPG hero card illustration 1152 x 1536. Match the two attached style references for anime face, linework, rich painted cel shading, detail and composition, but a new original character with a more epic 4-star splash art presence. Waist-up adult, centered, handsome expressive sharp face and eyes near the upper third, clearly legible as a thumbnail. Dynamic light, gilded glints, deep shadows, incredibly polished. No text, lettering, UI, frames, stars or watermark.
 
-### Elian
+### Lumien
 
-Elian, 29-year-old male light mage scholar with luminous pale buttery blond wavy hair tied in a short low ponytail, long side bangs blowing to left, fine gold drop earring and vivid turquoise eyes, calm and focused. He wears a high-neck deep midnight teal fitted tunic and sweeping white split mantle with intricate gold geometric astrolabe embroidery and cyan diamond clasp, no hat, no staff. His open right hand extended at chest height levitates a radiant golden double-ended diamond prism which refracts a thin horizontal beam of intense yellow sunlight with sapphire edges. In background, colossal concentric golden astronomical rings frame his head against deep cobalt sky and white high observatory spires. A shower of luminous gold prismatic shards.
+Lumien, 29-year-old male light mage scholar with luminous pale buttery blond wavy hair tied in a short low ponytail, long side bangs blowing to left, fine gold drop earring and vivid turquoise eyes, calm and focused. He wears a high-neck deep midnight teal fitted tunic and sweeping white split mantle with intricate gold geometric astrolabe embroidery and cyan diamond clasp, no hat, no staff. His open right hand extended at chest height levitates a radiant golden double-ended diamond prism which refracts a thin horizontal beam of intense yellow sunlight with sapphire edges. In background, colossal concentric golden astronomical rings frame his head against deep cobalt sky and white high observatory spires. A shower of luminous gold prismatic shards.
 
 ### Arthur
 
@@ -25,20 +25,20 @@ Arthur, a powerful adult male blond warrior with short tousled windswept golden 
 
 Create a square, high resolution, TRANSPARENT PNG sprite sheet for a side-scrolling fantasy RPG. Use attached portrait ONLY for identity and costume. EXACTLY 16 small distinct full-body chibi anime game sprites of this same adult hero in a perfectly regular 4 columns x 4 rows grid. No grid lines or labels. Clean dark outline, 2 heads tall, large detailed face, compact limbs, polished bright cel shading like a premium Japanese gacha tactics game. All facing RIGHT in 3/4 profile. Fixed size, eye-level, orthographic view. Each sprite including all weapons fits inside its own square with 9 percent blank padding, strong spacing, no overlaps. Transparent alpha background everywhere. No ground, no shadows, no particles, no VFX, no text, no portraits. Read in row-major order from upper left. Frames 1-6 are a six-frame running cycle with legs alternating and cape trailing, left leg forward, passing, leaping, right leg forward, passing, leaping. Frames 7-12 are a six-frame attack sequence. Frames 13-16 (entire last row) special poses: 13 raises arm high to charge ultimate, 14 defensive guard, 15 reels back eyes closed from hit, 16 knocked out lying flat on ground.
 
-### Elian
+### Lumien
 
-Elian with pale golden ponytail, turquoise eyes, white gold mantle, dark teal tunic, dark boots, no weapon. Attack poses: 7 neutral ready idle, 8 draws arm back, 9 cupping palms to chest, 10 casts by extending open palm straight toward right, 11 leans into spell, 12 relaxes arm.
+Lumien with pale golden ponytail, turquoise eyes, white gold mantle, dark teal tunic, dark boots, no weapon. Attack poses: 7 neutral ready idle, 8 draws arm back, 9 cupping palms to chest, 10 casts by extending open palm straight toward right, 11 leans into spell, 12 relaxes arm.
 
 ### Arthur
 
 Arthur, short spiky blond hair, amber eyes, silver gold armor, flowing royal blue cape and ONE large broad silver greatsword gold hilt, kept fully INSIDE each cell. Attack poses: 7 neutral ready idle, 8 lifts sword, 9 winds back over shoulder, 10 two handed cleave to right, 11 follow through down blade low, 12 recovers.
 
-## Savyra Kynhild
+## Savyn Kynhild
 
 Kartu dan preview memakai gambar kiriman pemain. ImageGen bawaan menggunakan gambar itu untuk identitas dan [actions Arthur](../assets/heroes/arthur/actions.webp) untuk gaya sprite. Jalankan `node tools/pack-heroes.cjs --savyra "card.jpeg" "sheet.png"` dengan Sharp dan PNG transparan 1254 × 1254 dari generasi ini. Koordinat pinggul dan batas sel disesuaikan untuk lembar ini.
 
 ```text
-Create a production-ready square TRANSPARENT PNG 4x4 sprite sheet. Use image 1 as identity for the adult Valkyrie Savyra Kynhild. Use image 2 only as style guide for chibi proportions and crisp shading. EXACTLY SIXTEEN separate complete full-body sprites arranged in FOUR equally spaced columns and FOUR equally spaced rows. Even empty transparent gutters around EVERY sprite. Each character INCLUDING weapon, hair, boots and wings fully contained in its cell. No touching. No background, grid, letters, effects, speed lines, labels, shadows or scenery.
+Create a production-ready square TRANSPARENT PNG 4x4 sprite sheet. Use image 1 as identity for the adult Valkyrie Savyn Kynhild. Use image 2 only as style guide for chibi proportions and crisp shading. EXACTLY SIXTEEN separate complete full-body sprites arranged in FOUR equally spaced columns and FOUR equally spaced rows. Even empty transparent gutters around EVERY sprite. Each character INCLUDING weapon, hair, boots and wings fully contained in its cell. No touching. No background, grid, letters, effects, speed lines, labels, shadows or scenery.
 Side scrolling RPG. Same adult warrior in all cells, chibi game proportions 2.3 heads tall, compact, bold dark outline, vivid cel shading, clean bright readable details. Facing RIGHT in 3/4 profile. Bright rose pink hair flowing back with a braid, violet eyes, slim silver diamond crown, silver armored breastplate and pauldrons with little gold highlights, compact four white feather wings swept back (two on each side), short silver hip armor over navy shorts, clearly visible bare band of thigh above tall silver armored boots with gold knee guards and metal feet. No long skirt or cape covering legs. One straight spear with a large pointed diamond-shaped silver tip on a navy shaft held in gloved hands. Keep spear INSIDE each square cell. Fixed scale.
 Row 1: four distinct RUNNING cycle poses toward right with spear tilted upward, left foot forward, passing, leap, right foot forward.
 Row 2: first two sprites continue the running cycle (passing then leaping), third sprite standing ready idle spear diagonally up, fourth sprite pulls spear back for attack.
@@ -48,10 +48,10 @@ Row 4: four unique action poses: 1 lifts spear overhead to charge ultimate, 2 de
 
 ### Celestial Onslaught
 
-ImageGen bawaan menggunakan lembar sprite Savyra sebelumnya sebagai acuan. Untuk membangun [16 frame ultimate](../assets/heroes/savyra/ultimate.webp), jalankan `node tools/pack-heroes.cjs --onslaught "onslaught.png"` dengan PNG transparan 1254 × 1254 dari generasi ini. Gerakan dan efek mengikuti waktu simulasi.
+ImageGen bawaan menggunakan lembar sprite Savyn sebelumnya sebagai acuan. Untuk membangun [16 frame ultimate](../assets/heroes/savyra/ultimate.webp), jalankan `node tools/pack-heroes.cjs --onslaught "onslaught.png"` dengan PNG transparan 1254 × 1254 dari generasi ini. Gerakan dan efek mengikuti waktu simulasi.
 
 ```text
-Use the reference sprite sheet as the exact character model and art style for a NEW sheet of special attack frames for Savyra. Keep the exact format and proportions: square transparent PNG, EXACTLY 16 separate fully visible game sprites on an evenly spaced 4 COLUMN x 4 ROW GRID with clear empty transparent gaps all around each and absolutely no overlaps. No grid lines, no shadows, backgrounds, text or visual effects. All facing RIGHT in side view with consistent size and feet baseline. Only the same adult chibi Valkyrie with flowing pink hair, thin diamond crown, violet eyes, four white feathery wings, short silver hip plates with navy shorts and visible band of thigh, silver armored knee boots, holding ONE silver diamond spear with dark shaft. Never crop spear tip or wings. Keep within cell. Make dramatic VARIED attack poses. No running, no falling down. This is a 16 frame spear barrage and finisher animation, every row shows four consecutive frames from left to right:
+Use the reference sprite sheet as the exact character model and art style for a NEW sheet of special attack frames for Savyn. Keep the exact format and proportions: square transparent PNG, EXACTLY 16 separate fully visible game sprites on an evenly spaced 4 COLUMN x 4 ROW GRID with clear empty transparent gaps all around each and absolutely no overlaps. No grid lines, no shadows, backgrounds, text or visual effects. All facing RIGHT in side view with consistent size and feet baseline. Only the same adult chibi Valkyrie with flowing pink hair, thin diamond crown, violet eyes, four white feathery wings, short silver hip plates with navy shorts and visible band of thigh, silver armored knee boots, holding ONE silver diamond spear with dark shaft. Never crop spear tip or wings. Keep within cell. Make dramatic VARIED attack poses. No running, no falling down. This is a 16 frame spear barrage and finisher animation, every row shows four consecutive frames from left to right:
 ROW 1, four different wind-up poses: standing poised gripping spear, lifting the spear above head, full wings spread and spear high, then crouched drawing spear firmly back aiming right, bending knees.
 ROW 2: a full spear stab cycle at chest height. 1 coiled spear pulled back, 2 halfway forward, 3 horizontal thrust EXTENDED toward RIGHT, deep lunge with arms straight out, 4 recoiling.
 ROW 3: alternate stab cycle with different aim. 1 leans back, 2 powerful LOW stabbing thrust to the right, 3 withdraws spear, 4 strong upward thrust diagonally right at face height. The straight spear projects far outside her silhouette but stays within each square.
@@ -112,7 +112,7 @@ Precise local anatomy correction to the supplied Zaydan illustration. Keep the s
 
 [Kartu](../assets/heroes/raveen/card.webp) · [Pratinjau penuh](../assets/heroes/raveen/preview.webp) · Warrior AoE 4★
 
-ImageGen bawaan memakai tiga referensi secara berurutan, yaitu ilustrasi kiriman pemain, [Arthur](../assets/heroes/arthur/card.webp) dan [Elian](../assets/heroes/elian/card.webp). Prompt lengkap untuk kartu ini tersimpan di bawah.
+ImageGen bawaan memakai tiga referensi secara berurutan, yaitu ilustrasi kiriman pemain, [Arthur](../assets/heroes/arthur/card.webp) dan [Lumien](../assets/heroes/elian/card.webp). Prompt lengkap untuk kartu ini tersimpan di bawah.
 
 ```text
 Use case: stylized-concept. Adapt the man in reference 1 into one original Skybound Spire 4-star fantasy RPG splash illustration of Raveen Al-Penna, a sweeping melee swordsman. Use reference 1 for his features, understated costume and quiet confidence. Use references 2 and 3 ONLY for the game's anime rendering style, face scale, polished painterly cel shading, delicate ink linework, and dramatic light. Full bleed vertical 3:4, 1152 x 1536, art alone. No letters, text, stars, borders, logos, UI or watermark.

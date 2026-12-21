@@ -23,7 +23,7 @@ test('Starter profile begins with 0 gems, 1-star Dain and Fenna, and clears floo
   const p=seed()
   assert.equal(p.gems,0)
   assert.deepEqual(Object.values(p.heroes).map(h=>h.heroDefinitionId),['dain','fenna'])
-  assert.deepEqual(party(p),[6,7,null,null,null])
+  assert.deepEqual(party(p),[6,7,null,null,null,null])
   assert.equal(p.avatar,6)
   const game=new Battle(p,stageFor(p,1))
   while(!game.result&&game.time<122)game.step(1/60)
@@ -116,7 +116,7 @@ test('Each boss wards once at half HP and doubles the pulse only if unbroken',()
     assert.ok(Math.abs(pulse(false)-2*pulse(true))<=1)
   }
 })
-test('Ultimate charge scales by role for basics, hits and parries and caps at 100',()=>{
+test('Ultimate charge scales by role and caps at each ultimate cost',()=>{
   const p=originalParty(),game=new Battle(p,stageFor(p,10)),boss=game.foes[0]
   for(const h of game.allies){
     const [basic,hit,parry]={Tank:[10,6,17],Support:[12,7,0],Warrior:[14,9,24]}[h.role]||[14,9,0]
@@ -129,9 +129,10 @@ test('Ultimate charge scales by role for basics, hits and parries and caps at 10
     }
     game.damage(boss,h,60,{})
     assert.equal(h.energy,basic+parry+hit,h.role)
-    h.energy=99
+    const cap=h.name==='Aria'?120:100
+    h.energy=cap-1
     game.damage(boss,h,60,{})
-    assert.equal(h.energy,100)
+    assert.equal(h.energy,cap)
   }
 })
 test('Auto-parry is personal, limited to Tank and Warrior, and breaks boss armor',()=>{
@@ -141,8 +142,8 @@ test('Auto-parry is personal, limited to Tank and Warrior, and breaks boss armor
   hit(tank);hit(warrior)
   assert.equal(game.parries,2)
   assert.equal(boss.broken,6)
-  assert.equal(tank.hp,tank.max)
-  assert.equal(warrior.hp,warrior.max)
+  assert.ok(tank.hp<tank.max)
+  assert.ok(warrior.hp<warrior.max)
   hit(tank)
   assert.ok(tank.hp<tank.max)
   for(const h of other){hit(h);assert.ok(h.hp<h.max)}
@@ -253,7 +254,7 @@ test('Daily tiers, local reset and stamina recovery',()=>{
   refresh(p,p.regen+300000)
   assert.equal(p.energy,103)
   refresh(p,p.regen+86400000)
-  assert.equal(p.energy,120)
+  assert.equal(p.energy,240)
   assert.equal(p.daily.length,0)
 })
 test('Equipment belongs to one hero, buffs stats and survives a save round trip',()=>{
@@ -304,7 +305,8 @@ test('The knight hits the defender on the route to the mage. Parry stops the sho
     assert.equal(b.shots.length,parry?1:2)
     if(!parry)assert.equal(b.shots[1].v,mage)
     b.step(.1)
-    assert.equal(tank.hp===tank.max,parry)
+    assert.ok(tank.hp<tank.max)
+    assert.equal(b.parries,Number(parry))
   }
 })
 test('The floor 60 boss actually lands intercepted attacks during live movement',()=>{
@@ -325,15 +327,15 @@ function bossBattle(floor){
 test('Tower expansion opens each new chapter boss with its own guards and attack pattern',()=>{
   for(const [floor,mini,bossName,front,back] of [
     [10,'Goblin Hexer','Grimjaw',['Goblin Raider','Goblin Raider'],[]],
-    [20,'High Priest','Kragor',['Orc Grunt'],['Orc Archer']],
-    [30,'Broodmother','Vesperfang',['Cave Viper','Cave Viper'],[]]
+    [20,'High Priest','Kragor',['Orc Grunt','Orc Grunt'],['Orc Archer','Orc Priest']],
+    [30,'Broodmother','Vesperfang',['Crystal Bear','Gloom Bat','Gloom Bat'],['Silkspitter']]
   ]){
     const wave=bossBattle(floor-5)
     assert.deepEqual(wave.foes.filter(m=>m.grade==='miniboss').map(m=>m.name),[mini])
     const b=bossBattle(floor),[boss,...guards]=b.foes
     assert.equal(boss.name,bossName)
     assert.equal(boss.row,'middle')
-    assert.ok(guards.every(m=>m.grade==='normal'))
+    assert.ok(guards.every(m=>!m.boss))
     const row=r=>guards.filter(m=>m.row===r).map(m=>m.name)
     assert.deepEqual(row('front'),front)
     assert.deepEqual(row('back'),back)
@@ -348,7 +350,8 @@ test('Tower expansion opens each new chapter boss with its own guards and attack
       assert.equal(boss.cast.area.halfAngle,Math.PI/4)
       assert.ok(guards[1].ranged&&guards[1].sniper)
     }else{
-      assert.ok(guards.every(m=>m.flanker&&m.speed>boss.speed))
+      assert.deepEqual(row('middle'),['Cave Viper','Cave Viper'])
+      assert.ok(guards.slice(0,2).every(m=>m.flanker&&m.speed>boss.speed))
       for(const h of b.allies)h.hp=h.max=100000
       boss.nextPulse=0
       b.tick()
@@ -368,12 +371,14 @@ test('Monster grades put one miniboss in the opening survival wave and one besid
     for(const foe of b.foes)foe.hp=0
     b.check()
     assert.equal(b.result,null)
-    assert.ok(b.foes.every(m=>m.grade==='normal'))
+    assert.ok(b.foes.every(m=>!m.hp))
+    b.time=b.nextWave;b.check()
+    assert.ok(b.foes.some(m=>m.hp)&&b.foes.filter(m=>m.hp).every(m=>m.grade==='normal'))
     b.time=b.stage.duration
     b.check()
     assert.equal(b.result,'Victory')
     const room=bossBattle(floor+5)
-    assert.deepEqual(room.foes.map(m=>m.grade),floor===35?['boss','elite','elite','miniboss']:['boss','elite','miniboss'])
+    assert.equal(room.foes.filter(m=>m.grade==='miniboss').length,1)
     const caster=room.foes.at(-1)
     assert.equal(caster.name,name)
     assert.ok(room.foes[1].elite&&room.foes[0].boss&&!caster.boss)
@@ -400,21 +405,22 @@ test('Monster grades keep floor 55 summon on its marked slot and Elite Hunt on e
     assert.equal(hunt.result,'Victory')
   }
 })
-test('Boss formation keeps the boss in the middle and separates both Frostguards',()=>{
+test('Boss formation protects ranged bosses in back and separates both Frostguards',()=>{
   for(const floor of [60,40,50]){
     const b=bossBattle(floor),boss=b.foes[0],caster=b.foes.at(-1)
-    assert.equal(boss.row,'middle')
+    assert.equal(boss.row,floor===40?'back':'middle')
     assert.equal(caster.row,'back')
-    assert.ok(caster.x>boss.x)
-    const guards=b.foes.slice(1,-1)
+    assert.ok(caster.x>=boss.x)
+    const guards=b.foes.filter(m=>m.row==='front')
+    assert.equal(guards.length,3)
     assert.ok(guards.every(g=>g.row==='front'&&g.x<boss.x))
     if(floor===40){
       assert.ok(guards.some(g=>g.y<boss.y)&&guards.some(g=>g.y>boss.y))
-      const [lower,upper]=guards,h=b.allies[2]
+      const [lower,upper,center]=guards,h=b.allies[2]
       const shoot=()=>b.impact(b.makeStrike(h,caster,1))
       shoot()
       assert.ok(upper.hp<upper.max&&lower.hp===lower.max)
-      upper.hp=0
+      upper.hp=0;center.hp=0
       shoot()
       assert.ok(lower.hp<lower.max&&caster.hp===caster.max)
       shoot()
@@ -424,9 +430,9 @@ test('Boss formation keeps the boss in the middle and separates both Frostguards
 })
 test('Boss escorts block one frontal hit each, allow follow-ups, flanks and area hits, and leave with the boss',()=>{
   for(const [floor,names] of [
-    [60,['Dread Knight','Citadel Tank','Lich']],
-    [40,['Winter Regent','Frostguard','Frostguard','Snow Priest']],
-    [50,['Ember Sovereign','Basalt Hulk','Pyre Seer']]
+    [60,['Dread Knight','Citadel Tank','Spire Sentry','Spire Sentry','Sky Griffin','Sky Griffin','Bone Archer','Lich']],
+    [40,['Winter Regent','Frostguard','Frostguard','Glacier Guard','Rimecaller','Frostfang','Snow Priest']],
+    [50,['Ember Sovereign','Basalt Hulk','Cinder Imp','Cinder Imp','Ash Prowler','Ash Prowler','Pyre Seer','Pyre Seer']]
   ]){
     const b=bossBattle(floor),[boss,guard]=b.foes,caster=b.foes.at(-1),h=b.allies[3]
     h.y=guard.y
@@ -436,6 +442,8 @@ test('Boss escorts block one frontal hit each, allow follow-ups, flanks and area
     assert.ok(guard.hp<guard.max)
     assert.equal(caster.hp,caster.max)
     if(floor===40){
+      shoot()
+      assert.ok(b.foes[3].hp<b.foes[3].max)
       shoot()
       assert.ok(b.foes[2].hp<b.foes[2].max)
       assert.equal(caster.hp,caster.max)
@@ -465,10 +473,10 @@ test('Boss escorts block one frontal hit each, allow follow-ups, flanks and area
   }
 })
 test('Boss Lich alone raises one Hollow Knight, reuses only its slot and stops on death',()=>{
-  const b=bossBattle(60),[boss,guard,lich]=b.foes
+  const b=bossBattle(60),[boss,guard]=b.foes,lich=b.foes.at(-1)
   for(const h of b.allies)h.hp=h.max=100000
-  b.step(9)
-  const knight=b.foes[3]
+  b.step(10)
+  const knight=b.foes[8]
   assert.equal(knight.name,'Hollow Knight')
   assert.ok(boss.turn>=3)
   assert.ok(!b.foes.some(m=>m.id===3))
@@ -480,15 +488,15 @@ test('Boss Lich alone raises one Hollow Knight, reuses only its slot and stops o
   assert.ok(lich.cast.summon)
   b.time=lich.cast.release
   b.release(lich)
-  assert.equal(b.foes.length,4)
+  assert.equal(b.foes.length,9)
   assert.equal(b.foes[1],guard)
-  assert.notEqual(b.foes[3],knight)
-  assert.equal(b.foes[3].name,'Hollow Knight')
+  assert.notEqual(b.foes[8],knight)
+  assert.equal(b.foes[8].name,'Hollow Knight')
   b.damage(b.allies[0],lich,1e6,{})
-  assert.ok(b.foes[3].hp)
+  assert.ok(b.foes[8].hp)
 })
 test('Boss summon is deferred for pulse and ward, and cancelled if the Lich dies mid-cast',()=>{
-  const b=bossBattle(60),[boss,,lich]=b.foes
+  const b=bossBattle(60),[boss]=b.foes,lich=b.foes.at(-1)
   b.time=10
   b.basic(lich)
   assert.ok(!lich.cast)
@@ -501,10 +509,10 @@ test('Boss summon is deferred for pulse and ward, and cancelled if the Lich dies
   b.damage(b.allies[0],lich,1e6,{})
   assert.equal(lich.cast,null)
   b.step(2)
-  assert.equal(b.foes.length,3)
+  assert.equal(b.foes.length,8)
 })
 test('Boss Winter Regent casts ranged magic and Glacial Spire checks the marked ground on release',()=>{
-  const b=bossBattle(40),[regent,,,priest]=b.foes,[,,a,h]=b.allies
+  const b=bossBattle(40),[regent]=b.foes,priest=b.foes.at(-1),[,,a,h]=b.allies
   assert.equal(regent.role,'Mage')
   assert.ok(regent.ranged&&regent.reach>500)
   Object.assign(h,{x:540,y:400,magicDef:0,physicalDef:999,evasion:0,max:2000,hp:2000})
@@ -515,7 +523,7 @@ test('Boss Winter Regent casts ranged magic and Glacial Spire checks the marked 
   const bolt=b.shots.pop()
   assert.ok(bolt.travel&&bolt.impact>b.time)
   b.impact(bolt)
-  assert.equal(h.max-h.hp,regent.atk)
+  assert.equal(h.max-h.hp,Math.round(regent.atk*1.25))
   b.time=3
   b.basic(regent)
   assert.equal(regent.cast.name,'Glacial Spire')
@@ -534,7 +542,7 @@ test('Boss Winter Regent casts ranged magic and Glacial Spire checks the marked 
   assert.ok(Math.abs(reduced-(regent.max-regent.hp-reduced)*.3)<1)
 })
 test('Boss Cinder Slam hits the forward cone only and Hulk stun avoids Firestorm',()=>{
-  const b=bossBattle(50),[boss,hulk,seer]=b.foes,[front,side,rear,near,far]=b.allies
+  const b=bossBattle(50),[boss,hulk]=b.foes,seer=b.foes.at(-1),[front,side,rear,near,far]=b.allies
   Object.assign(boss,{x:650,y:400,focus:front,turn:1,next:0})
   for(const [h,x,y] of [[front,500,400],[side,620,510],[rear,760,400],[near,420,325],[far,200,400]]){
     Object.assign(h,{x,y,evasion:0,parryReady:100})
@@ -584,3 +592,127 @@ test('DPS ranks effective enemy HP lost, including counters, without changing pa
   assert.deepEqual(b.allies.map(h=>h.id),slots)
 })
 
+
+test('Swarm deadlines overlap living waves, cap simultaneous enemies and never bank overflow',()=>{
+  for(const [floor,duration,interval,limit] of [[15,50,15,6],[25,60,13,7],[35,70,11,8],[45,80,10,9],[55,90,8,9]]){
+    const b=bossBattle(floor),opening=b.foes.slice()
+    assert.equal(b.stage.duration,duration)
+    assert.deepEqual(b.stage.swarm,{interval,limit})
+    assert.ok(!b.stage.hint.includes('35 seconds'))
+    b.time=interval-.01;b.check()
+    assert.deepEqual(b.foes,opening)
+    for(let t=interval;t<duration;t+=interval){
+      b.time=t;b.check()
+      assert.ok(opening.every(m=>b.foes.includes(m)))
+      assert.ok(b.foes.length<=limit)
+      assert.equal(b.nextWave,t+interval)
+      if(t===interval)assert.equal(b.foes.length,opening.length+2)
+    }
+    assert.equal(b.foes.length,limit)
+    b.foes[0].hp=0;b.check()
+    assert.equal(b.foes[0].hp,0)
+    b.time=duration;b.check()
+    assert.equal(b.result,'Victory')
+  }
+  const b=bossBattle(5)
+  assert.equal(b.stage.duration,30)
+  b.foes.forEach(m=>m.hp=0)
+  b.check()
+  assert.ok(b.foes.every(m=>m.hp>0))
+})
+
+test('Tower cells are distinct, melee reach does not enable kiting and boss death ends combat',()=>{
+  for(let f=11;f<=60;f++){
+    const b=bossBattle(f)
+    assert.equal(new Set(b.formation.map(m=>m.cell)).size,b.foes.length)
+    assert.ok(b.formation.every(m=>m.cell>=0&&m.cell<9))
+    if(!b.stage.boss)continue
+    const boss=b.foes[0]
+    assert.equal(boss.ranged,f===40)
+    assert.equal(boss.reach,({20:230,30:225,40:630,50:235,60:240})[f])
+    boss.hp=0;b.check()
+    assert.equal(b.result,'Victory')
+    assert.ok(b.foes.slice(1).every(m=>m.hp))
+  }
+})
+
+test('Lich summons respect the swarm cap and can reclaim a fallen slot',()=>{
+  const b=bossBattle(55),lich=b.foes[2]
+  for(const t of [8,16,24]){
+    b.time=t
+    b.check()
+  }
+  assert.equal(b.foes.length,9)
+  b.basic(lich)
+  assert.ok(!lich.cast?.summon)
+  b.foes[0].hp=0
+  b.basic(lich)
+  assert.equal(lich.cast.summon,18)
+  b.time=lich.cast.release
+  b.release(lich)
+  assert.equal(b.foes.length,9)
+  assert.equal(b.foes[0].id,18)
+})
+
+test('Boss basics ramp after F10, retain mitigation and grant parry energy only once',()=>{
+  for(const [floor,damage,blocked] of [[10,800,200],[20,900,225],[30,1000,250],[60,1000,250]]){
+    const p=originalParty(),b=new Battle(p,stageFor(p,floor))
+    const [tank]=b.allies,boss=b.foes[0]
+    Object.assign(tank,{hp:10000,max:10000,physicalDef:0,magicDef:0,evasion:0,taunt:2})
+    Object.assign(boss,{crit:0,accuracy:100,venom:true})
+    const hit={u:boss,v:tank,raw:1600}
+    b.impact(hit)
+    assert.equal(tank.hp,10000-blocked)
+    assert.equal(tank.energy,17)
+    assert.ok(!tank.poison)
+    b.impact(hit)
+    assert.equal(tank.hp,10000-blocked-damage)
+    assert.equal(tank.poison.damage,160)
+    b.impact({...hit,special:true})
+    assert.equal(tank.hp,10000-blocked-damage-800)
+  }
+})
+test('Normal enemies also deal 25% through parry, and Daybreak costs 120 for 6.5x healing',()=>{
+  const p=originalParty(),b=new Battle(p,stageFor(p,1))
+  const tank=b.allies[0],aria=b.allies.find(a=>a.role==='Support')
+  Object.assign(tank,{max:4000,hp:2500,physicalDef:0,magicDef:0})
+  b.foes[0].crit=0
+  b.impact({u:b.foes[0],v:tank,raw:400})
+  assert.equal(tank.hp,2400)
+  Object.assign(aria,{energy:119,healingPower:87,healingBonus:0})
+  assert.equal(b.use(aria.id,true),false)
+  aria.energy=120
+  assert.ok(b.use(aria.id,true))
+  assert.equal(tank.hp,2400+566)
+  assert.equal(aria.energy,0)
+})
+test('Active and ultimate healing and damage gain 10% of base per level',()=>{
+  for(const level of [1,5,15]){
+    for(const ult of [false,true]){
+      const p=originalParty(),b=new Battle(p,stageFor(p,30))
+      const [tank]=b.allies,aria=b.allies.find(a=>a.role==='Support')
+      Object.assign(tank,{max:10000,hp:5000})
+      Object.assign(aria,{energy:120,healingPower:100,healingBonus:0})
+      aria.skillLevels[ult?'ultimate':'active']=level
+      assert.ok(b.use(aria.id,ult))
+      assert.equal(tank.hp,5000+(ult?65:60)*(level+9))
+    }
+  }
+  const p=originalParty(),b=new Battle(p,stageFor(p,30)),warrior=b.allies.find(h=>h.role==='Warrior')
+  warrior.skillLevels.active=5
+  assert.equal(b.makeStrike(warrior,b.foes[0],1,{skill:true}).raw,warrior.physicalAtk*1.4)
+  warrior.skillLevels.ultimate=15
+  assert.equal(b.makeStrike(warrior,b.foes[0],1,{skill:true,ult:true}).raw,warrior.physicalAtk*2.4)
+  assert.equal(b.makeStrike(warrior,b.foes[0],1).raw,warrior.atk)
+})
+test('Daybreak gives a fixed 5% for seven seconds even at higher skill levels',()=>{
+  const p=originalParty(),b=new Battle(p,stageFor(p,30))
+  const aria=b.allies.find(a=>a.role==='Support'),h=b.allies[0]
+  aria.energy=120
+  aria.skillLevels.ultimate=5
+  b.use(aria.id,true)
+  const attack=()=>b.makeStrike(h,b.foes[0],1).raw
+  assert.equal(attack(),h.atk*1.05)
+  b.time=7
+  assert.equal(attack(),h.atk)
+})

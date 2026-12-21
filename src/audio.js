@@ -172,6 +172,12 @@ function playCue(fx,t,kind,e){
     case 'tap':
       air(t,2200,820,.054,.09);ring(680,.047,0,.087);ring(1020,.025,.012,.092)
       break
+    case 'deploy':
+      pitch('sine',310,105,t,.105,.14)
+      ring(587.33,.093,.018,.18)
+      ring(880,.085,.09,.31)
+      ring(1760,.026,.095,.19)
+      break
     case 'forge':
       drum(t,97,.23);air(t,5100,1100,.27,.22);ring(794,.105);ring(1856,.05,.03,.69)
       break

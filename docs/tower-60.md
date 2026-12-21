@@ -5,14 +5,14 @@ Enam babak memakai struktur 10 lantai. Pilih **Enter Tower → Floors** untuk re
 | Lantai | Tema | Miniboss Survival | Boss | Pengawal |
 | --- | --- | --- | --- | --- |
 | 1–10 | Greenveil Woods | Goblin Hexer | Grimjaw, The Goblin Lord | 2 Goblin Raider |
-| 11–20 | Redrock Pass | High Priest | Kragor, The Orc Warchief | Orc Grunt dan Orc Archer |
-| 21–30 | Fanghollow Cave | Broodmother | Vesperfang, The Cave Serpent | 2 Cave Viper |
-| 31–40 | Moonfrost Sanctum | Snow Priest | Winter Regent | 2 Frostguard dan Snow Priest |
-| 41–50 | Ashen Caldera | Pyre Seer | Ember Sovereign | Basalt Hulk dan Pyre Seer |
-| 51–60 | Skyward Citadel | Lich | Dread Knight | Citadel Tank dan Lich |
+| 11–20 | Redrock Pass | High Priest | Kragor, The Orc Warchief | 2 Orc Grunt, Orc Archer, Orc Priest |
+| 21–30 | Fanghollow Cave | Broodmother | Vesperfang, The Cave Serpent | 2 Cave Viper, Crystal Bear, Silkspitter, 2 Gloom Bat |
+| 31–40 | Moonfrost Sanctum | Snow Priest | Winter Regent | 2 Frostguard, Glacier Guard, Rimecaller, Frostfang, Snow Priest |
+| 41–50 | Ashen Caldera | Pyre Seer | Ember Sovereign | Basalt Hulk, 2 Cinder Imp, 2 Ash Prowler, 2 Pyre Seer |
+| 51–60 | Skyward Citadel | Lich | Dread Knight | Citadel Tank, 2 Spire Sentry, 2 Sky Griffin, Bone Archer, Lich |
 
-- Lantai 5, 15, 25, 35, 45 dan 55 memakai Survival selama 30, 35, 40, 35, 40 dan 45 detik. Hanya gelombang pertama yang memiliki Miniboss.
-- Boss selalu di tengah. Tiga babak pertama memakai pengawal Normal sesuai rancangan. Raider bertarung jarak dekat, Archer di belakang dan Viper mengejar backline. Babak 4–6 memakai Elite di depan dan Miniboss di belakang. Lich bisa memanggil satu Hollow Knight. [Mekanik lengkap](combat.md#boss-dan-pengawal).
+- Lantai 5, 15, 25, 35, 45 dan 55 memakai Survival selama 30, 50, 60, 70, 80 dan 90 detik. Mulai F15, bala bantuan tiba tiap 15, 13, 11, 10 dan 8 detik dengan batas 6, 7, 8, 9 dan 9 musuh aktif. Hanya gelombang pertama yang memiliki Miniboss.
+- Boss melee di tengah, Winter Regent di belakang. Kematian boss langsung menentukan kemenangan. Lich memiliki satu slot summon di F60. [Formasi dan jangkauan](combat.md#aturan-formasi-lantai-boss).
 - Goblin dan Dire Wolf membuka Greenveil bersama. Goblin Shaman dan Thornbark melengkapi hutan. Redrock menambahkan Orc Priest dan Redrock Rhino. Fanghollow menyertakan Gloom Bat, Crystal Bear dan Silkspitter. Spire Sentry dan Sky Griffin mengisi peran melee dan flanker di Citadel.
 - Grimjaw, Kragor dan Vesperfang memakai ukuran gambar 124% dari skala boss biasa. Jangkauan serangan dan posisi kaki tetap ditentukan oleh simulasi. Ada 16 atlas gerak baru dan tiga varian Miniboss dengan warna berbeda. [Sumber dan prompt](tower-art-60.md).
 
@@ -27,24 +27,26 @@ Tabel di `src/tower.js` menyimpan basis per spesies. `monsterStats` di `src/comb
 | Miniboss | ×2,60 | ×1,22 | +4 |
 | Boss | ×8,40 | ×1,92 | +6 |
 
-Lantai 1 memakai faktor 1 untuk HP dan ATK. Tiap langkah menambah faktor sesuai babak tujuan. Contohnya faktor HP lantai 10 sebesar 2,26 naik ke 2,54 pada lantai 11. DEF bertambah 2 setiap memasuki babak baru.
+Sebelum kurva tambahan, lantai 1 memakai faktor 1 untuk HP dan ATK. Tiap langkah menambah faktor sesuai babak tujuan. Contohnya faktor HP lantai 10 sebesar 2,26 naik ke 2,54 pada lantai 11. DEF bertambah 2 setiap memasuki babak baru.
 
 | Babak | Tambahan HP per langkah | Tambahan ATK per langkah | HP / ATK akhir babak | Tambahan DEF | Ward | Stat boss akhir HP / ATK / DEF |
 | --- | ---: | ---: | --- | ---: | ---: | --- |
 | Greenveil | 0,14 | 0,13 | 2,26 / 2,17 | 0 | 8% | 11.770 / 308 / 18 |
-| Redrock | 0,28 | 0,20 | 5,06 / 4,17 | 2 | 10% | 26.778 / 600 / 26 |
-| Fanghollow | 0,42 | 0,20 | 9,26 / 6,17 | 4 | 12% | 56.393 / 829 / 26 |
-| Moonfrost | 0,56 | 0,20 | 14,86 / 8,17 | 6 | 15% | 73.022 / 1.067 / 29 |
-| Ashen | 0,70 | 0,20 | 21,86 / 10,17 | 8 | 20% | 123.028 / 1.425 / 36 |
-| Skyward | 0,84 | 0,20 | 30,26 / 12,17 | 10 | 22% | 180.471 / 1.823 / 32 |
+| Redrock | 0,28 | 0,20 | 5,06 / 4,17 | 2 | 10% | 31.009 / 649 / 26 |
+| Fanghollow | 0,42 | 0,20 | 9,26 / 6,17 | 4 | 12% | 80.332 / 985 / 26 |
+| Moonfrost | 0,56 | 0,20 | 14,86 / 8,17 | 6 | 15% | 136.110 / 1.293 / 29 |
+| Ashen | 0,70 | 0,20 | 21,86 / 10,17 | 8 | 20% | 290.283 / 2.337 / 36 |
+| Skyward | 0,84 | 0,20 | 30,26 / 12,17 | 10 | 22% | 423.969 / 4.196 / 32 |
+
+Kolom faktor di atas adalah basis sebelum kurva babak. Setelah F10, HP juga dikalikan 1,007^d dan ATK 1,00385^d. Nilai d adalah lantai dikurangi 10 untuk boss dan 55% dari nilai itu untuk unit lain. roomBudget di src/combat.js membagi ulang kekuatan ruangan F30–60 untuk mengimbangi tambahan pengawal. Kolom stat terakhir sudah mencakup semua faktor.
 
 Ward aktif sekali di ambang 50% HP. Pecahkan dalam 4 detik untuk mencegah damage area ganda. Daily mempertahankan empat tier dan kurva terpisah.
 
 ## Equipment Epic
 
-Mulai lantai 20, setiap Epic dari babak sebelumnya atau yang lebih tinggi memberi pemakainya +15% damage ke boss dan −15% damage dari hit ultimate boss. Dua slot berbeda menjumlahkan bonus menjadi +30% dan −30%. Bonus tidak berlaku pada pengawal, serangan biasa, racun susulan, lantai nonboss atau Daily. Set lama tetap memberi stat dan bonus set. Lihat [hasil balancing akun baru](boss-balance.md).
+Mulai lantai 20, setiap bagian inti Epic dari babak sebelumnya atau lebih tinggi memberi +5% damage ke boss dan −5% damage dari hit ultimate boss. Maksimal dua slot, total +10% dan −10%. Bonus tidak berlaku pada pengawal, serangan biasa, racun susulan, lantai nonboss atau Daily. Set lama tetap memberi stat dan bonus set. Lihat [hasil balancing akun baru](boss-balance.md).
 
-Satu tier per 10 lantai, dengan enam class dan tujuh slot per set. Boss memberi satu Epic sesuai class hero pertama dalam formasi saat kemenangan pertama, plus dua material. Replay memberi satu material. Blacksmith Lv.3 memerlukan satu material yang cocok, gold sebesar 900 + 30 × lantai boss, serta ore sebesar 12 + 0,4 × lantai boss. Tambahkan 2 ore untuk Main Hand dan Off Hand. Blacksmith Lv.4 memberi diskon gold 10%.
+Satu tier per 10 lantai, dengan enam class, enam slot inti dan dua aksesori per set. Boss memberi satu Epic sesuai class hero pertama dalam formasi saat kemenangan pertama, plus dua material. Replay memberi satu material. Blacksmith Lv.3 memerlukan satu material yang cocok, gold sebesar 900 + 30 × lantai boss, serta ore sebesar 12 + 0,4 × lantai boss. Tambahkan 2 ore untuk Main Hand dan Off Hand. Blacksmith Lv.4 memberi diskon gold 10%.
 
 | Tier | Set | ATK tangan atau aksesori | ATK armor | DEF helm, dada, kaki | HP dada, kaki, sepatu, aksesori |
 | ---: | --- | ---: | ---: | ---: | ---: |

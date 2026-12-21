@@ -10,7 +10,7 @@ const path=require('node:path')
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     const tap=cmd=>page.locator('[data-do="'+cmd+'"]:visible').last().tap({timeout:4000})
-    await page.goto(pathToFileURL(path.resolve('index.html')).href)
+    await page.goto(pathToFileURL(path.resolve('index.html')).href+'?guest')
     await page.evaluate(()=>tutorial.disable())
     for(const [width,height] of [[320,568],[360,640],[390,740],[390,844],[430,932]]){
       await page.setViewportSize({width,height})

@@ -44,7 +44,7 @@ const lumi=(()=>{
     if(taps>=5)return speak('angry','My ears need a break!')
     if(taps>=3)return speak('laugh','That tickles!')
     if(taps===2)return speak('excited','Ready for an adventure?')
-    if(!line){line=1;return speak('map','Hi, '+p.name+'! I’m Lumi. Let’s climb the Spire together.')}
+    if(!line){line=1;return speak('map','Hi, '+playerName()+'! I’m Lumi. Let’s climb the Spire together.')}
     speak(...lines[line++%lines.length])
   }
   // Keep the guide between the HUD and city controls, including after rotation.

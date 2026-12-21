@@ -1,4 +1,22 @@
 'use strict'
+// Change the id and highlights together when shipping a new release.
+const releaseNotes={
+  id:'formation-gear-1',
+  highlights:[
+    ['Formation','Choose five heroes for six positions, or let Auto Formation build your party.'],
+    ['Equipment','Open Gear to pick a hero, then use Auto Equip or Remove All.'],
+    ['Rewards','Stamina now caps at 240. Unclaimed welcome gifts include 1,000 Diamonds.']
+  ]
+}
+function showUpdateNotes(resume){
+  if(p.seenUpdate===releaseNotes.id)return resume()
+  page='updateNotes'
+  panel('Update Notes',releaseNotes.highlights.map(([title,copy])=>
+    '<section><h3>'+title+'</h3><p>'+copy+'</p></section>').join('')+action('Got it','close'))
+  p.seenUpdate=releaseNotes.id
+  save()
+  modal.addEventListener('close',resume,{once:true})
+}
 // Keep all checkpoints on this account. Replays deliberately have no checkpoint.
 const tutorial=(()=>{
   const t=p.tutorial??={legacy:true}
@@ -81,7 +99,7 @@ const tutorial=(()=>{
   }
   function walk(step='tower'){
     const fenna=ownedIds().find(i=>heroFor(i).id==='fenna')
-    const back=party(p).indexOf(fenna)>=2
+    const back=backSlot(party(p).indexOf(fenna))
     const steps={
       tower:['.enter[data-do="tower"]','Enter the Tower','Tap the gate to visit the Spire.','challenge'],
       challenge:['#towerModes [data-do="challenge"]','Challenge Tower','Preview your next floor before you climb.',back?'fight':'edit'],
@@ -110,7 +128,7 @@ const tutorial=(()=>{
     const index=t.intro?0:t.story
     skyStory.play(index,()=>{
       t.intro=false;t.story=null;t.pos=t.answer=0
-      if(!index&&!p.clear){t.route=true;formationFilter=-1;enterCity();walk()}
+      if(!index&&!p.clear){t.route=true;formationFilter=-1;enterCity();showUpdateNotes(()=>walk())}
       else if(index){t.home=index;home()}
       save()
     },(pos,answer)=>{t.pos=pos;t.answer=answer;save()},t.pos,t.answer)
@@ -310,6 +328,11 @@ const tutorial=(()=>{
     if(cmd==='skip')disable()
   }
   function start(){
+    if(!t.off&&t.intro)play()
+    else showUpdateNotes(resumeCity)
+    setInterval(tick,800)
+  }
+  function resumeCity(){
     if(t.legacy){
       for(const [key,row] of Object.entries(lessons))if(row[3]())seen[key]=true
       for(const [key,f] of Object.entries({auto:1,focus:2,skill:4,survival:5,prep:9,boss:10,ward:10,break:10}))if(p.clear>=f)seen[key]=true
@@ -326,7 +349,6 @@ const tutorial=(()=>{
       else if(t.route&&!p.clear)restoreWalk()
       else if(t.home)home()
     }
-    setInterval(tick,800)
   }
   return {start,menu,command,disable,clear,completed,result,battle,targeted:resume,get holding(){return holding},returnCity(){tipShown=false}}
 })()
