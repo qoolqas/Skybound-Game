@@ -25,6 +25,7 @@ test('Achievements pay only Diamonds, preserve old claims and never pay twice',(
   const p=seed()
   p.gems=1234
   p.quests.push('award-kills-100')
+  p.quests.push('award-heroes-27')
   countActivity(p,{kills:5000})
   const q=decodeSave(JSON.stringify(p))
   const awards=questBook(q).filter(row=>row.tab==='Achievements')
@@ -32,6 +33,8 @@ test('Achievements pay only Diamonds, preserve old claims and never pay twice',(
   for(const row of awards)assert.deepEqual(Object.keys(row.loot),['gems'])
   assert.equal(awards.reduce((sum,row)=>sum+row.loot.gems,0),9400)
   assert.deepEqual(claimQuests(q,'award-kills-100'),{})
+  assert.ok(get(q,'award-heroes-27').claimed)
+  assert.deepEqual(claimQuests(q,'award-heroes-27'),{})
   assert.deepEqual(claimQuests(q,'award-kills-5000'),{gems:800})
   assert.equal(q.gems,2034)
   assert.deepEqual(claimQuests(decodeSave(JSON.stringify(q)),'award-kills-5000'),{})

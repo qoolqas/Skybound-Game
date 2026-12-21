@@ -27,7 +27,6 @@ details summary{color:#bce5ff;cursor:pointer}
 .pullGrid>div{text-align:center;color:var(--gold);animation:reveal .5s calc(.1s * var(--order)) backwards}
 .pullGrid strong{display:block;margin:5px 0}
 @keyframes reveal{from{transform:translateY(18px) rotateY(68deg);opacity:0;filter:brightness(3)}}
-.loadout{display:grid;gap:4px;text-align:center;margin:10px 0}
 .upgradeRow{display:grid;grid-template-columns:8.2em 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #b7bde331}
 .upgradeRow button{padding:8px 4px}
 .upgradeFx{position:absolute;pointer-events:none;top:29%;left:50%;transform:translate(-50%,-50%);padding:14px 20px;text-align:center;
@@ -39,8 +38,8 @@ details summary{color:#bce5ff;cursor:pointer}
 .resourceGrid,.gearGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;margin-top:8px}
 .resourceGrid>div,.itemInfo{display:flex;align-items:center;gap:10px}
 .resourceGrid img,.itemInfo img{width:52px;flex-shrink:0}
-.resourceGrid b,.gearTile>small{color:#ffdf99}
-.resourceGrid p,.gearTile p{font-size:.86em}
+.resourceGrid b{color:#ffdf99}
+.resourceGrid p{font-size:.86em}
 .gearTile{text-align:left}
 .gearTile>small{display:block;text-align:right}
 .gearPic{border:1px solid currentColor;border-radius:7px;background:radial-gradient(#63729788,#0e1a35);padding:1px}
@@ -370,4 +369,57 @@ dialog.journal{height:min(94dvh,850px)}
 @media(max-height:480px){
  .journal .heading,.qFooter{padding-block:4px}
  .journal nav button{padding-block:6px}
+}
+
+/* Armory and hero equipment */
+.armory .body,.equipmentView .body{gap:12px;padding:clamp(12px,2vw,22px)}
+.armory .targets{display:flex;gap:9px;overflow-x:auto;padding:4px 3px 9px;scrollbar-width:thin}
+.targets button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 14px;background:#0b2040;border:1px solid #7693bb60;border-radius:10px;flex:none}
+.targets button:hover,.gearTile:hover{border-color:var(--gold)}
+.targets small,.gearTile small,.gearProfile small{display:block}
+.targets .face{width:40px}
+.gearFilters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative}
+.gearFilters nav{display:flex;gap:16px;flex:auto;border-bottom:1px solid #86add448}
+.gearFilters nav button{color:#bfd1e9;padding:9px 3px;border-bottom:2px solid transparent}
+.gearFilters nav .active{color:var(--gold);border-color:currentColor}
+.gearFilters summary,.gearSets summary{padding:8px}
+.gearFilters details[open]{display:contents}
+.gearFilters details>div{width:100%;padding:10px;background:#07183285;border-radius:8px;display:grid;gap:10px}
+.gearGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px}
+.gearTile{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-color:#8eb6e435;font-size:.93em}
+.gearTile .gearPic{width:46px;margin:0}
+.gearTile strong{color:#ffdb85}
+.gearTile>small{color:#90dabd}
+.gearOwner{display:grid;justify-items:center;gap:2px}
+.gearOwner .face{width:28px;border-width:1px}
+.gearProfile{display:grid;grid-template-columns:29% minmax(0,1fr);gap:18px;align-items:start;container-type:inline-size}
+.gearProfile figure{margin:0;border:1px solid #ddb874;border-radius:12px;position:relative;overflow:hidden;background:#091934;height:260px}
+.gearProfile figure img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
+.gearProfile figcaption{position:absolute;inset:auto 0 0;padding:40px 10px 10px;background:linear-gradient(transparent,#04152def 65%)}
+.gearProfile figcaption b{font: bold 1.35em var(--serif);color:var(--gold)}
+.gearProfile summary{padding-top:6px}
+.gearSets{background:#09193475;border-radius:8px}
+.equipmentView .worn button{font-size:.88em;padding:6px 1px;gap:3px}
+.equipmentView .worn :is(strong,img){width:48px}
+.equipmentView .gearGrid{margin:0}
+.gearDelta{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:.9em;margin-bottom:7px}
+.gearDelta .gain{color:#8be9b9}
+.gearDelta .loss{color:#ffaaa0}
+details>.gearProfile{margin-top:10px}
+@container (max-width:570px){
+ .gearProfile figure{height:180px}
+ .gearProfile .statTile{padding:5px;gap:4px}
+ .gearProfile .statTile svg{width:14px}
+}
+@media(max-width:700px){
+ .gearFilters nav{width:100%;justify-content:space-around}
+ .gearFilters>select{flex:auto}
+ .targets button{padding:6px 9px}
+ .gearProfile{grid-template-columns:1fr;gap:10px}
+ .gearProfile figure{height:156px}
+ .gearProfile figure img{object-position:center 6%}
+ .gearProfile .statTiles{margin:6px 0}
+ .gearProfile .statTile b{font-size:1.22em}
+ .equipmentView .worn :is(strong,img){width:38px}
+ .equipmentView .worn b{font-size:11px;overflow-wrap:anywhere}
 }

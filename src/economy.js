@@ -101,12 +101,17 @@ function recipesFor(wearer,slot){
 function canEquip(p,g,id){
   return !!g&&owned(p,id)&&gearClasses(g).includes(definitionOf(p,id).class)
 }
+const epicSmithLevel=floor=>floor<=30?2:floor<=60?3:4
+function forgeGate(p,rarity,set){
+  const level=set?epicSmithLevel(set.floor):rarity+1
+  return [p.city[2]<level?'Blacksmith Lv. '+level:'',set&&p.clear<set.floor?'Clear F'+set.floor:''].filter(Boolean).join(' · ')
+}
 function recipe(slot,rarity,setId='skyward',smithLevel=1){
   const set=epicSet({rarity,setId})
   if(!Number.isInteger(slot)||slot<0||slot>=6||rarity===2&&!set)return null
-  const k=set?set.tier+1:rarity,m=[130,115,85,120,100,75][slot]
-  const gold=Math.round([400,1000,1800,2700,4100,6100,9100,13700][k]*m*(smithLevel>=4?9:10)/1000)
-  const ore=Math.round([6,12,18,24,33,45,60,81][k]*m/100)
+  const steps=set?set.floor/10-1:0,m=[130,115,85,120,100,75][slot]
+  const gold=Math.round([400,1000,1800][rarity]*1.5**steps*m*(smithLevel>=4?9:10)/1000)
+  const ore=Math.round([6,12,18][rarity]*1.35**steps*m/100)
   return {gold,ore,...(set?{[set.theme.material]:1}:{})}
 }
 function sameRecipe(a,b){
@@ -136,13 +141,13 @@ function pay(p,cost){
   return true
 }
 function smith(p,role,slot,rarity,setId='skyward'){
-  if(!Number.isInteger(slot)||!Number.isInteger(rarity)||!roles.includes(role)||slot>=6||!slots[slot]||!rarities[rarity]||p.city[2]<rarity+1)return false
+  if(!Number.isInteger(slot)||!Number.isInteger(rarity)||!roles.includes(role)||slot>=6||!slots[slot]||!rarities[rarity])return false
   const item={role,slot,rarity,owner:null,fresh:true}
   if(rarity===2){
     item.setId=setId
     if(!epicSet(item))return false
   }
-  if(!pay(p,recipe(slot,rarity,setId,p.city[2])))return false
+  if(forgeGate(p,rarity,epicSet(item))||!pay(p,recipe(slot,rarity,setId,p.city[2])))return false
   p.gear.push(item)
   countActivity(p,{crafted:1})
   return true
@@ -155,14 +160,32 @@ function brew(p,key){
   return true
 }
 function requirement(i,level){return Math.max(level+1,i>6?3:i>3?2:1)}
+const cityFloors=[0,10,30,60]
+// Price by the earliest eligible floor, never by the player's current progress.
+function buildingFloor(i,level){
+  return Math.max(cityFloors[requirement(i,level)-1],districts[siteDistrict[i]]?.floor??0)
+}
+function buildingGate(p,i){
+  if(p.city[i]>=4)return 'Max level'
+  const level=p.city[i],hall=requirement(i,level),floor=buildingFloor(i,level)
+  if(!hasDistrict(p,siteDistrict[i]))return districts[siteDistrict[i]].name
+  if(p.clear<floor)return 'Clear F'+floor
+  if(i&&p.city[0]<hall)return 'Town Hall Lv. '+hall
+  return ''
+}
 function buildingCost(p,i){
-  const n=p.city[i]+1
-  return {gold:Math.round((i===0?640:360)*n**1.5),stone:(i===0?8:5)*n,...(n>=3?{ore:n*3}:{})}
+  const level=p.city[i],steps=buildingFloor(i,level)/10
+  return {gold:Math.round((i===0?640:360)*1.8**level*1.4**steps),
+    stone:Math.round((i===0?8:5)*1.5**level*1.25**steps),
+    ...(level>=2?{ore:Math.round(3*1.4**steps)}:{})}
 }
 const buildSeconds=[5,10,20,40]
+const expansion=(name,floor)=>({name,hall:2,floor,cost:{
+  gold:Math.round(900*1.4**(floor/10-1)),stone:Math.round(12*1.25**(floor/10-1))
+}})
 const districts=[
-  {name:'West Gardens',hall:2,cost:{gold:900,stone:12,acorns:2}},
-  {name:'East Heights',hall:2,cost:{gold:900,stone:12,tusks:2}},
+  expansion('West Gardens',10),
+  expansion('East Heights',20),
   {name:'South Terrace'}
 ]
 // Facility IDs are stable across saves. Town Hall, Training, Smith, Alchemy and Archive stay central.
@@ -172,14 +195,14 @@ function hasDistrict(p,k){
 }
 function expandCity(p,index){
   const d=districts[index]
-  if(!d||hasDistrict(p,index)||p.city[0]<d.hall||!pay(p,d.cost))return false
+  if(!d||hasDistrict(p,index)||p.clear<d.floor||p.city[0]<d.hall||!pay(p,d.cost))return false
   p.districts??=[false,false,false]
   p.districts[index]=true
   return true
 }
 function buildSite(p,i,start=null){
   const level=p.city[i]
-  if(!facilities[i]||!hasDistrict(p,siteDistrict[i])||p.construction?.[i]||level>=4||i!==0&&p.city[0]<requirement(i,level)||!pay(p,buildingCost(p,i)))return false
+  if(!facilities[i]||p.construction?.[i]||level>=4||buildingGate(p,i)||!pay(p,buildingCost(p,i)))return false
   if(start===null)finishSite(p,i)
   else{
     p.construction??={}

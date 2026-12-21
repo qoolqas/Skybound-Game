@@ -101,7 +101,7 @@ function accountValues(p){
 const achievements=[
   ['kills','Monster Slayer','Defeat enemies',[100,500,1000,5000]],
   ['parries','Iron Defense','Auto-parry hits',[50,250,1000]],
-  ['heroes','Star Collector','Own different heroes',[5,10,20,27],'summon'],
+  ['heroes','Star Collector','Own different heroes',[5,10,20,Object.keys(definitions).length],'summon'],
   ['battleGold','Millionaire','Earn gold from battle victories',[100000,500000,1000000],'dailies'],
   ['crafted','Master Blacksmith','Craft equipment',[10,50,100],'forge'],
   ['wins','Seasoned Explorer','Win battles',[25,100,500,1000]],
@@ -154,7 +154,11 @@ function questBook(p){
   }
   add('Daily','daily-bonus','Daily chest','Complete any 5 Daily quests',completedDailies(p),5,{gems:dailyDiamonds,tomes:3},'qtab Daily')
   for(const [key,name,desc,tiers,go] of achievements){
-    tiers.forEach((n,i)=>add('Achievements','award-'+key+'-'+n,name+' · '+(i+1),desc,values[key]||0,n,{gems:diamondRewards.achievement[i]},go))
+    tiers.forEach((n,i)=>{
+      // The roster can grow, but a claimed Star Collector IV must keep its original save ID.
+      const id=key==='heroes'&&i===3?'award-heroes-27':'award-'+key+'-'+n
+      add('Achievements',id,name+' · '+(i+1),desc,values[key]||0,n,{gems:diamondRewards.achievement[i]},go)
+    })
   }
   return book
 }

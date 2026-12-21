@@ -234,6 +234,22 @@ function playCue(fx,t,kind,e){
       }else drum(t,120,.14)
       break
     case 'hit':{
+      if(e.collapse){
+        pitch('triangle',450,50,t,.28,.17,pan)
+        ring(1380,.042,0,.29)
+        break
+      }
+      if(e.thrust){
+        air(t,3900+e.thrust*230,720,.105,.14,pan)
+        ring(1050+e.thrust*105,.035,0,.14)
+        break
+      }
+      if(e.finishingThrust){
+        air(t,5100,240,.4,.22,pan)
+        drum(t,58,.18)
+        for(const [i,hz] of [1175,1480,1760].entries())ring(hz,.045,i*.042,.46)
+        break
+      }
       const heavy=e.ult||e.heavy,magic=e.source.role==='Mage'
       const strength=heavy?.26:e.critical?.18:.13
       air(t,magic?2900:1650,180,heavy?.38:.18,strength*1.5,pan)
@@ -244,6 +260,17 @@ function playCue(fx,t,kind,e){
     }
     case 'skill':case 'ultimate':{
       const {role,originStar:tier}=e.unit,ult=kind==='ultimate'
+      if(e.unit.element==='Gravity'){
+        if(ult){
+          pitch('pad',66,248,t,1,.17,pan)
+          air(t,280,3600,.9,.23,pan,.13)
+          ring(523,.064,.14,.68)
+        }else{
+          air(t,3200,180,.36,.24,pan)
+          pitch('strings',330,55,t,.36,.12,pan)
+        }
+        break
+      }
       if(ult){
         drum(t,74,.21)
         air(t,190,2800,.5,.16,pan,.14)

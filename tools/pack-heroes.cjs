@@ -88,7 +88,7 @@ async function packSheet(source,target,actions){
   const frames=assignFrames(data,width,height,actions?4:6,actions?1:2)
   return packFrames(frames,target,actions)
 }
-async function packFrames(frames,target,actions){
+async function packFrames(frames,target,actions,columns=actions?1:6){
   const stride=actions?288:256
   const reference=actions?frames[1].h:frames[6].h
   const layers=[]
@@ -97,40 +97,87 @@ async function packFrames(frames,target,actions){
     const dw=Math.round(w*scale),dh=Math.round(h*scale)
     const pivot=actions&&index===3?w/2:hip
     const dx=Math.max(6,Math.min(334-dw,Math.round(170-pivot*scale)))
-    const left=(actions?0:index%6)*340+dx
-    const top=(actions?index+1:1+Math.floor(index/6))*stride-10-dh
+    const left=index%columns*340+dx
+    const top=(1+Math.floor(index/columns))*stride-10-dh
     const input=await sharp(pixels,{raw:{width:w,height:h,channels:4}})
       .resize(dw,dh,{fit:'fill'}).png().toBuffer()
     layers.push({input,left,top})
   }
-  await sharp({create:{width:actions?340:2040,height:actions?1152:512,channels:4,background:'#0000'}})
+  await sharp({create:{width:columns*340,height:stride*frames.length/columns,channels:4,background:'#0000'}})
     .composite(layers).webp({quality:94,alphaQuality:100}).toFile(target)
 }
 
 // Elite masters use one RGBA sheet: six run, six attack, then four actions.
 // Keep the pivots at the waist even when a cape or sword swings past center.
-async function packElite(id,hips){
+async function packElite(id,hips,source={}){
   const dir=path.join(root,'../example/assets/4star',id),dest=path.join(root,'heroes',id)
   fs.mkdirSync(dest,{recursive:true})
-  const card=sharp(path.join(dir,'card.png'))
+  const card=sharp(source.card||path.join(dir,'card.png'))
   await card.clone().resize(432,576).webp({quality:93}).toFile(path.join(dest,'card.webp'))
   await card.webp({quality:95}).toFile(path.join(dest,'preview.webp'))
-  const sheet=sharp(path.join(dir,'sheet.png'))
+  await packEliteMotion(dest,source.sheet||path.join(dir,'sheet.png'),hips,source.cols)
+}
+async function packEliteMotion(dest,file,hips,cols,rows){
+  const frames=await eliteFrames(file,hips,cols,rows)
+  await packFrames(frames.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(frames.slice(12),path.join(dest,'actions.webp'),true)
+}
+async function eliteFrames(file,hips,cols=[0,306,619,939,1254],rows=[0,310,625,936,1254]){
+  const sheet=sharp(file)
   const {width,height,hasAlpha}=await sheet.metadata()
-  if(width!==1254||height!==1254||!hasAlpha)throw Error('Check Elite sheet: '+id)
+  if(width!==1254||height!==1254||!hasAlpha)throw Error('Check Elite sheet: '+file)
   const frames=[]
-  const rows=[0,310,625,936,height],cols=[0,306,619,939,width]
   for(let i=0;i<16;i++){
     const x=i%4,y=Math.floor(i/4)
     const cell=await sheet.clone().extract({left:cols[x],top:rows[y],width:cols[x+1]-cols[x],height:rows[y+1]-rows[y]}).png().toBuffer()
     const {data:pixels,info}=await sharp(cell).trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
     frames.push({pixels,w:info.width,h:info.height,hip:hips[i]-cols[x]+info.trimOffsetLeft})
   }
-  await packFrames(frames.slice(0,12),path.join(dest,'motion.webp'),false)
-  await packFrames(frames.slice(12),path.join(dest,'actions.webp'),true)
+  return frames
+}
+
+async function packOnslaught(file){
+  const {data,info}=await sharp(file).raw().toBuffer({resolveWithObject:true})
+  if(info.width!==1254||info.height!==1254||info.channels!==4)throw Error('Expected 1254px RGBA sheet')
+  const hips=[169,473,801,1090,161,466,779,1105,156,449,786,1097,175,462,765,1114]
+  const frames=[]
+  for(let i=0;i<16;i++){
+    const row=Math.floor(i/4),col=i%4
+    const top=[0,315,628,936][row],bottom=[315,628,936,1254][row]
+    const pixels=Buffer.alloc(370*(bottom-top)*4)
+    const left=[0,305,616,936][col]
+    for(let y=top;y<bottom;y++){
+      // The final lunge passes just below the next pose's hair.
+      const cuts=[0,305,[628,624,628,616][row],[937,953,940,y>=1094&&y<=1131?975:950][row],1254]
+      const x=cuts[col]
+      data.copy(pixels,4*((y-top)*370+x-left),4*(y*1254+x),4*(y*1254+cuts[col+1]))
+    }
+    const raw={width:370,height:bottom-top,channels:4}
+    const trimmed=await sharp(pixels,{raw}).trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
+    const {width:w,height:h,trimOffsetLeft}=trimmed.info
+    frames.push({pixels:trimmed.data,w,h,hip:hips[i]-left+trimOffsetLeft})
+  }
+  await packFrames(frames,path.join(root,'heroes/savyra/ultimate.webp'),false,4)
 }
 
 async function build(){
+  if(process.argv[2]==='--alsar'){
+    const dest=path.join(root,'heroes/alsar')
+    fs.mkdirSync(dest,{recursive:true})
+    await packEliteMotion(dest,process.argv[3],
+      [174,486,796,1108,175,490,770,1088,154,442,736,1081,167,466,781,1104],
+      [0,302,626,944,1254],[0,302,611,928,1254])
+    const slam=await eliteFrames(process.argv[4],
+      [151,454,768,1083,161,475,783,1104,184,483,748,1044,111,422,742,1073],
+      [0,313,622,931,1254],[0,297,633,948,1254])
+    return packFrames(slam,path.join(dest,'ultimate.webp'),false,4)
+  }
+  if(process.argv[2]==='--onslaught')return packOnslaught(process.argv[3])
+  if(process.argv[2]==='--savyra'){
+    const [card,sheet]=process.argv.slice(3)
+    return packElite('savyra',[155,459,787,1091,151,463,781,1102,147,462,748,1096,171,461,808,1090],
+      {card,sheet,cols:[0,312,623,938,1254]})
+  }
   if(process.argv.includes('--elite')){
     await packElite('elian',[177,490,794,1104,170,489,782,1091,165,459,758,1080,151,468,766,1090])
     await packElite('arthur',[165,470,792,1090,163,481,769,1075,158,460,773,1074,149,460,763,1090])

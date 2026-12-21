@@ -129,6 +129,13 @@ const diamondRewards={
   achievement:[100,200,400,800]
 }
 const clearedChapters=p=>Math.min(chapters.length,Math.floor(p.clear/10))
+// Training follows the party on every Tower win. Extra supplies come from
+// first clears and boss replays, so short ordinary replays keep their base loot.
+const towerRewards={
+  training:[1,1.25,1.85,2.9,5,5],
+  gold:[1,1,1.25,1.6,4,4],
+  ore:[1,1,2,3,4,5]
+}
 const dailyCost=20
 const dungeons=[
   {name:'Material',icon:'ore',description:'Craft, build and train skills.',
@@ -166,11 +173,14 @@ function stageFor(p,floor=nextFloor(p),dungeon=-1,tier=dailyTier(p),random=Math.
   const chapter=Math.floor((floor-1)/10),theme=chapters[chapter]
   const boss=floor%10===0,first=floor>p.clear
   const challenge=type!=='Elimination'
+  const supplies=first||boss
   const gold=Math.round((185+floor*38)*(first?1.4:1)*(1+p.city[8]*.1))
+  const ore=2+chapter+(challenge?1:0)
   const loot=
-    {gold,ore:2+chapter+(challenge?1:0),stone:2+chapter,herbs:1+chapter,
+    {gold:supplies?Math.round(gold*towerRewards.gold[chapter]):gold,
+      ore:supplies?ore*towerRewards.ore[chapter]:ore,stone:2+chapter,herbs:1+chapter,
       ...(first?{gems:diamondRewards.first[chapter]}:{}),
-      ...(floor%3===0||first?{tomes:1+chapter}:{}),
+      ...(floor%3===0||first?{tomes:Math.round((1+chapter)*(supplies?towerRewards.training[chapter]:1))}:{}),
       ...(floor%5===0?{shards:3+chapter,...(!first&&!(p.replayGems>=5)?{gems:diamondRewards.replay[chapter]}:{})}:{}),
       ...(boss?{[theme.material]:first?2:1}:{}),
     }

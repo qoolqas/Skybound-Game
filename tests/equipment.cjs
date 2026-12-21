@@ -103,7 +103,7 @@ test('Pair and rolled stats reach battle separately from boss gear, core quests 
 })
 test('Only spare unlocked core copies yield ore and reindex all remaining gear',()=>{
   const p=seed()
-  Object.assign(p,{gold:50000,ore:500,acorns:4})
+  Object.assign(p,{clear:10,gold:50000,ore:500,acorns:4})
   p.city[2]=4
   for(const slot of [6,7]){
     assert.equal(recipe(slot,2),null)

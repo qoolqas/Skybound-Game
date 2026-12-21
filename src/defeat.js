@@ -101,8 +101,8 @@ function defeatAdvice(p,battle,now=Date.now()){
     const h=target||team.find(a=>priority.some(k=>upgrade(a,k)))
     if(!h)return
     const slot=target?priority.find(k=>!current(worn(h,k))):priority.find(k=>upgrade(h,k))
-    if(target&&smith<3){
-      suggest('Blacksmith',`Upgrade Blacksmith Lv. ${smith} to Lv. 3 to craft ${set.name} Epic gear for ${h.name}.`,'site 2')
+    if(target&&smith<epicSmithLevel(set.floor)){
+      suggest('Blacksmith',`Upgrade Blacksmith Lv. ${smith} to Lv. ${epicSmithLevel(set.floor)} to craft ${set.name} Epic gear for ${h.name}.`,'site 2')
       return
     }
     if(!smith){

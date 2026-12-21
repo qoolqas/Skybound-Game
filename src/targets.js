@@ -18,9 +18,7 @@ function describeTarget(key,book){
     case 'site':{
       if(p.city[i]>=Number(b)||p.construction?.[i]?.level>=Number(b))return null
       name=facilities[i][0]+' Lv. '+b;cmd='site '+i;cost=buildingCost(p,i)
-      const req=requirement(i,p.city[i])
-      if(i&&p.city[0]<req)gate='Town Hall Lv. '+req
-      else if(!hasDistrict(p,siteDistrict[i]))gate=districts[siteDistrict[i]].name
+      gate=buildingGate(p,i)
       break
     }
     case 'forge':{
@@ -28,7 +26,7 @@ function describeTarget(key,book){
       const rarity=Number(d),slot=Number(b),set=epicSets[e],role=recipesFor(roles[i],slot)[c]
       name=rarities[rarity]+' · '+gearName({rarity,slot,role,setId:set.id})
       cmd='trackedForge '+key;cost=recipe(slot,rarity,set.id,p.city[2])
-      if(p.city[2]<rarity+1)gate='Blacksmith Lv. '+(rarity+1)
+      gate=forgeGate(p,rarity,rarity===2?set:null)
       break
     }
     case 'brew':

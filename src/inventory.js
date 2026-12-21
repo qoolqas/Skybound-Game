@@ -1,6 +1,7 @@
 'use strict'
 let bagTab='All',bagSearch='',stockBack='inventory',bagScroll=0
 const walletKeys=['gold','gems','energy']
+const bagCategories=['Wallet','Materials','Consumables','Fragments']
 const materialKeys=['ore','stone','herbs','tomes','shards',...chapters.map(c=>c.material)]
 function bagEntries(){
   const entries=[]
@@ -31,7 +32,10 @@ function renderBag(){
   const items=bagEntries().filter(it=>(bagTab==='All'||it.type===bagTab||bagTab==='Favorites'&&fav(it.key))&&
     (!bag.hide||it.qty)&&it.name.toLowerCase().includes(bagSearch.trim().toLowerCase()))
   const by=bag.sort==='Quantity'?'qty':bag.sort==='Rarity'?'rank':null
-  items.sort((a,b)=>Number(fav(b.key))-Number(fav(a.key))||(by?b[by]-a[by]:0)||a.name.localeCompare(b.name))
+  items.sort((a,b)=>{
+    const category=bagTab==='All'?bagCategories.indexOf(a.type)-bagCategories.indexOf(b.type):0
+    return category||Number(fav(b.key))-Number(fav(a.key))||(by?b[by]-a[by]:0)||a.name.localeCompare(b.name)
+  })
   $('#bagItems').innerHTML=items.map(it=>btn(it.art+'<strong>'+fmt(it.qty)+'</strong><span>'+it.name+'</span>'+
     (fav(it.key)?'<b>★</b>':'')+(bag.fresh.includes(it.key)?'<em>NEW</em>':''),
     'stock '+it.key,'bagTile rank'+it.rank+(it.qty?'':' emptyStock'))).join('')||
@@ -42,7 +46,7 @@ function inventoryPanel(){
   panel('Inventory','<div class="bagTools"><input type="search" id="bagSearch" aria-label="Search inventory" placeholder="Search items">'+
     '<select id="bagOrder" aria-label="Sort inventory">'+['Name','Quantity','Rarity'].map(k=>'<option>'+k+'</option>').join('')+'</select>'+
     '<label><input type="checkbox" id="bagHide" '+(bag.hide?'checked':'')+'> Hide empty</label>'+btn('Gear ›','gear','sub')+'</div>'+
-    '<nav class="bagTabs">'+['All','Wallet','Materials','Consumables','Fragments','Favorites'].map(k=>btn(k,'bagTab '+k,k===bagTab?'selected':'')).join('')+'</nav>'+
+    '<nav class="bagTabs">'+['All',...bagCategories,'Favorites'].map(k=>btn(k,'bagTab '+k,k===bagTab?'selected':'')).join('')+'</nav>'+
     '<div id="bagItems"></div>','',true)
   modal.classList.add('bagView')
   $('#bagSearch').value=bagSearch

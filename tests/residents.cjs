@@ -11,6 +11,7 @@ const path=require('node:path')
       const errors=[]
       page.on('pageerror',e=>errors.push(e.message))
       await page.goto(pathToFileURL(path.resolve('index.html')).href)
+      await page.evaluate(()=>tutorial.disable())
       await page.waitForFunction(()=>[...residents.values()].some(r=>r.talk&&!r.speech.hidden),null,{timeout:12000})
       const report=await page.evaluate(()=>{
         const [a,b]=residents.values()

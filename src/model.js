@@ -1,8 +1,8 @@
 'use strict'
 const facilities = [
-  ['Town Hall',4,'Raises the city level limit and opens new sites.'],
+  ['Town Hall',4,'City levels 2, 3 and 4 require clearing F10, F30 and F60.'],
   ['Training Ground',0,'+5% party attack per level.'],
-  ['Blacksmith',3,'Lv. 2 unlocks Rare. Lv. 3 unlocks all Epic sets. Lv. 4 reduces forging gold by 10%.'],
+  ['Blacksmith',3,'Clear each set’s boss to forge Epic gear. Lv. 2 covers F1–30 and Rare, Lv. 3 covers F31–60, Lv. 4 covers F61+ and saves 10% gold.'],
   ['Alchemy Workshop',11,'Start battle with +10 MP per level.'],
   ['Arcane Mine',2,'Assign heroes to mine ore and stone. Each upgrade adds 10% base yield.'],
   ['Arcane Archive',5,'+5% party health per level.'],
@@ -95,7 +95,7 @@ function mergeCopies(p){
   }
 }
 function decodeSave(raw){
-  if(raw==null)return seed()
+  if(raw==null)return {...seed(),tutorial:{intro:true}}
   let p=JSON.parse(raw)
   if(p.version===1)p=populateInventory({...p,version:3},p.heroes)
   if(![2,3,4,5,6,7,8].includes(p.version))throw Error('Unknown save version')

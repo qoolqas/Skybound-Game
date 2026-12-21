@@ -47,6 +47,7 @@ function questPanel(){
     const filters=['All','Main','Side','Development','Challenge'].map(t=>tab(t,'qfilter '+t,t===questFilter,false)).join('')
     intro='<nav class="qFloors">'+floors+'</nav>'+
       '<section class="qRegion" style="background-image:linear-gradient(90deg,#07182cf5,#0a1b2e85),url('+region.art+')">'+
+      (p.lumi?.hidden?'':lumi.portrait(locked?'curious':done===20?'excited':'map'))+
       heading(region.name,done+' / 20')+'<p>'+(locked?'Clear floor '+i*10+' to unlock this chapter.':chapterMissions[i].lore)+'</p>'+bar(done*5)+'</section>'+
       '<div class="qChests">'+chests.map(q=>btn('<strong>'+(q.claimed?'✓ ':canClaimQuest(q)?'Claim · ':'')+q.target+' / 20</strong>'+rich(q.loot),'claim '+q.id,canClaimQuest(q)?'ready':'',!canClaimQuest(q))).join('')+'</div>'+
       '<nav class="qFilters">'+filters+'</nav>'

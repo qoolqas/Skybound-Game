@@ -11,6 +11,7 @@ const path=require('node:path')
       page.on('pageerror',e=>errors.push(e.message))
       if(mode==='daily')await page.emulateMedia({reducedMotion:'reduce'})
       await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href)
+      await page.evaluate(()=>tutorial.disable())
       const before=await page.evaluate(mode=>{
         stage=mode==='daily'?stageFor(p,1,0,1):stageFor(p,['boss','pulse'].includes(mode)?10:1)
         startBattle()

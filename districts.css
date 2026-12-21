@@ -1,12 +1,14 @@
 /* The capital is registered to the bridge entrances in the wider island map. */
 #map{container-type:inline-size}
 #map>img{display:block;pointer-events:none;filter:brightness(calc(1 - var(--night)*.62)) saturate(calc(1 + var(--night)*.3))}
-#oldTown{position:absolute;top:0;left:26.5%;width:47%;height:46.5%;pointer-events:none;
- mask-image:linear-gradient(90deg,transparent 3%,black 9% 91%,transparent 97%),linear-gradient(black 86%,transparent 97%);
- mask-composite:intersect}
+/* One fade per element so older mobile WebKit/Blink need no mask-composite. */
+.capital{position:absolute;top:0;left:26.5%;width:47%;height:46.5%;pointer-events:none;
+ --fade:linear-gradient(black 90%,transparent)}
+#oldTown{position:absolute;inset:0;--fade:linear-gradient(90deg,transparent,black 6%,black 94%,transparent)}
+.capital,#oldTown,.country,.country>div{-webkit-mask-image:var(--fade);mask-image:var(--fade)}
 #oldTown div,#oldTown img,#skyLight,#outskirts,#sites{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#oldTown .night,.country:after,#outskirts .night{opacity:var(--night);transition:opacity 1s linear}
-#outskirts img{position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(-2px 4px 3px #16283b66) saturate(1.3) contrast(1.1);opacity:calc(1 - var(--night));transition:opacity 1s linear}
+#oldTown .night,.country>div:after,#outskirts .night{opacity:var(--night);transition:opacity 1s linear}
+#outskirts img{position:absolute;transform:translate(-50%,-50%);filter:drop-shadow(-2px 4px 3px #16283b66) saturate(1.3) contrast(1.1)}
 #outskirts img.night{filter:drop-shadow(-2px 4px 3px #020c1fa6)}
 #town .pin.gate{top:8.8%;left:50%;font-size:clamp(12px,1vw,16px)}
 #sites button{pointer-events:auto}
@@ -22,7 +24,8 @@
 #cityClock{z-index:2;top:auto;bottom:19%;left:2%;transform:none;font-size:13px}
 #cityClock:after{display:none}
 #residents{position:absolute;inset:0;pointer-events:none;z-index:1}
-#town .resident{position:absolute;translate:-50% -96%;width:92px;aspect-ratio:340/256;transition:opacity .45s;pointer-events:auto}
+/* 92px at the 2030px reference map width; scales with map zoom. */
+#town .resident{position:absolute;translate:-50% -96%;width:2.532%;aspect-ratio:340/256;transition:opacity .45s;pointer-events:auto}
 #town .resident i{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;filter:drop-shadow(0 2px 1px #19213095);transform-origin:center bottom;transform:scaleX(var(--face,1)) scale(var(--body-scale,1))}
 #town .resident span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff2cf;background:#0b1c38f7;border:1px solid #efcc88;border-radius:12px;padding:4px 9px;font:600 13px/1.25 'Segoe UI',sans-serif;box-shadow:0 2px 5px #07102260;pointer-events:none}
 #town .resident span:after{content:'';position:absolute;top:100%;left:50%;margin-left:-4px;border:4px solid transparent;border-top-color:#efcc88}
@@ -42,7 +45,10 @@
  #sites .siteBuilding[data-do="plot 3"] span{bottom:18%}
 }
 @media(max-height:500px){#cityClock{bottom:21%;font-size:10px}}
-#mapView:after{content:'';display:block;height:23dvh;background:linear-gradient(#aecef4,#e7f6ff)}
+/* Keep the scroll spacer equal to the footer so no empty strip appears above it. */
+#mapView:after{content:'';display:block;height:max(100px,calc(8.25 * var(--u)));background:linear-gradient(#aecef4,#e7f6ff)}
+@media(max-width:960px){#mapView:after{height:84px}}
+@media(max-height:500px) and (orientation:landscape){#mapView:after{height:17vh}}
 @container (max-width:2000px){
  #sites .siteBuilding span,#sites .plot span{font-size:10px;padding:2px 4px}
  #sites .siteBadge{top:3%;font-size:10px;padding:1px 4px}
@@ -50,14 +56,47 @@
 
 
 .country{position:absolute;top:7.44%;width:26.91%;height:41.45%;pointer-events:none;
- background-size:100% 100%;
- mask-image:linear-gradient(90deg,black 86%,transparent),linear-gradient(transparent,black 11% 92%,transparent);mask-composite:intersect}
-.country:after{content:'';position:absolute;inset:0;background-size:100% 100%}
-.country.east:after{background-image:url(assets/capital/east-night.webp)}
-.country.west:after{background-image:url(assets/capital/west-night.webp)}
-.country.west{left:0;background-image:url(assets/capital/west.webp)}
-.country.east{right:0;transform:scaleX(-1);background-image:url(assets/capital/east.webp)}
+ --fade:linear-gradient(90deg,black 93%,transparent)}
+.country>div,.country>div:after{position:absolute;inset:0;background-size:100% 100%}
+.country>div{--fade:linear-gradient(transparent,black 11%,black 89%,transparent)}
+.country>div:after{content:''}
+.country.east>div:after{background-image:url(assets/capital/east-night.webp)}
+.country.west>div:after{background-image:url(assets/capital/west-night.webp)}
+.country.west{left:0}
+.country.west>div{background-image:url(assets/capital/west.webp)}
+.country.east{right:0;transform:scaleX(-1)}
+.country.east>div{background-image:url(assets/capital/east.webp)}
 @media(min-width:761px) and (min-height:501px){
  #town .zoom{bottom:17%;gap:5px}
  #town .zoom button{font-size:14px;padding:8px 12px}
+}
+/* City readability: map labels and facility preview. */
+#sites .siteBuilding span,#sites .plot span{font-size:14px;line-height:1.3;padding:4px 8px;background:#0a1c2eeb;color:#fff3c7;text-shadow:0 1px 2px #000}
+#siteActions{width:min(400px,94vw);font-size:17px;line-height:1.4}
+#siteActions small{font-size:15px;line-height:1.4}
+#siteActions h3{font-size:20px;line-height:1.2}
+#siteActions .sub,#siteActions .gold{font-size:16px;padding:10px 14px}
+#siteActions .sitePreview,#siteActions .costLine{font-size:16px;line-height:1.4}
+#siteActions .evolution + small{color:#f8d78a;font-weight:700}
+#siteActions .sitePreview{padding:5px 8px;background:#183a4b;border-left:3px solid #72d9d4;border-radius:4px}
+#siteActions .costLine .short{color:#ffe0d5;background:#572b34;border-bottom-color:#ffaf95;border-radius:4px;padding:3px 6px;font-weight:700}
+
+/* Keep walls opaque at tile joins and cool the base terrain at night. */
+#map>img{filter:brightness(calc(1 - var(--night)*.62)) grayscale(calc(var(--night)*.35)) hue-rotate(calc(var(--night)*20deg)) saturate(calc(1 + var(--night)*.15))}
+
+@media(orientation:portrait){
+ :root{--city-controls:calc(86px + env(safe-area-inset-bottom) + 22px + min(17.9vw,85px) + 12px)}
+ #town .zoom{bottom:var(--city-controls);gap:3px;right:2%;left:2%;justify-content:center}
+ #town .zoom button{font-size:clamp(11px,3vw,14px);padding:6px clamp(4px,1.5vw,10px);min-height:34px;white-space:nowrap}
+ #cityClock{bottom:calc(var(--city-controls) + 42px);left:auto;right:2%}
+ #town .pin.gate{top:14.5%}
+ #sites span.obscured{opacity:0;pointer-events:none}
+ #sites .siteBuilding span,#sites .plot span{font-size:12px;padding:3px 5px}
+ #quick{top:max(120px,19%);gap:1dvh}
+ #quick img{width:clamp(32px,6.5dvh,46px);height:clamp(32px,6.5dvh,46px)}
+ .heading h2{padding-inline:46px;overflow-wrap:anywhere}
+}
+@media(orientation:portrait) and (max-height:620px){
+ #quick{gap:4px}
+ #quick img{width:32px;height:32px}
 }

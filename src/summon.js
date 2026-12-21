@@ -10,7 +10,7 @@ function summonPanel(){
     <div class="welcomePull">${heading('Guaranteed 3★ or higher',left===1?'Next pull!':left+' pulls left')}
       ${bar(100*(1-left/summonRules.interval))}
       <p>Every 10th pull guarantees a random 3★ or better. Singles and ×10 share progress. Early drops never reset it.</p></div>
-    <details><summary>Pool & rules</summary><p>The 4★ rate stays at 1% even on guaranteed pulls. Heroes of the same rarity have equal odds. Elian and Arthur each have a 0.5% chance per pull. Duplicates give one hero fragment for Resonance. Once you have enough for R5, extras give 3 shards per star.</p>
+    <details><summary>Pool & rules</summary><p>The 4★ rate stays at 1% even on guaranteed pulls. Heroes of the same rarity have equal odds. Each 4★ hero has about a ${(summonRules.chance[3]/poolFor(p,4).length).toFixed(2)}% chance per pull. Duplicates give one hero fragment for Resonance. Once you have enough for R5, extras give 3 shards per star.</p>
     <table class="tierStats"><caption>Hero progression</caption>
       <thead><tr><th>Stars</th><th>Base</th><th>Growth / Lv.</th><th>A5 cap</th></tr></thead>
       <tbody>${[1,2,3,4].map(star=>{
@@ -53,7 +53,7 @@ function revealPull(){
   if(highest!==3)soundscape.cue(highest>=4?'eliteReward':'upgrade')
   panel('Summoned',`<div class="pullGrid ${items.length===1?'single':''}">${items.map(({id,label,star},i)=>
     `<div style="--order:${i};--aura:${summonColors[star]}">${card(id,'hero '+id)}<strong>${label}</strong></div>`).join('')}</div>
-    <div class="between">${rich({gems:p.gems})}${action('Continue','summon')}</div>`,'summon',true)
+    <div class="between">${rich({gems:p.gems})}${p.lumi?.hidden?'':lumi.portrait(highest>=4?'excited':highest===3?'happy':'smile')}${action('Continue','summon')}</div>`,'summon',true)
   modal.classList.add('summonResults')
 }
 function summonFlight(surface,results,star){

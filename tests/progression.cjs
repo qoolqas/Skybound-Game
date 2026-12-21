@@ -11,7 +11,7 @@ test('Original stars, reserved Ren slot and stable summon pools',()=>{
   assert.equal(p.gems,0)
   assert.equal(Object.keys(p.heroes).length,2)
   assert.deepEqual(originalDefinitions.map(h=>h.originStar),[3,3,3,3,3,3])
-  assert.deepEqual([1,2,3,4].map(s=>poolFor(p,s).length),[11,8,6,2])
+  assert.deepEqual([1,2,3,4].map(s=>poolFor(p,s).length),[11,8,6,4])
   assert.equal(summon(p,1,()=>.99).length,0)
   p.gems=100
   assert.equal(summon(p,1,()=>.99)[0].id,7)
@@ -24,17 +24,17 @@ test('Original stars, reserved Ren slot and stable summon pools',()=>{
   assert.equal(stageFor(p,1,0,1).cost,20)
 })
 test('Summon partitions every 0.01% interval and preserves 4★ on the guaranteed pull',()=>{
-  const p=seed(),counts=[0,0,0,0],elites={elian:0,arthur:0}
+  const p=seed(),counts=[0,0,0,0],elites={elian:0,arthur:0,savyra:0,alsar:0}
   p.gems=1000100
   for(let i=0;i<10000;i++){
     p.pityRemaining=10 // Sample the base distribution independently of the guarantee.
-    const rolls=[i/10000,i%2?.5:0]
+    const rolls=[i/10000,(i%4)/4]
     const [item]=summon(p,1,()=>rolls.shift())
     counts[item.star-1]++
     if(item.star===4)elites[p.heroes[item.id].heroDefinitionId]++
   }
   assert.deepEqual(counts,[6900,2500,500,100])
-  assert.deepEqual(elites,{elian:50,arthur:50})
+  assert.deepEqual(elites,{elian:25,arthur:25,savyra:25,alsar:25})
   p.pityRemaining=1
   const [elite]=summon(p,1,()=>0)
   assert.equal(elite.star,4)
@@ -76,7 +76,7 @@ test('Tower expansion applies grade once and preserves growth across all chapter
       const scale=(normal,boss)=>s.boss?boss[chapter]:
         normal[Math.max(0,chapter-1)]*(10-floor%10)/10+normal[chapter]*(floor%10)/10
       const h=scale([1,1.04,1.09,1.15,1.24,1.44],[1,1.08,1.18,1.40,2.10,1.95])
-      const a=scale([1,1.02,1.06,1.12,1.22,1.35],[1,1.04,1.10,1.20,1.48,2])
+      const a=scale([1,1.02,1.06,1.12,1.22,1.35],[1,1.04,1.10,1.20,1.48,2.00])
       const actual=monsterStats(sample,s)
       assert.ok(Math.abs(actual.hp-H*hp*h)<=.50001)
       assert.ok(Math.abs(actual.atk-A*atk*a)<=.50001)
@@ -144,8 +144,8 @@ test('Tower expansion scales Epic recipes by tier for every class and slot',()=>
       }
       const cost=recipe(slot,2,set.id)
       const m=[130,115,85,120,100,75][slot]
-      assert.equal(cost.gold,[1800,2700,4100,6100,9100,13700][i]*m/100)
-      assert.equal(cost.ore,Math.round([18,24,33,45,60,81][i]*m/100))
+      assert.equal(cost.gold,Math.round(1800*1.5**i*m/100))
+      assert.equal(cost.ore,Math.round(18*1.35**i*m/100))
     }
   }
 })
@@ -223,6 +223,24 @@ test('All 60 floors can be cleared by a developed party without paid pulls',()=>
   assert.equal(dailyTier(p),4)
   assert.throws(()=>stageFor(p,61),RangeError)
 })
+test('Late Tower training and supplies reward fresh clears and boss replays without inflating regular loot',()=>{
+  const p=seed(),hero=p.heroes[p.avatar]
+  const first=stageFor(p,57)
+  assert.equal(first.loot.tomes,30)
+  assert.equal(first.loot.gold,Math.round((185+57*38)*1.4)*4)
+  complete(p,first,()=>.99)
+  const replay=stageFor(p,57)
+  assert.equal(replay.loot.tomes,6)
+  assert.equal(replay.loot.gold,185+57*38)
+  assert.equal(first.loot.ore,5*replay.loot.ore)
+  // Level 1 to 9 costs 1,360 EXP. F57 grants 1,575 before Lodge bonuses.
+  assert.deepEqual([hero.level,hero.experience],[9,215])
+  const boss=stageFor(p,50)
+  assert.equal(boss.first,false)
+  assert.equal(boss.loot.ore,28)
+  assert.equal(boss.loot.gold,(185+50*38)*4)
+  assert.equal(boss.loot.ember,1)
+})
 test('Challenge failures, sealed ultimates, frost nova, firestorm and frenzy',()=>{
   const p=seed(true)
   const blitz=new Battle(p,stageFor(p,28))
@@ -265,7 +283,7 @@ test('Class gear refuses wrong roles, returns replaced gear, and protects scarce
   p.city[2]=4;p.ember=0
   assert.equal(smith(p,'Mage',1,3),false)
   assert.equal(p.gold,3000)
-  Object.assign(p,{gold:12000,ore:100,ember:1})
+  Object.assign(p,{clear:50,gold:12000,ore:100,ember:1})
   assert.equal(smith(p,'Mage',1,3),false)
   assert.equal(smith(p,'Mage',1,2,'unknown'),false)
   assert.ok(smith(p,'Mage',1,2,'ashen'))
@@ -421,7 +439,7 @@ test('Chapter boss loot and matching Epic recipes use distinct art and one match
   assert.deepEqual(rarities,['Normal','Rare','Epic'])
   for(const [i,set] of epicSets.entries()){
     const p=seed()
-    p.city[2]=3;p.ore=100;p.gold=20000
+    p.city[2]=i<3?2:3;p.ore=100;p.gold=20000
     const first=stageFor(p,set.floor)
     assert.equal(first.drop.setId,set.id)
     assert.equal(first.loot[set.theme.material],2)
@@ -440,7 +458,7 @@ test('Set effects stack at 2, 3, 5 and 6, independently per set and per equipped
   for(const set of epicSets){
     const p=seed(true)
     p.city[2]=3
-    Object.assign(p,{gold:100000,ore:600,[set.theme.material]:6})
+    Object.assign(p,{clear:set.floor,gold:100000,ore:600,[set.theme.material]:6})
     const expected={hp:0,def:0,atk:0,speed:0,atkPercent:0,cooldownReduction:0}
     for(let slot=0;slot<6;slot++){
       assert.ok(smith(p,'Warrior',slot,2,set.id))

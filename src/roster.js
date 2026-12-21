@@ -68,12 +68,21 @@ const summonedRoster = [
   ['arthur','Arthur','The Dawnblade','Warrior',4,'Solenne','Steadfast',
     'Golden hair, amber eyes, silver sunburst plate and a royal blue cape. Wields a single wing-hilted greatsword.',
     'Arthur held the east bridge through the longest night. At sunrise, his blade caught the first ray and kept it.','Twin slashes, barriers and local burst','Dawn Cross','Solar Crown'],
+  ['savyra','Savyra','The Diamond Valkyrie','Warrior',4,'Solenne','Composed',
+    'Savyra Kynhild has a rose-pink braid, violet eyes, a diamond crown and four white wings. She wears silver plate and armored boots and carries a winged spear.',
+    'Savyra Kynhild once flew beneath the east bridge to catch a falling courier. By the time they landed, her spear had pierced three drakes in a single throw.','Single-target burst and a piercing finisher','Dawnpiercer','Celestial Onslaught'],
+  ['alsar','Alsar','The Sovereign of Gravity','Warrior',4,'Solenne','Serene',
+    'A brown-skinned swordsman with short black hair, violet eyes and a lavender half cape. A tiny black hole spins inside his greatsword, Singularity.',
+    'When the western stair broke away from Solenne, Alsar held every stone in place until the last child crossed. His sword still carries a fragment of the first step.',
+    'Pull groups together and detonate Gravity stacks','Gravitational Cleave','Event Horizon'],
 ]
 
 // Lines spoken on joining the climb, keyed by the same stable IDs as the roster.
 const heroLines={
+  alsar:'Watch the stones. They’ll tell you where my blade will fall.',
   elian:'Hold the prism still. See that blue edge? That’s where the light will split.',
   arthur:'Stand behind my cloak. I’ll make room for us on the bridge.',
+  savyra:'Wait for them to line up. I only need one opening.',
   'original-alden':'Hear that ring? Same pitch as the old anvil.',
   'original-lyra':'Watch the leaves. They feel the wind before we do.',
   'original-kael':'One at a time. My shield will hold.',

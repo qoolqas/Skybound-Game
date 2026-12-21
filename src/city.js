@@ -16,7 +16,7 @@ function districtPanel(){
   page='districts'
   panel('City districts','<p>Each facility has a permanent home. Visit a district to see its grounds.</p>'+
     districts.map((d,k)=>list('<b>'+d.name+'</b><br><small>'+districtInfo[k]+'</small>',
-      btn(hasDistrict(p,k)?'Visit':'Hall Lv. '+d.hall,'district '+k,'sub'))).join('')+
+      btn(hasDistrict(p,k)?'Visit':'F'+d.floor+' · Hall Lv. '+d.hall,'district '+k,'sub'))).join('')+
     '<p>Morning, day, dusk and night repeat every 24 minutes. Select a hero in town to follow them.</p>','overview')
 }
 function visitDistrict(k){
@@ -27,10 +27,12 @@ function visitDistrict(k){
   const d=districts[k]
   page='district'
   panel(d.name,'<p>Open the bridge to build here · '+districtInfo[k]+'</p>'+costLine(d.cost)+
-    (p.city[0]<d.hall?btn('Town Hall Lv. '+d.hall+' required','site 0','sub'):action('Expand territory','expand '+k,!canPay(p,d.cost))),'districts')
+    '<small>Clear F'+d.floor+' · Town Hall Lv. '+d.hall+'</small>'+
+    (p.clear<d.floor?btn('Clear F'+d.floor+' · Tower ›','challenge','sub'):
+      p.city[0]<d.hall?btn('Town Hall Lv. '+d.hall+' required','site 0','sub'):action('Expand territory','expand '+k,!canPay(p,d.cost))),'districts')
 }
 function openDistrict(k){
-  if(!expandCity(p,k))return toast('Check materials and Town Hall level')
+  if(!expandCity(p,k))return toast('Check Tower progress, Town Hall and materials')
   save()
   visitDistrict(k)
   toast(districts[k].name+' · '+districtInfo[k])
@@ -45,10 +47,10 @@ function locatePlot(){
 let zoomLevel=1,drag=null
 
 let plotIndex=-1,currentSite=0,mineIndex=1
-const canDevelop=i=>siteOpen(i)&&!p.construction?.[i]&&p.city[i]<4&&(!i||p.city[0]>=requirement(i,p.city[i]))&&canPay(p,buildingCost(p,i))
+const canDevelop=i=>!p.construction?.[i]&&p.city[i]<4&&!buildingGate(p,i)&&canPay(p,buildingCost(p,i))
 function siteEffect(i,lv){
   if(!lv)return 'Not built'
-  return ['City cap '+lv,'ATK +'+lv*5+'%',['','Normal gear','Rare gear','Epic gear','Epic · −10% gold'][lv],
+  return ['City cap '+lv,'ATK +'+lv*5+'%',['','Normal gear','Rare + Epic F1–30','Epic through F60','Epic F61+ · −10% gold'][lv],
     'Starting MP +'+lv*10,Math.ceil(lv*.75)+' workers · +'+lv*10+'% yield','HP +'+lv*5+'%',
     'Hero EXP +'+lv*5+'%',lv*4+' ore / 500 gold','Tower gold +'+lv*10+'%'][i]
 }
@@ -96,7 +98,7 @@ function cityOverview(){
     ${btn('<b>'+tired+'</b> Exhausted heroes','heroes')}
     ${btn('<b>'+p.targets.length+' / 3</b> Tracked goals','targets')}</div>
     ${p.city[4]?'<div class="cluster">'+btn('Mine · '+jobs.length+'/'+mineSlots(p)+' · <small data-mine-clock>'+mineSummary(jobs)+'</small>','mine','sub')+collectButton()+'</div>':''}
-    <div class="between"><small>↑ Enough resources and city level</small>${btn(p.hideIndicators?'Show indicators':'Hide indicators','indicators','link')}</div>
+    <div class="between"><small>↑ Ready to build · Tower F${p.clear} cleared</small>${btn(p.hideIndicators?'Show indicators':'Hide indicators','indicators','link')}</div>
     ${btn('City districts · West, East & South','districts','sub')}
     <div class="cityGrid">${facilities.map(([name],i)=>btn('<img alt="" src="'+siteArt(i,p.city[i]||1)+'"><span><b>'+name+'</b><small>'+siteEffect(i,p.city[i])+'</small></span><strong>'+
       (p.construction?.[i]?'<small data-build="'+i+'"></small>':(canDevelop(i)?'↑ ':'')+(p.city[i]?'Lv. '+p.city[i]:'Build'))+'</strong>','site '+i,canDevelop(i)?'available':'')).join('')}</div>`,'',true)
@@ -152,6 +154,10 @@ function siteStyle(i){
   const [w,h]=footprints[i]
   return position(points[i])+';width:'+w/16.72+'%;height:'+h/9.41+'%'
 }
+// Keep the building tappable when its caption slides behind the activity menu.
+const siteCaptions=new IntersectionObserver(entries=>{
+  for(const entry of entries)entry.target.classList.toggle('obscured',entry.intersectionRatio<.99)
+},{root:mapView,rootMargin:'0px -2px 0px -72px',threshold:.99})
 function updateMap(book=questBook(p)){
   paintCity()
   const ready=trackedRows(book).filter(t=>t.ready)
@@ -166,6 +172,8 @@ function updateMap(book=questBook(p)){
       <span>${label}</span>
       ${built&&!job&&!p.hideIndicators?siteBadge(i,ready,awards):''}</button>`
   }).join('')+'<button class="pin gate" data-do="tower">Skybound Spire · Floor '+nextFloor(p)+'</button>'
+  siteCaptions.disconnect()
+  for(const label of document.querySelectorAll('#sites span'))siteCaptions.observe(label)
   updateLight()
   updateBuildClocks()
 }
@@ -202,6 +210,7 @@ function closePlot(){
   updateMap()
 }
 function enterCity(){
+  if(typeof tutorial!=='undefined')tutorial.returnCity()
   followId=null
   const completed=completeSites(p)
   modal.close()
@@ -255,7 +264,7 @@ function buildPlot(i){
 }
 function startConstruction(i){
   if(!siteOpen(i))return visitDistrict(siteDistrict[i])
-  if(!buildSite(p,i,Date.now()))return toast('Check materials and city level')
+  if(!buildSite(p,i,Date.now()))return toast(buildingGate(p,i)||'Check materials and city level')
   save()
   if(plotIndex>=0)selectPlot(i)
   else go(page==='prepare'?'prepare':'site '+i)
@@ -263,7 +272,7 @@ function startConstruction(i){
 function facilityContent(i,onMap=false){
   currentSite=i
   const [title,id,text]=facilities[i],lv=p.city[i]
-  const required=requirement(i,lv),locked=i>0&&p.city[0]<required
+  const required=requirement(i,lv),floor=lv<4?buildingFloor(i,lv):0
   let extra=''
   if(i===4&&lv)extra=action('Manage miners','mine')
   if(i===7&&lv)extra=btn('Buy '+lv*4+' ore · 500 gold','buy','sub')
@@ -272,11 +281,13 @@ function facilityContent(i,onMap=false){
   if(i===6&&lv)extra=btn('View heroes','heroes','sub')
   if(i===1&&lv)extra=btn('Formation','formation','sub')
   const pending=p.construction?.[i]
-  const control=pending?'<b>Building · <small data-build="'+i+'"></small></b>':lv>=4?'<b>Max level</b>':locked?btn('Town Hall Lv. '+required+' required',onMap?'plot 0':'site 0','sub'):
+  const control=pending?'<b>Building · <small data-build="'+i+'"></small></b>':lv>=4?'<b>Max level</b>':
     !siteOpen(i)?btn('Open '+districts[siteDistrict[i]].name,'district '+siteDistrict[i],'gold'):
+    p.clear<floor?btn('Clear F'+floor+' · Tower ›','challenge','sub'):
+    i&&p.city[0]<required?btn('Town Hall Lv. '+required+' required',onMap?'plot 0':'site 0','sub'):
     btn(lv?'Upgrade':'Build',(onMap?'develop ':'build ')+i,extra?'sub':'gold',!canPay(p,buildingCost(p,i)))
   return `${onMap?'<div class="between"><b>'+(lv?'Lv. '+lv:'Building preview')+'</b>'+btn('×','hidePlot','x')+'</div>':''}
-    <small>${siteDistrict[i]===-1?'Capital':districts[siteDistrict[i]].name}</small>
+    <small>${siteDistrict[i]===-1?'Capital':districts[siteDistrict[i]].name}${lv<4&&floor?' · Clear F'+floor+(i?' · Hall Lv. '+required:''):''}</small>
     <div class="facility row"><img src="${siteArt(i,lv||1)}" alt=""><div><h3>${onMap?title:lv?'Level '+lv:'Undeveloped'}</h3><p>${text}</p></div></div>
     ${lv>0&&lv<4?'<div class="evolution"><img src="'+siteArt(i,lv)+'" alt=""> → <img src="'+siteArt(i,lv+1)+'" alt=""> Lv. '+(lv+1)+'</div>':''}
     ${lv<4&&!pending?'<small>Construction · '+buildSeconds[lv]+'s</small>'+'<div class="sitePreview">'+siteEffect(i,lv)+' → '+siteEffect(i,lv+1)+'</div>'+costLine(buildingCost(p,i))+trackButton('site:'+i+':'+(lv+1)):''}

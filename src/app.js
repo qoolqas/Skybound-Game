@@ -184,7 +184,7 @@ function briefing(){
   panel(tower?'Floor '+s.floor+' · '+s.name:s.name+' · Tier '+s.tier,`
   <div class="chapter" style="--scene:url(${arenaArt(s)})">
     ${heading((s.encounter||s.theme.name)+' · '+s.type,tower?btn('Floors · '+s.floor+' / '+lastFloor,'floors','sub'):'Tier '+s.tier)}
-    <p>${s.hint}</p><small>Tap a hero portrait, then an enemy. Repeat to release.${s.boss?' Breakers drain double stagger. At 0, interrupt attacks and deal +15% damage for 2.5s.':''}</small>
+    <section class="lumiHint">${p.lumi?.hidden?'':lumi.portrait(s.boss?'think':'map')}<p>${s.hint}</p></section><small>Tap a hero portrait, then an enemy. Repeat to release.${s.boss?' Breakers drain double stagger. At 0, interrupt attacks and deal +15% damage for 2.5s.':''}</small>
     ${enemyRoster(s.ids)}${encounterStats(s)}${bossGearSummary(s)}
   </div>
   <div class="between partySummary"><h3>Party · ${fmt(power(p))} power</h3><div class="cluster">${tower?fatigueInfo():''}${btn('Edit formation','edit','link')}</div></div>
@@ -218,6 +218,8 @@ function go(command){
   refresh(p)
   if(!['plot','develop','locate','buy','hidePlot','pin'].includes(cmd))closePlot()
   switch(cmd){
+    case 'lumi':return lumi.command(arg,b)
+    case 'learn':return tutorial.command(arg,b)
     case 'bagTab':case 'stock':case 'favorite':case 'defaultDose':case 'drinkTonic':case 'confirmTonic':
     case 'stockForge':case 'supply':case 'amount':return inventoryAction(cmd,arg)
     case 'targets':case 'hideGoals':case 'trackedForge':case 'trackedQuest':case 'trackAmount':
@@ -335,6 +337,10 @@ function go(command){
       if(p.energy<120&&p.tonic>0){p.tonic--;p.energy=Math.min(120,p.energy+60);save()}
       return go('resource energy')
 
+    case 'clearGearFilters':
+      gearFilter=-1
+      Object.assign(gearView,{slot:-1,region:-1,rarity:-1,status:-1})
+      return go('gear')
     case 'gearTab':gearView.tab=i;gearView.slot=-1;return go('gear')
     case 'gearLock':p.gear[i].locked=!p.gear[i].locked;save();return gearDetails(i)
     case 'salvage':
@@ -355,7 +361,7 @@ function go(command){
     case 'quality':quality=i;return go('forge')
     case 'epicSet':craftSet=i;return go('forge')
     case 'craft':
-      if(!smith(p,recipesFor(roles[craftRole],gearSlot)[recipeIndex],gearSlot,quality,epicSets[craftSet].id))return toast('Check materials and Blacksmith level')
+      if(!smith(p,recipesFor(roles[craftRole],gearSlot)[recipeIndex],gearSlot,quality,epicSets[craftSet].id))return toast('Check Tower progress, Blacksmith and materials')
       p.targets=p.targets.filter(t=>t!==recipeKey())
       gearTarget=null;save();go('item '+(p.gear.length-1));return celebrate('Equipment forged')
     case 'wear':case 'unwear':
@@ -406,6 +412,7 @@ function go(command){
       $('#name').value=p.name
       return
     case 'settings':return panel('Settings',`${audioControls()}
+      ${btn('Lumi · Guide settings','lumi options','sub')}
       <h3>Battle controls</h3><p>Heroes move and attack automatically. Select a hero portrait, then tap an enemy to focus it even on Auto. Repeat to release. Ranged heroes move into range and may draw melee attacks. Breakers drain double stagger. At 0 stagger a boss is interrupted and takes 15% extra damage for 2.5s. Toggle Auto to cast skills and ultimates, or use 1–5 for skills and Shift + 1–5 for ultimates. Only Tanks and Warriors auto-parry. Their shield shows the cooldown. Press Esc for tactics and pause.</p>
       <p>Progress saves locally in this browser. Battles in progress are not saved.</p>${btn('Player profile','profile','sub')}`)
     case 'resource':return panel(keys[arg],`<div>${rich({[arg]:p[arg]})}</div>`+({

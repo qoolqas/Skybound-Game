@@ -7,6 +7,7 @@ const {pathToFileURL}=require('node:url')
   try{
     const page=await browser.newPage({viewport:{width:390,height:844}})
     await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href)
+    await page.evaluate(()=>tutorial.disable())
     const click=cmd=>page.locator('dialog [data-do="'+cmd+'"]').click({timeout:3000})
     await page.evaluate(()=>{p.gems=100;p.clear=1;p.daily=[1];go('resource gold')})
     assert.equal(await page.locator('[data-do="exchange"]').count(),0)

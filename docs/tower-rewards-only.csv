@@ -1,0 +1,17 @@
+strategy,seed,cleared,losses,prep_wins,farm_wins,f10_farm,f20_farm,f30_farm,f40_farm,f50_farm,f60_farm,f50_win_seconds,f60_win_seconds,f60_no_gear_win,f60_rare_only_win,f60_skills_lv1_win
+prepared,1,60,17,0,17,0,0,0,1,6,10,116.8,111.9,false,false,false
+prepared,2,60,22,0,22,0,8,1,0,8,5,115.6,119,false,false,false
+prepared,3,60,6,0,6,0,2,0,0,0,4,116.6,115.3,false,false,false
+prepared,4,60,1,0,1,0,1,0,0,0,0,109.1,109.7,false,false,false
+prepared,5,60,17,0,17,0,0,0,4,3,10,119.1,106.3,false,false,false
+prepared,6,60,18,0,18,0,2,0,0,6,10,120,109.5,false,false,false
+prepared,7,60,15,0,15,0,0,0,1,4,10,116,115.7,false,false,false
+prepared,8,60,17,0,17,1,0,2,0,7,7,119.7,117.2,false,false,false
+prepared,9,60,12,0,12,0,6,0,0,5,1,114.1,113.9,false,false,false
+prepared,10,60,18,0,18,0,0,0,1,2,15,118.2,112.3,false,false,false
+prepared,11,60,0,0,0,0,0,0,0,0,0,102.5,107.9,false,false,false
+prepared,12,60,45,0,45,2,3,0,3,11,26,106.3,104,false,false,false
+cheap,1,60,17,0,17,0,0,0,3,11,3,119,119.1,false,false,false
+cheap,2,60,19,0,19,0,0,8,0,10,1,117.2,116.3,false,false,false
+cheap,3,60,12,0,12,0,0,0,3,4,5,119.4,116.1,false,false,false
+cheap,4,60,8,0,8,0,1,0,0,6,1,110.8,104.7,false,false,false

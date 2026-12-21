@@ -20,17 +20,19 @@ canvas.addEventListener('click',e=>{
     return
   }
   game.focusOn(hero,hit)
+  if(hit)tutorial.targeted()
   game.selectedHero=null
   updateCommands()
   paint()
 })
 const controls=new Map()
-let game,paused=false,lastTime=0,frame,slowUntil=0,impactUntil=0,battleRate=1
+let game,paused=false,lastTime=0,frame,slowUntil=0,impactUntil=0,hitStopUntil=0,battleRate=1
 function battleDelta(now,dt){
   if(reducedMotion.matches){
     battleRate=1
     return dt
   }
+  if(now<hitStopUntil)return 0
   const target=now<impactUntil ? .38 : now<slowUntil ? .58 : 1
   // Integrate the easing curve in real seconds, independent of display refresh rate.
   const tau=target<battleRate ? .028 : .065
@@ -53,7 +55,7 @@ function startBattle(){
   soundscape.select(musicScene(stage))
   for(const hero of game.allies)hero.art=loadHeroArt(hero.assetReferences)
   paused=false
-  slowUntil=impactUntil=0
+  slowUntil=impactUntil=hitStopUntil=0
   battleRate=1
   $('#battleHUD').innerHTML=`
     <div class="objective"><small>${stage.dungeon<0?'Floor '+stage.floor:'Tier '+stage.tier}　✦　${stage.type}</small>
@@ -115,12 +117,17 @@ function loop(now){
     if(!reducedMotion.matches){
       if(e.kind==='pulse')impactUntil=now+175
       if(e.kind==='ultimate')slowUntil=now+abilityStyle(e).slow
-      if(e.kind==='parry'||e.heavy||e.ult&&e.kind==='hit')impactUntil=now+(e.ult?18*abilityStyle(e).tier:54)
+      if(e.finishingThrust||e.ult&&e.source?.element==='Gravity'){
+        hitStopUntil=now+55
+        impactUntil=now+225
+      }
+      else if(e.kind==='parry'||e.heavy||e.ult&&e.kind==='hit'&&!e.thrust)impactUntil=now+(e.ult?18*abilityStyle(e).tier:54)
     }
     playEffect(e)
   }
   paint()
   updateCommands()
+  if(!game.result&&tutorial.battle(game))return
   if(!game.result)frame=requestAnimationFrame(loop)
   else finish(now)
 }
@@ -228,6 +235,7 @@ function finish(now=performance.now()){
   const goals=trackedRows()
   recordQuestBattle(p,game)
   const drop=won&&complete(p,stage)
+  tutorial.completed(won,stage)
   ended.newQuests=questBook(p).filter(q=>canClaimQuest(q)&&!previous.has(q.id))
   ended.goalChanges=trackedRows().flatMap(t=>{
     const before=goals.find(old=>old.key===t.key)
@@ -275,7 +283,7 @@ function showResult(won,drop){
   page='result'
   soundscape.select(musicScene(stage),true)
   soundscape.cue(won?'win':'loss')
-  panel(game.result,`<h3>${stage.name} · ${game.time.toFixed(1)}s</h3>
+  panel(game.result,`<div class="lumiHint">${p.lumi?.hidden?'':lumi.portrait(!won?'worried':stage.accessory?'gem':stage.boss?'excited':'proud')}<h3>${stage.name} · ${game.time.toFixed(1)}s</h3></div>
     <p>${game.kills} enemies defeated · ${game.parries} auto-parries</p>
     ${game.newQuests?.length?'<small>✦ Quests completed · '+game.newQuests.map(q=>q.name).join(' · ')+'</small>':''}
     ${game.goalChanges?.length?'<small>★ Tracked goals<br>'+game.goalChanges.join('<br>')+'</small>':''}
@@ -288,8 +296,10 @@ function showResult(won,drop){
     ${won&&stage.dungeon>=0?action('Repeat · '+stage.cost+' stamina','repeatDaily',p.energy<stage.cost):''}
     <div class="between">${btn('Home','retreat','sub')}${action(!won?'Try again':stage.dungeon>=0?'Dungeons':stage.floor===lastFloor?'Tower cleared':'Next floor','next')}</div>`)
   if(!won)modal.classList.add('defeatView')
+  tutorial.result()
 }
 function leaveBattle(){
+  tutorial.clear()
   cancelAnimationFrame(frame)
   $('#arena .finalBlow')?.remove()
   if(game&&recordFatigue(p,game,true))save()
@@ -339,6 +349,7 @@ function battleControl(cmd,i){
   if(cmd==='resume')return resumeBattle()
   if(game.result)return
   if(cmd==='pause'){
+    tutorial.clear()
     paused=true;cancelAnimationFrame(frame)
     page='pause'
     soundscape.select(musicScene(stage),true)
@@ -366,7 +377,7 @@ function battleControl(cmd,i){
   if(cmd==='skill'||cmd==='ult')game.use(i,cmd==='ult')
 }
 document.addEventListener('keydown',e=>{
-  if(!game||modal.open||e.repeat)return
+  if(!game||modal.open||e.repeat||tutorial.holding)return
   if(e.code==='Escape'){
     e.preventDefault()
     battleControl('pause')

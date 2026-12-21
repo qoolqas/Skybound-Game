@@ -1,0 +1,22 @@
+#lumi{position:fixed;z-index:4;width:clamp(80px,8.6vw,142px);isolation:isolate}
+#lumiFox{display:block;width:100%;touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none}
+#lumiFox img{width:100%;aspect-ratio:1;filter:drop-shadow(0 4px 4px #13204477);animation:lumiHover 3.5s ease-in-out infinite}
+#lumiFox span{display:block;position:relative;width:max-content;margin:-6px auto 0;padding:2px 10px;border-radius:20px;border:1px solid #eed08e;background:#102649eb;box-shadow:0 2px 5px #07112266;color:#ffde95;font:bold 14px Georgia}
+#lumi.carried #lumiFox{cursor:grabbing}
+#lumi.carried img,#lumi.still img{animation:none}
+#lumiSpeech{position:fixed;width:min(242px,78vw);padding:12px 26px 10px 14px;border:1px solid #ffdb8d;border-radius:14px;background:linear-gradient(130deg,#203b64,#0c1d38);box-shadow:0 6px 24px #061c3c88;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#lumiSpeech button{padding:7px 0 2px;font-weight:700;color:var(--gold)}
+#lumiSpeech button:last-child{position:absolute;right:5px;top:2px;font-size:20px;padding:0 4px}
+.lumiCard,.lumiHint{display:flex;align-items:center;gap:10px}
+.lumiCard{padding:14px;border-radius:12px;border:1px solid #c7af774f;background:radial-gradient(circle at 16% 35%,#5583ad88,transparent 42%),#0d2140}
+.lumiCard h3{color:var(--gold);margin:4px 0}
+.lumiCard .lumiPortrait{width:32%;max-width:156px;flex:none}
+.lumiHint .lumiPortrait{width:60px;height:60px;flex:none}
+.qRegion .lumiPortrait{float:left;width:58px;margin:0 10px 4px 0}
+.qRegion .meter{clear:both}
+.summonResults .lumiPortrait{width:clamp(40px,8vw,76px);flex:none}
+.lumiTopics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:.9em}
+@keyframes lumiHover{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@media(prefers-reduced-motion:reduce){#lumiFox img{animation:none}}
+@media(max-width:600px){#lumi{width:73px}.lumiCard{padding:10px}.lumiTopics .sub{padding:8px 4px}.lumiHint .lumiPortrait{width:48px;height:48px}}
+@media(max-height:500px){#lumi{width:58px}#lumiFox span{font-size:11px}#lumiSpeech{font-size:12px;padding-block:6px}}

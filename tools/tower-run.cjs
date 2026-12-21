@@ -52,8 +52,8 @@ const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,
       if(h.level>=capFor(h))ascend(p,id)
     }
     for(const key of ['active','ultimate','passive'])for(const id of team)trainSkill(p,id,key)
-    if(prepared&&p.city[2]<3){
-      // Reserve stone and gold for Town Hall and Blacksmith before Kragor.
+    if(prepared&&p.city[2]<(p.clear<30?2:3)){
+      // Prioritize the smith at the F10 and F30 milestones.
       if(p.city[1]<1)buildSite(p,1)
       if(p.city[3]<1)buildSite(p,3)
       if(p.city[0]<3)buildSite(p,0)
@@ -142,7 +142,7 @@ const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,
   }
   prepare()
   for(let floor=1;floor<=lastFloor;floor++){
-    const row={floor,first:snapshot(),loss:0,farm:0}
+    const row={floor,first:snapshot(),loss:0,farm:0,prepWins:0}
     rows.push(row)
     if(prepared&&floor>=20&&floor%10===0){
       // Try to supply three current pieces from legitimate replays before pushing.
@@ -153,6 +153,7 @@ const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,
         const farm=p[previous.theme.material]>=cost[previous.theme.material]?stageFor(p,floor-1):previous
         row.prep++
         const result=fight(farm)
+        if(result.result==='Victory')row.prepWins++
         prepare()
         if(result.result!=='Victory')break
       }
@@ -188,7 +189,8 @@ const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,
 }`)()
 const results=[]
 const adaptive=process.argv[3]==='adapt'
-for(let i=adaptive?4:1;i<=Number(process.argv[2]||1);i++)
+const firstSeed=Number(process.env.TOWER_FIRST_SEED||(adaptive?4:1))
+for(let i=firstSeed;i<=Number(process.argv[2]||1);i++)
   for(const style of adaptive?['adapt']:process.argv[3]==='cheap'?['cheap']:process.argv[3]==='prepared'?['mixed']:['mixed','burst','guard'])
     for(const craft of ['prepared','cheap'].includes(process.argv[3])?[true]:[false,true])
       results.push(run(i,style,craft,process.argv[3]==='mail',['prepared','cheap'].includes(process.argv[3]),process.argv[4]==='double-gems'))

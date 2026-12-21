@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="progress.css">
 <link rel="stylesheet" href="city.css">
 <link rel="stylesheet" href="districts.css">
+<link rel="stylesheet" href="lumi.css">
+<link rel="stylesheet" href="tutorial.css">
 </head>
 <body>
 <main id="home">
@@ -50,8 +52,8 @@
   <div id="mapView">
     <div id="map">
       <img src="assets/districts.webp" alt="Floating City" draggable="false">
-      <div class="country west"></div><div class="country east"></div>
-      <div id="oldTown" aria-hidden="true"></div>
+      <div class="country west"><div></div></div><div class="country east"><div></div></div>
+      <div class="capital" aria-hidden="true"><div id="oldTown"></div></div>
       <div id="outskirts"></div>
       <div id="districtLayer"></div>
       <div id="residents"></div>
@@ -62,6 +64,16 @@
   <button class="pin" id="cityClock" data-do="districts"></button>
   <div id="siteActions" hidden></div>
   <div id="cityGoals" hidden></div>
+  <aside id="lumi" aria-label="Lumi, your sky guide">
+    <button id="lumiFox" aria-label="Talk to Lumi" aria-expanded="false" title="Tap to chat · Hold for guide · Drag to move">
+      <img src="assets/lumi/map.webp" alt="" draggable="false"><span>Lumi ✦</span>
+    </button>
+    <div id="lumiSpeech" hidden>
+      <p aria-live="polite"></p>
+      <button data-do="lumi guide">Open guide ›</button>
+      <button data-do="lumi quiet" aria-label="Dismiss Lumi’s message">×</button>
+    </div>
+  </aside>
   <div class="zoom row">
     <button class="sub" data-do="overview">Overview</button>
     <button class="sub" data-do="targets" id="targetToggle">Goals</button>
@@ -99,8 +111,11 @@
 <script src="src/drag.js"></script>
 <script src="src/residents.js"></script>
 <script src="src/city.js"></script>
+<script src="src/lumi.js"></script>
 <script src="src/battle-ui.js"></script>
 <script src="src/abilities-fx.js"></script>
 <script src="src/battle-fx.js"></script>
+<script src="src/story.js"></script>
+<script src="src/tutorial.js"></script>
 </body>
 </html>

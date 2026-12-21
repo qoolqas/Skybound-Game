@@ -7,6 +7,7 @@ const path=require('node:path')
   try{
     const page=await browser.newPage()
     await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href)
+    await page.evaluate(()=>tutorial.disable())
     for(const hz of [60,120]){
       const result=await page.evaluate(async hz=>{
         const profile=seed(true),scene=new Battle(profile,stageFor(profile,10))

@@ -18,7 +18,7 @@ const progression = {
   skillMax:15,
   ascensionCost:(star,next)=>({gold:250*next*(next+1)*star,shards:2*star+next*(next-1)/2}),
   requiredExp:level=>100+20*(level-1),
-  victoryExp:(stage,p)=>Math.round((stage.dungeon<0?30+stage.floor*5:60*stage.tier)*(1+.05*p.city[6]))
+  victoryExp:(stage,p)=>Math.round((stage.dungeon<0?(30+stage.floor*5)*towerRewards.training[stage.chapter]:60*stage.tier)*(1+.05*p.city[6]))
 }
 const coefficients=(physicalAtk,physicalDef,magicAtk,magicDef,maxMp,healingPower)=>
   ({physicalAtk,physicalDef,magicAtk,magicDef,maxMp,healingPower})
@@ -53,6 +53,11 @@ const heroKits={
     activeText:'Fire a narrow beam of light at one enemy. Other enemies in its path are unharmed.'}],
   arthur: [500,34,14,1.46,'Sunforged Aegis',{shieldStrength:5},{element:'Light',melee:true,hits:2,factor:3.8,counter:0,
     activeText:'Cross two slashes of light on one nearby enemy. Each hit charges Sunforged Aegis.'}],
+  savyra:[440,38,11,1.48,'Diamond Edge',{criticalRate:4},{element:'Light',melee:true,scope:'area',hits:1,counter:0,
+    factor:4.2,lineLength:720,halfWidth:90,delay:.4,duration:.74,activeText:'Aim through a nearby enemy. After 0.4s, pierce all enemies in a 720-unit line of light.'}],
+  alsar: [470,36,12,1.5,'Crushing Weight',{},{element:'Gravity',melee:true,scope:'area',hits:1,counter:0,
+    factor:3.2,radius:285,halfAngle:Math.PI*5/12,delay:.19,duration:.56,drawTime:.24,
+    activeText:'Sweep a 150° arc in front of you. Pull enemies within 285 units to the center. Bosses resist the pull.'}],
   brann: [642,20,19,1.8,'Wooden Guard',{physicalDef:2},{barrier:.14}],
   mara:  [620,21,20,1.8,'River Stance',{hp:25},{intercept:3}],
   oren:  [680,19,18,1.9,'Burden Bearer',{hp:30},{recover:.13}],
@@ -80,6 +85,11 @@ const singleUltimate=(factor,description,extra={})=>({scope:'single',factor,desc
 const recruitUltimates={
   elian:{scope:'area',factor:5.6,stun:1.5,description:'Call down pillars of light on all enemies. Stun non-bosses for 1.5s.'},
   arthur:{scope:'area',factor:6.8,radius:175,stun:1,description:'Mark a target’s position. After 0.4s, strike within 175 units of the mark and stun non-bosses for 1s.'},
+  savyra:{scope:'area',factor:10,hits:9,lineLength:720,halfWidth:90,delay:2.4,duration:2.7,
+    barrage:{start:.7,interval:.15,count:8,factor:.75},
+    description:'Strike one nearby enemy 8 times, then pierce all enemies along the original line. Each hit can crit independently.'},
+  alsar:{scope:'area',factor:7.5,radius:225,delay:1,duration:1.54,drawTime:1,
+    description:'Pull all non-bosses toward the target’s position for 1s. Slam within 225 units, consuming Gravity for an extra 0.3× Physical ATK per stack.'},
   brann:selfGuard,mara:partyGuard,oren:selfGuard,tilda:partyGuard,
   dain:singleUltimate(6.5,'Deliver one crushing blow in melee range.'),
   kessa:singleUltimate(6,'Smash one enemy and stagger it for 1.5s.',{stun:1.5}),
@@ -135,7 +145,8 @@ function rarityRule(star){
 }
 // A specialty is a quick guide to a kit, never a targeting restriction.
 const traits={
-  elian:['DPS','refraction'],arthur:['Breaker','aegis'],
+  elian:['DPS','refraction'],arthur:['Breaker','aegis'],savyra:['DPS','diamondEdge'],
+  alsar:['AoE','gravity'],
   brann:['Guard','fortify'],mara:['Guard','weaken'],oren:['Guard','fortify'],tilda:['Guard','weaken'],
   dain:['Breaker','crush'],kessa:['Breaker','crush'],pell:['DPS','finish'],yara:['DPS','resolve'],
   nera:['DPS','finish'],lio:['Support','weaken'],fenna:['DPS','opener'],
@@ -146,6 +157,8 @@ const traits={
   'original-aria':['Support','mend','Morning Prayer'],'original-ren':['DPS','finish','Silent Verdict']
 }
 const instincts={
+  gravity:['Basic attacks and Gravitational Cleave add 1 Gravity stack per hit. Each increases Alsar’s damage. At 5, explode for 1.5× Physical ATK within 145 units and reset.',5,.3],
+  diamondEdge:['Extra damage when Dawnpiercer or the final thrust pierces at least two enemies',12,1],
   refraction:['Extra beam damage on consecutive hits against the same target',10,1],
   aegis:['Max HP as a barrier every third basic or Dawn Cross hit. Refreshes instead of stacking',6,.5],
   fortify:['Damage reduction below 50% HP',4,.6],
@@ -216,10 +229,12 @@ function defineHero(data,profile,skillReferences,artIndex=classArt[data.class]){
     {motion:'assets/motion.webp',actions:'assets/actions.webp',column:artIndex}:
     {motion:folder+'motion.webp',actions:folder+'actions.webp',column:0,
       contact:({briska:3,garrick:2,marek:2,rovan:2,oren:2,yara:2,silas:2,veyra:3})[data.id]}
+  if(skillReferences.ultimate.barrage||data.id==='alsar')battle.ultimate=folder+'ultimate.webp'
   const [specialty,instinct,uniqueName]=traits[data.id]
   return freezeContent({...data,specialty,instinct,line:heroLines[data.id],baseAttributes,growthAttributes,statCoefficients:classScaling[role],skillReferences,
     passiveReference:{name:passive||uniqueName,bonus:boost},
-    visualReferences:{camera:'eye-level',focus:'50% 50%',style:data.original?'Original':rarityStyle[data.originStar]},
+    visualReferences:{camera:'eye-level',focus:'50% 50%',style:data.original?'Original':rarityStyle[data.originStar],
+      bannerY:data.id==='savyra'?-79:data.originStar===4?-49:data.original?-58:-68},
     assetReferences:{card,profile:card,preview,battle}})
 }
 const originalDefinitions=originalRoster.map(([name,role,title,originStar,hp,atk,def,rate,skill,ult,effect,bonus,color],index)=>
@@ -230,7 +245,7 @@ const summonedDefinitions=summonedRoster.map(([id,name,title,role,originStar,ori
   const profile=heroKits[id]
   if(!recruitUltimates[id])throw Error('Missing ultimate for '+id)
   return defineHero({id,name,title,class:role,originStar,originWorld,personality,appearanceDescription,lore,gameplay,
-    element:profile[6].element,color:({elian:'#ffe45e',arthur:'#ffb638'})[id]||originalDefinitions[classArt[role]].color,
+    element:profile[6].element,color:({elian:'#ffe45e',arthur:'#ffb638',savyra:'#ff85be',alsar:'#bc87ff'})[id]||originalDefinitions[classArt[role]].color,
     original:false},profile,skillKit(role,skill,ult,profile[6],null,null,recruitUltimates[id]))
 })
 const definitions=freezeContent(Object.fromEntries([...originalDefinitions,...summonedDefinitions].map(h=>[h.id,h])))

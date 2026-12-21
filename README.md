@@ -1,5 +1,51 @@
 # Skybound Spire
 
+## Pencahayaan bangunan distrik
+
+Hero Lodge, Airship Dock, Market dan Arcane Mine sempat tembus pandang saat pagi dan sore karena kedua gambar memudar bersamaan. Kini hanya gambar malam yang berubah opacity di atas gambar siang. Tes `tests/districts.cjs` memeriksa keempat pasangan gambar pada 05.15 dan 18.45 waktu kota.
+
+## Tampilan HP vertikal · 21 Desember 2026
+
+Pemain melaporkan garis pemisah di West Gardens pada malam hari. Setiap wilayah kini memakai dua elemen dengan gradasi tepi horizontal dan vertikal terpisah, termasuk dukungan `-webkit-mask-image`. Posisi kontrol kota mengikuti tinggi navigasi, tombol Enter Tower dan area aman bawah. Label bangunan yang terpotong atau masuk ke area menu kiri disembunyikan saat peta digeser. Judul dialog panjang dapat turun ke baris kedua.
+
+`node tests/portrait.cjs` lulus di Chrome dengan emulasi sentuh 320×568, 360×640, 390×740, 390×844 dan 430×932. Tes mencakup kontrol kota dan menu di kelima ukuran serta Tower, Auto dan Pause di 320×568. Tes `districts.cjs`, `city.cjs` dan `lumi.cjs` juga lulus. Garis tajam pada foto tidak muncul di Chrome lokal sebelum perubahan, jadi perlu konfirmasi di HP asal setelah rilis, terutama saat menggeser peta melintasi jembatan pada malam hari.
+
+## Alsar · The Sovereign of Gravity
+
+Pemain memilih desain Gravity dengan rambut hitam, ekspresi tenang dan greatsword bernama Singularity, lalu mengganti nama sementara menjadi [Alsar](assets/heroes/alsar/preview.webp). Buka **Heroes → 4★ Elite → Alsar → kartu** untuk melihat animasi sebelum summon. [Sprite dan prompt](docs/elite-art.md#alsar) mencakup 6 frame lari, 6 frame serangan, 4 pose khusus dan 16 frame Event Horizon. Pratinjau memakai target dengan stack awal agar ledakan pasif dan konsumsi stack terlihat. Dalam battle, setiap musuh mulai dari nol.
+
+[Aturan combat](docs/combat.md#elite-4) mencakup tebasan 150°, ledakan pada stack kelima dan tarikan satu detik sebelum hantaman. Boss tetap menerima damage dan stack. Ia kebal tarikan, termasuk dorongan dari musuh yang sedang ditarik. Hero lama dan ID klaim Star Collector tetap kompatibel.
+
+Uji karakter, progres, quest, game dan pergerakan lulus 124 tes. Chrome headless memeriksa pratinjau 1366 × 768 dan 390 × 844, audio, roster dan penyimpanan. Uji animasi tiap hero menonaktifkan serangan dasar selama pengambilan sampel agar Nera tidak kalah sebelum cast. Simulasi summon dan reload berhasil. Alsar menuntaskan F1 sendiri di Auto dalam 6,82 detik simulasi. Pada 13 lantai sampel hingga F60, tim uji menghasilkan 92 skill dan 59 ultimate Alsar tanpa nilai posisi atau damage yang tidak valid. Keseimbangan di lantai tinggi masih perlu playtest.
+
+## Savyra Kynhild · 20 Desember 2026
+
+Pemain memilih ilustrasi Valkyrie berambut merah muda untuk kartu Savyra dan meminta Warrior DPS 4★ dengan burst tinggi dan serangan piercing. [Kartu](assets/heroes/savyra/preview.webp) memakai JPEG kiriman pemain. [Sprite](docs/elite-art.md#savyra-kynhild) menampilkan pelindung pinggul pendek, paha terlihat dan sepatu armor perak. Ada 6 frame lari, 6 frame serangan dan 4 pose khusus.
+
+Pemain memilih ultimate hybrid. Dawnpiercer mengambil efek dan jangkauan ultimate lama dengan damage 4,2× Physical ATK. Celestial Onslaught memakai [16 frame tambahan](assets/heroes/savyra/ultimate.webp) untuk delapan tusukan ke satu target, lalu satu tusukan besar menembus barisan. Pada Lv.1, target utama bisa menerima 8 × 0,75 + 4 = 10× Physical ATK sebelum bonus dan mitigasi. Diamond Edge memperkuat Dawnpiercer dan tusukan terakhir jika mengenai sedikitnya dua lawan. Lihat [aturan combat](docs/combat.md#elite-4).
+
+Buka **Heroes → 4★ Elite → Savyra → kartu → Ultimate** untuk melihat empat sayap terbuka, lingkaran berlian, bayangan tubuh dan jejak tombak merah muda serta emas. Delapan hit punya suara pendek. Jeda benturan dan gerak lambat menandai tusukan terakhir. Uji revisi mencakup 73 tes karakter, combat dan pergerakan serta pengecekan Chrome untuk efek, audio dan akhir pertempuran.
+
+Uji karakter, progres, quest, game dan pergerakan lulus 117 tes. Chrome headless pada 1366×768 dan 390×844 menampilkan kartu dan kelima tab animasi. Simulasi summon dengan angka acak tetap menghasilkan Savyra dan ia memenangkan F1 sendirian di Auto. Perlu playtest keseimbangan melawan boss dan formasi menyebar di lantai tinggi.
+
+## Pergerakan hero dan monster · 20 Desember 2026
+
+Pemain melaporkan unit berjalan di tempat saat rekan menghalangi target. Kedua tim kini menghindari penghalang dan memilih satu dari delapan posisi melee mengikuti target. Rekan bisa merapat saat berpapasan atau mengepung. Tank, boss dan unit yang sedang menyiapkan serangan lebih sulit digeser. Flanker tetap memakai jalur tepi. Support mundur lebih awal saat dikejar target melee. Animasi jalan mengikuti perpindahan setelah collision. Jangkauan serang dan kecepatan dasar tetap.
+
+Jika jarak gagal berkurang, unit memperlebar langkah samping setelah 0,3 detik, mengevaluasi posisi setelah 0,6 detik dan melonggarkan jarak antarrekan setelah 1 detik. Setelah 1,5 detik monster dan hero Auto dapat mencari target lain sesuai aturan barisan, intersepsi dan Taunt. Perintah pemain tetap berlaku.
+
+Uji `node --test tests/movement.cjs tests/game.cjs tests/characters.cjs` lulus 68 tes termasuk melewati Tank dan lima melee mendekati satu boss di tengah serta tepi arena. `node tests/monster-motion.cjs` lulus untuk 42 sprite monster di Chrome headless.
+
+Simulasi Auto memakai tim dan seed bawaan `tools/progression.cjs`, 60 lantai per konfigurasi. Angka menunjukkan lantai pertama kalah sebelum → sesudah.
+
+| Level | Tanpa gear | 6 gear per hero |
+|---|---|---|
+| 1 | 14 → 14 | 20 → 20 |
+| 10 | 20 → 20 | 20 → 30 |
+| 25 | 30 → 34 | 34 → 30 |
+
+Pada F30 Lv.25 dengan enam gear, Fenna dan Nera KO dan Vesperfang tersisa 13.104 HP saat waktu habis. Tanpa gear Fenna bertahan dan tim menang dalam 105,3 detik. Perlu playtest visual saat arena padat dan cek F30 dengan formasi lain sebelum menyesuaikan balancing.
+
 ## Diamond · 19 Desember 2026
 
 Pemain menghabiskan 50.000 gems untuk dua hero 4★ dan meminta pendapatan yang naik lebih cepat di lantai tinggi. Nama mata uang di UI menjadi Diamonds. Key `gems`, saldo, ID klaim dan riwayat replay tetap kompatibel dengan save lama. Hadiah yang telah diklaim tidak dibayar ulang. Hero baru ditunda. Harga 100 per pull, peluang 4★ 1%, jaminan 3★ atau lebih tinggi setiap 10 pull dan Mail 150.000 tetap. Mail tidak masuk angka berikut.
@@ -18,7 +64,7 @@ Pemain menghabiskan 50.000 gems untuk dua hero 4★ dan meminta pendapatan yang 
 
 - First clear 40.000 dan Journey 10.000 memberi 500 summon jika semuanya selesai. [Achievement](src/quests.js) hanya memberi Diamond sebesar 100 / 200 / 400 / 800 sesuai urutan tier. Total 33 target bernilai 9.400, menggantikan 360 tomes dan 144 shards. Total sekali klaim di luar Mail 59.400.
 - Setelah F60, Daily chest (5 dari 7), tiga kemenangan Treasury Tier 4 dan lima replay milestone babak terakhir menghasilkan 1.070–1.322 Diamond per hari. Weekly Consistency terpisah. Batas replay dan Treasury tetap reset tengah malam lokal.
-- Pada roster dua Elite saat ini, peluang mendapat kedua hero berbeda dalam 500 pull adalah 1 − 2 × 0,995^500 + 0,99^500 ≈ 84,34%. Tidak ada jaminan 4★ spesifik. Evaluasi ulang saat roster berubah.
+- Dengan tiga Elite dan peluang total 1%, peluang mendapat ketiganya dalam 500 pull dari nol sekitar 53,42%. Tidak ada jaminan 4★ spesifik.
 - `node tools/tower-run.cjs 4 prepared` tanpa Mail, Market dan mining menghasilkan 477–484 pull sebelum kemenangan F60. Keempat akun menang dalam 102,8–118 detik. Semuanya gagal F50 dan F60 bila Epic diganti Rare dan aksesori dilepas. Simulator mengulang boss setelah satu percobaan farming dan mencatat 39–51 kekalahan F60. Pantau beban farming setelah perubahan hadiah Achievement.
 - 80 tes terkait lulus termasuk verifikasi Chrome untuk Quest Journal dan city, cek saldo lama, klaim sekali, pembatas harian dan total hadiah.
 
@@ -150,16 +196,18 @@ Prototipe RPG single-player berdasarkan GDD v0.2 dengan Character System v0.4. B
 
 ![Floating City](docs/cityStart.jpg)
 
-## Elite 4★ · Elian dan Arthur
+## Elite 4★ · Elian, Arthur, Savyra dan Alsar
 
-Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum summon. Keduanya berasal dari Solenne dan menggunakan elemen Light. Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
+Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum summon. Keempatnya berasal dari Solenne. Alsar menggunakan Gravity, sedangkan Elian, Arthur dan Savyra menggunakan Light. Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
 
 | Hero | Class | Active | Passive | Ultimate |
 | --- | --- | --- | --- | --- |
 | [Elian](assets/heroes/elian/preview.webp) | Mage | Prism Lance menembakkan laser kuning bertepi biru ke satu musuh | Refraction memperkuat tembakan berturut-turut ke sasaran yang sama | Heavenfall menjatuhkan pilar cahaya ke seluruh barisan musuh |
 | [Arthur](assets/heroes/arthur/preview.webp) | Warrior | Dawn Cross menebas satu musuh dua kali | Sunforged Aegis memberi perisai setiap tiga hit | Solar Crown menghantam radius 175 di titik yang ditandai |
+| [Savyra](assets/heroes/savyra/preview.webp) | Warrior DPS | Dawnpiercer menembus jalur sepanjang 720 unit | Diamond Edge memperkuat tusukan yang menembus setidaknya dua musuh | Celestial Onslaught menyerang satu musuh delapan kali lalu menembus barisan |
+| [Alsar](assets/heroes/alsar/preview.webp) | Warrior AoE | Gravitational Cleave menarik musuh di depan | Crushing Weight meledak pada stack kelima | Event Horizon mengumpulkan musuh lalu menghabiskan stack untuk damage tambahan |
 
-Star Summon memberi peluang 1% untuk 4★, masing-masing 0,5% untuk Elian dan Arthur. Setiap tarikan ke-10 menjamin minimal 3★. Tarikan satuan dan ×10 memakai penghitung yang sama. Hero baru tidak otomatis masuk inventaris save lama.
+Star Summon memberi peluang 1% untuk 4★, masing-masing 0,25% per hero. Setiap tarikan ke-10 menjamin minimal 3★. Tarikan satuan dan ×10 memakai penghitung yang sama. Hero baru tidak otomatis masuk inventaris save lama.
 
 ## Floating City dan progres awal
 
@@ -200,7 +248,7 @@ Pola aktif rata-rata sudah mencapai 36 level bangunan pada hari 14. Gold dan sto
 
 ## Profil Heroes · 18 Desember 2026
 
-Nama pada kartu dipakai sebagai nama utama di [detail hero](docs/hero-profile.jpg) dan preview. Julukan tampil dengan label Title. Semua 27 hero mempunyai asal, sifat, cerita, dialog khas dan gaya bertarung. Profil enam hero original dilengkapi dengan cerita baru di [originals.js](src/originals.js). Dialog memakai ID hero di [roster.js](src/roster.js). Cerita ini dapat ditinjau lagi bersama pengembangan dunia game. Deskripsi serangan Ren dan counter Warrior disesuaikan dengan perilaku yang ada. Stat, combat dan save tetap sama.
+Nama pada kartu dipakai sebagai nama utama di [detail hero](docs/hero-profile.jpg) dan preview. Julukan tampil dengan label Title. Semua 29 hero mempunyai asal, sifat, cerita, dialog khas dan gaya bertarung. Profil enam hero original dilengkapi dengan cerita baru di [originals.js](src/originals.js). Dialog memakai ID hero di [roster.js](src/roster.js). Cerita ini dapat ditinjau lagi bersama pengembangan dunia game. Deskripsi serangan Ren dan counter Warrior disesuaikan dengan perilaku yang ada. Stat, combat dan save tetap sama.
 
 ## Perbedaan stat antar bintang · 18 Desember 2026
 
@@ -322,7 +370,7 @@ Buka **Heroes → pilih hero → ketuk kartu → Skill / Ultimate**. Gunakan Rep
 | 1★ | Gerakan senjata ringkas, percikan kecil, nama ultimate di atas hero dan suara dasar sesuai class. |
 | 2★ | Tambahan jejak serangan, benturan berlapis, sapuan suara dan banner portrait ukuran sedang. |
 | 3★ | Banner tiga bintang, efek arena sesuai class, cahaya dan suara berlapis dengan aksen nada saat ultimate. |
-| 4★ | Banner empat bintang, efek Light, aksen enam nada dan penanda area Solar Crown. |
+| 4★ | Banner empat bintang, efek Light atau Gravity, penanda area dan suara khas ultimate. |
 
 Alden memicu pusaran tebasan merah, Lyra hujan panah, Kael dinding perisai, Selene gerhana, Aria lingkar cahaya pelindung dan Ren bilah yang mengerucut ke sasaran. Kekuatan visual mengikuti `originStar` milik pengguna skill, termasuk saat menerima heal dari hero lain. Simulasi damage dan biaya skill tetap sama. Kecepatan presentasi sesaat mengikuti tier. Preferensi reduced motion pada perangkat mengurangi efek gerak dan meniadakan guncangan serta perlambatan sinematik.
 
@@ -413,7 +461,7 @@ Pengguna meminta progres berbasis farming, gacha, gear khusus class bergambar da
 
 **Target produk.** RPG fantasi PvE single-player berbasis browser, akun dan cloud save, party maksimal lima hero, auto battle real-time dengan skill manual, animasi chibi anime 2D tampak samping. Hero dipanggil dari beragam dunia. Gunakan budaya fantasi dengan pengaruh linguistik beragam tanpa menyamakan asal hero dengan negara nyata. Gacha lokal sudah tersedia sesuai permintaan fase 04. Monetisasi belum diterapkan.
 
-**Status implementasi.** 27 definisi aktif, terdiri dari 6 original, 11 Common Folk, 8 Mercenaries dan 2 Elite. Keenam original adalah 3★ yang dapat diperoleh dari Summon sejak awal, termasuk Ren. Distribusi target awal 36 pendatang di bawah belum menghitung tambahan Elian dan Arthur. Selene 3★ kelak harus punya ID berbeda dari `original-selene`.
+**Status implementasi.** 29 definisi aktif, terdiri dari 6 original, 11 Common Folk, 8 Mercenaries dan 4 Elite. Keenam original adalah 3★ yang dapat diperoleh dari Summon sejak awal, termasuk Ren. Distribusi target awal 36 pendatang di bawah belum menghitung tambahan Elian, Arthur, Savyra dan Alsar. Selene 3★ kelak harus punya ID berbeda dari `original-selene`.
 
 **Status playtest.** Hadiah gratis seluruh Common Folk dan Mercenaries serta latihan duplikat Brann dari versi lama telah digantikan oleh Summon. Akun server dan cloud sync masih direncanakan.
 
@@ -607,7 +655,7 @@ Hanya ada satu Assassin 1★ di roster pendatang. Mage dan Support mulai 3★. H
 
 ## Cakupan prototipe
 
-- Enam class, 27 hero, level, Ascension A0–A5, Resonance R0–R5, dan skill upgrade. Angka biaya, hadiah, dan keseimbangan masih untuk uji coba.
+- Enam class, 29 hero, level, Ascension A0–A5, Resonance R0–R5, dan skill upgrade. Angka biaya, hadiah, dan keseimbangan masih untuk uji coba.
 - Tower berhenti di lantai 60. Seluruh sistem fase 03 dan 04 di atas berjalan lokal. Peta kota memakai posisi fasilitas tetap dan ilustrasi yang sama untuk semua level bangunan. Pembangunan bebas, pulau tambahan, eksplorasi airship dan awakening masih di luar cakupan.
 - Progres lokal memakai `localStorage` dengan key `skybound-spire:guest:v1`. Gunakan browser, profil, dan lokasi file yang sama. Memindahkan file atau membersihkan data browser dapat menghilangkan akses ke save. Battle aktif tidak dilanjutkan saat reload. Belum ada akun atau cloud save.
 
@@ -703,7 +751,7 @@ Pemain tetap sebagai Player. Maskot, tutorial dan perubahan kota atau Inventory 
 
 - **Journey** mencakup 120 misi di enam chapter. Setiap 10 floor memuat 5 Main, 8 Side, 4 Development dan 3 Challenge. Main membuka berurutan dengan clear floor 1, 3, 5, 8 dan 10 relatif terhadap chapter. Boss membuka chapter berikutnya tanpa mewajibkan penyelesaian quest atau klaim. Tantangan regional menghitung kemenangan Tower di region terkait, termasuk replay. Chest terbuka pada 5, 10, 15 dan 20 misi selesai.
 - **Daily** berisi tujuh misi. Selesaikan lima untuk bonus 30–300 Diamond dan 3 tomes. Second Wind tetap memberi satu tonic. Reset tengah malam lokal. **Weekly** berisi enam misi dan reset Senin tengah malam lokal. Target 25 Daily menghitung misi selesai meski belum diklaim. Hadiah rutin yang belum diambil kedaluwarsa ketika periodenya berganti.
-- **Achievements** memuat 10 kategori dengan 33 target permanen. Star Collector berakhir di 27 hero sesuai roster. Millionaire hanya menghitung gold hasil battle. Total hadiah semua tier adalah 9.400 Diamond.
+- **Achievements** memuat 10 kategori dengan 33 target permanen. Star Collector berakhir di 29 hero sesuai roster. ID klaim lama tetap berlaku untuk mencegah hadiah ganda. Millionaire hanya menghitung gold hasil battle. Total hadiah semua tier adalah 9.400 Diamond.
 - **Save lama** mempertahankan ID 0–9 dan tanggal klaim tonic. Floor, parry, kemenangan, koleksi, gear, skill dan bangunan memakai data yang tersedia. Riwayat yang belum disimpan seperti kill, ultimate, Break dan kondisi kemenangan per region mulai dari update ini. Stamina dihitung saat masuk Daily, aksi combat saat hasil battle, mining saat mengambil hasil shift penuh.
 - **Balancing awal** memberi 2.550 gems dari seluruh Journey termasuk 900 tambahan dari chest, serta maksimal 120 gems per minggu dari Daily dan Weekly. Hadiah memakai resource yang tersedia. Title, frame dan item chest di Inventory belum dibuat. Perlu playtest tempo progres serta surplus gold dan material di kota maksimal.
 
@@ -720,3 +768,97 @@ Pemain meminta perombakan Inventory, akses ke sumber material serta QoL kota, mi
 - **[Goals](src/targets.js)** menyimpan maksimal tiga tujuan lintas quest, jumlah item, pembangunan, forging, brewing, skill dan Ascension. Target memakai stok yang sama tanpa mencadangkan bahan. Upgrade, resep dan quest yang diklaim keluar otomatis setelah selesai. Target jumlah item tetap ditampilkan sampai dihapus. Ringkasan bisa disembunyikan dan hasil battle menampilkan perubahan progres. Di layar pendek, gunakan tombol Goals untuk melihat daftar lengkap.
 
 Tes logika game, progression dan quest lulus 76/76. Uji Chrome headless dengan `node tests/browser.cjs`, `node tests/rewards.cjs` dan `node tests/city.cjs` lulus. Uji baru meliputi filter, favorit, navigasi material, reload, upgrade, default potion, batas stamina, target hero, mining dan tampilan 320×640, 390×844, 844×390 serta 1366×768. Pengujian perangkat fisik masih terbuka.
+
+### Konsep Renji ★★★ · Assassin (20 Desember 2026)
+
+Kartu saja. Renji (nama sementara) adalah assassin Jepang berotot dan gesit dengan armor minimal dan satu belati berkait. Konsep ultimate berupa tebasan cepat di seluruh tubuh satu target. Ilustrasi assets/heroes/renji/card.webp sudah diperiksa secara visual dalam format 432 × 576. Roster, statistik, skill dan animasi belum diimplementasikan.
+Revisi kartu Renji kembali ke pose menerjang versi pertama. Ia memakai forward grip dengan bilah pendek, tebal dan lebar seperti parang kecil, dihiasi ukiran emas sederhana.
+
+### Gear dan Equipment (20 Desember 2026)
+
+Daftar Gear diringkas agar mudah dipindai. Pilih hero dari deretan potret, ketuk item untuk membandingkan, atau seret ke hero. Tab kategori dan slot tetap terlihat. Filters memuat kelas, region, rarity dan status. Clear filters mempertahankan kategori aktif.
+
+Equipment memakai ilustrasi preview dan Battle stats dari profil hero, termasuk Power dan bonus. Delapan slot tampil di bawahnya. Buka Set bonuses untuk rincian. Item details menampilkan perubahan stat saat equip, transfer atau remove dan menyediakan panel Hero & battle stats untuk melihat kondisi saat ini. Aturan gear dan save tetap sama.
+
+Pengujian lulus dengan node tests/equipment.cjs (8 tes) dan node tests/equipment-ui.cjs (Chrome headless 1366 dan 390 px), termasuk reset filter, drag ke hero, preview, Power, pasangan aksesori dan dismantle. Tampilan diperiksa lewat screenshot. Interaksi sentuh di perangkat fisik belum diuji.
+
+### Koreksi Equipment dan Inventory All (20 Desember 2026)
+
+Dialog Equipment sebelumnya memakai kelas loadout milik profil hero. Aturan display grid dan margin membuat dialog tetap tampak setelah ditutup dan bergeser dari tengah. Kelas equipmentView kini terpisah. Label dan angka Battle stats rata kiri, dengan bonus sejajar di samping nilai utama.
+
+Inventory All mengikuti urutan Wallet, Materials, Consumables, Fragments. Favorit didahulukan dalam kategori masing-masing, lalu urutan Name, Quantity atau Rarity diterapkan. Favorites tetap menjadi tab tersendiri.
+
+Tes tests/equipment-ui.cjs lulus pada 1366 dan 390 px untuk posisi tengah, tutup lewat × dan klik luar, serta perataan stat. Tes tests/city.cjs lulus termasuk urutan kategori untuk ketiga opsi sort. Belum diuji pada perangkat fisik.
+
+### Progres kota dan Blacksmith berdasarkan Tower (20 Desember 2026)
+
+Tujuan perubahan ini adalah membatasi upgrade awal walau pemain sudah punya banyak resource. Acuan unlock adalah p.clear, lantai Tower tertinggi yang sudah dimenangkan. Daily tidak dihitung. Bangunan lama, pekerjaan berjalan dan distrik terbuka dipertahankan. Syarat baru berlaku saat memulai pembangunan, ekspansi atau crafting.
+
+| Target | Clear minimum | Syarat tambahan |
+| --- | --- | --- |
+| Town Hall dan fasilitas Lv. 2 | F10 | Fasilitas memerlukan Hall Lv. 2 |
+| Town Hall dan fasilitas Lv. 3 | F30 | Fasilitas memerlukan Hall Lv. 3 |
+| Town Hall dan fasilitas Lv. 4 | F60 | Fasilitas memerlukan Hall Lv. 4 |
+| West Gardens | F10 | Hall Lv. 2, 900 Gold, 12 Stone |
+| East Heights | F20 | Hall Lv. 2, 1.260 Gold, 15 Stone |
+
+Hall minimum untuk pembangunan awal tetap berlaku. Mine, Archive dan Lodge perlu Hall 2. Market dan Dock perlu Hall 3. Fasilitas di distrik mengikuti batas yang paling tinggi antara level tujuan, minimum Hall dan wilayah. South Terrace tetap bebas dikunjungi. Kota tidak memakai material boss.
+
+Blacksmith Lv. 1 membuka Normal. Lv. 2 membuka Rare dan Epic untuk wilayah F1–30. Lv. 3 mencakup F31–60. Lv. 4 disiapkan untuk F61+ dan tetap menghemat 10% Gold. Tower saat ini berakhir di F60. Set Epic juga membutuhkan kemenangan atas boss set itu sendiri (F10, F20, F30, F40, F50, F60) dan satu material regional per item. Drop dan pemakaian item tidak dibatasi aturan crafting.
+
+#### Rumus biaya
+
+Semua biaya dibulatkan ke integer terdekat setelah seluruh pengali. Gunakan lantai syarat tetap agar menunda pembangunan tidak menambah harga.
+
+- Bangunan dengan level saat ini L dan lantai syarat dibagi 10 sebesar T memakai Gold = basis × 1,8^L × 1,4^T dan Stone = basis × 1,5^L × 1,25^T. Basis Gold/Stone adalah 640/8 untuk Hall dan 360/5 untuk fasilitas. Upgrade menuju Lv. 3 dan 4 menambah Ore = 3 × 1,4^T.
+- Ekspansi memakai Gold = 900 × 1,4^(T−1) dan Stone = 12 × 1,25^(T−1).
+- Epic dengan T = lantai boss / 10 memakai Gold = 1.800 × 1,5^(T−1) dan Ore = 18 × 1,35^(T−1). Kalikan dengan faktor slot 130%, 115%, 85%, 120%, 100%, 75% sesuai urutan enam slot inti. Diskon Blacksmith Lv. 4 hanya untuk Gold.
+- Contoh Town Hall Lv. 2/3/4 berturut-turut membutuhkan 1.613/5.690/28.104 Gold, 15/35/103 Stone dan 0/8/23 Ore.
+
+Logika di src/economy.js dipakai juga oleh UI, indikator dan Goals. Tes city-progression, progression, equipment dan defeat lulus (61 tes), bersama tes browser city, districts dan equipment-ui di Chrome headless. Simulasi node tools/tower-run.cjs 1 prepared mencapai F60 dengan Smith Lv. 2 saat masuk F11 dan Lv. 3 saat masuk F31. Seed ini perlu 66 kemenangan farming pada tahap F60. Perlu playtest tambahan untuk menilai beban farming akhir dan tampilan di perangkat fisik.
+
+### Balancing Tower F1–60 untuk mengurangi farming (20 Desember 2026)
+
+Pengguna menilai 66 farming di F60 terlalu banyak dan ingin Tower tetap menantang. Hasil terbaru menggantikan angka simulasi sebelum penyesuaian. Lihat [hasil per jalur](docs/tower-farming.csv).
+
+- Dari Dain dan Fenna tanpa Welcome Mail, Auto dengan prioritas Tank, Warrior, Archer, Mage dan Support. Jalankan node tools/tower-run.cjs 12 prepared dan node tools/tower-run.cjs 4 cheap. Jalur prepared memprioritaskan senjata DPS. Jalur cheap melanjutkan crafting item terjangkau saat bahan senjata belum cukup. Empat seed pertama dipakai ulang untuk perbandingan. TOWER_FIRST_SEED dapat memilih seed awal.
+- Tim mengambil quest, summon, upgrade skill, Ascension, bangunan, crafting dan potion. Simulator menyelesaikan konstruksi langsung. Setiap kegagalan push diikuti satu percobaan farming Tower atau Daily. prepWins menghitung kemenangan persiapan sebelum percobaan pertama. Tidak ada farming persiapan pada 16 jalur final. Angka ini bukan durasi main aktual atau prediksi semua formasi.
+- Seed 1 prepared sebelumnya kalah 128 kali pada lantai baru, termasuk 66 di F60, dan melakukan 6 percobaan persiapan tambahan sepanjang Tower. Setelah revisi ada 7 kekalahan dan 7 kemenangan farming, satu di F40 serta enam di F50. F60 selesai pada percobaan pertama dalam 111,4 detik.
+- Semua 16 jalur mencapai F60. Total farming per jalur berkisar 0–23, median 7,5. F50 tetap tersulit dengan 13 dari 16 jalur mengulang dan maksimum 11 farming. F60 memerlukan 0–4 farming dengan median waktu menang 114,2 dari 120 detik. Seluruh kontrol F60 kalah saat gear dilepas, saat Epic diganti Rare tanpa aksesori, atau saat semua skill dikembalikan ke Lv. 1.
+
+| Pengali per chapter | F1–10 | F11–20 | F21–30 | F31–40 | F41–50 | F51–60 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hero EXP dan Tome | 1 | 1,25 | 1,85 | 2,9 | 5 | 5 |
+| Gold | 1 | 1 | 1,25 | 1,6 | 4 | 4 |
+| Ore | 1 | 1 | 2 | 3 | 4 | 5 |
+
+Hero EXP berlaku tiap kemenangan Tower. Pengali Gold, Ore dan Tome berlaku saat first clear dan replay boss jika resource itu termasuk loot. Daily, Diamond, material boss, biaya, gate kota dan syarat Epic tetap. Ruang boss F60 termasuk penjaga mendapat pengali HP 1,70 dari 1,95 dan ATK 1,90 dari 2,00. F50 mempertahankan kekuatan semula karena kandidat HP lebih rendah memungkinkan tim elite berlevel tinggi menang memakai gear awal.
+
+Verifikasi lulus 102 tes game, equipment, progression, defeat, quests dan city-progression serta tes browser rewards dan equipment-ui. Belum ada playtest manual jangka panjang.
+
+### Koreksi difficulty F60 · hanya reward yang diubah (20 Desember 2026)
+
+Sesuai permintaan pemain, pengali HP dan ATK ruang boss F60 kembali ke 1,95 dan 2,00. Reward baru tetap berlaku. Hasil sebelumnya di tower-farming.csv merupakan arsip percobaan dengan difficulty yang lebih rendah.
+
+[Simulasi ulang dengan difficulty asli](docs/tower-rewards-only.csv) memakai metode dan seed yang sama. Semua 16 jalur tamat. Median farming di F60 adalah 5 kemenangan dengan rentang 0–26. Seed 1 prepared membutuhkan 10 kemenangan farming di F60 dan 17 sepanjang Tower. Seed 12 prepared masih memerlukan 26 di F60. Belum ada penyesuaian tambahan. Sebanyak 91 tes game, equipment, progression dan defeat lulus.
+
+## Phase 05 · Lumi, The Sky Familiar
+
+Pemain memilih Lumi, rubah pemandu Tower dan pengenal fitur. [Ilustrasi pilihan pemain](docs/lumi/original.png) dan [lembar acuan karakter](docs/lumi/reference.png) menjadi referensi bersama untuk semua pose berikutnya. Pertahankan bulu putih dengan bayangan lavender, satu ekor besar berujung biru, telinga biru dengan satu bintang putih di sisi kiri gambar tampak depan, mata turquoise, kristal biru berbingkai emas di dahi serta syal navy berjahit emas dengan bros sayap. Peta dapat diganti properti sesuai kegiatan. Saat mengganti arah, pertahankan letak tanda bintang dan bros.
+
+[Ekspresi](docs/lumi/expressions.png), [reaksi](docs/lumi/reactions.png) dan [pose panduan](docs/lumi/poses.png) memuat 27 gambar transparan. Jalankan `node tools/pack-lumi.cjs` dengan Sharp untuk membuat ulang WebP 288 × 288 di assets/lumi. Urutan pose tercantum di skrip. File PNG di docs tidak dimuat oleh game.
+
+Ketuk Lumi di Floating City untuk mengobrol, tekan lama atau pilih Open guide untuk melihat tujuan Tower dan delapan pelajaran singkat. Seret untuk mengatur posisi. Lumi mengantuk setelah 39 detik dan tidur setelah 45 detik tanpa aktivitas. Settings → Lumi menyimpan pilihan tampil, gerak melayang dan posisi per akun. Lumi merespons Quest Journal, briefing, hasil battle dan summon. Pertarungan aktif tetap bebas maskot.
+
+Chrome headless lulus `node tests/lumi.cjs`, `node tests/rewards.cjs`, `node tests/city.cjs` dan `node tests/last-hit.cjs`. Mencakup pemuatan semua sprite, sentuhan, drag, tidur, reload, tutorial, summon, briefing dan hasil battle. Belum diuji pada perangkat fisik.
+
+## Phase 06 · Tutorial interaktif dan Game Handbook
+
+Tower memanggil Dain dan Fenna. Mereka mengenal Player melalui Lumi dan hanya tampil sebagai chibi pada prolog serta penutup tutorial F1. Masing-masing memiliki enam ekspresi di [assets/story](assets/story). Lumi sendiri membawakan selingan singkat setiap sepuluh lantai sampai F60. Pilihan prolog mengubah jawaban Lumi tanpa memengaruhi hadiah. [story.js](src/story.js) mengatur dialog, riwayat, Auto, Skip dan replay.
+
+- [tutorial.js](src/tutorial.js) memandu pemain ke Tower, memindahkan Fenna ke belakang, lalu memulai battle. Simulasi berhenti sementara saat petunjuk Auto, fokus target, skill, Survival, persiapan boss, stagger, Break atau ward muncul. Pemain bisa melewati petunjuk dan tetap bermain manual.
+- Setelah F1, Lumi menawarkan perjalanan pulang untuk klaim First Steps dan summon bila Diamond cukup. F3–8 mengenalkan gear, Daily, Blacksmith, skill dan potion. Petunjuk lain mengikuti kondisi akun seperti fragment, cap level, aksesori, bonus set, bond dan fatigue.
+- Setelah F10, kamera mengarah ke Town Hall. West Gardens perlu Hall 2, lalu tersedia Arcane Mine. East Heights membutuhkan F20 dan Hall 2. Market serta Airship Dock membutuhkan Hall 3 dan distrik terkait. Pembangunan dan upgrade memunculkan penjelasan fasilitas ketika pemain kembali ke kota. Pemain sendiri memutuskan pengeluaran.
+- Tekan lama Lumi atau buka Settings → Lumi → Game Handbook untuk membaca pelajaran, memutar ulang cerita terbuka dan mengaktifkan kembali petunjuk battle. Save menyimpan pilihan, posisi dialog, langkah formasi, level bangunan dan petunjuk di `p.tutorial`. Akun lama dapat menonton prolog, hanya menerima petunjuk baru atau menonaktifkan tutorial.
+
+Uji Chrome melalui `node tests/tutorial.cjs` pada 1280×720 dan 390×844. Skenario memakai hasil battle dan timer yang dipercepat untuk menguji pemicu, pemulihan setelah reload, perluasan kota, replay dan migrasi. Belum ada playthrough penuh F1–60 atau uji perangkat fisik. Tes terpisah `tests/residents.cjs` masih mengharapkan lebar tetap 92 px sedangkan CSS kota menggunakan lebar relatif terhadap peta. Phase 06 tidak mengubah skala penduduk.

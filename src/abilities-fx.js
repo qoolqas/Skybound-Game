@@ -160,7 +160,22 @@ function heroImpact(e,f){
   const light=element==='Light'
   ctx.save()
   if(role==='Warrior'){
-    if(light&&e.ult){
+    if(element==='Gravity'){
+      const r=(e.ult?49:36)*f+9
+      ctx.rotate(-.64)
+      ctx.scale(1,.6)
+      oval(0,0,r,r,'#311457',4)
+      oval(0,0,r+2,r+2,'#edd6ff',1.5)
+      streak(-r,0,2*r,0,.07,'#ffdfff')
+    }else if(e.source.skillReferences.active.lineLength){
+      glow(0,0,47*(1-f),color)
+      sparkle(0,0,38*(1-f),'#fff4bf')
+      ctx.rotate(Math.PI/4)
+      ctx.strokeStyle=color
+      ctx.lineWidth=3*(1-f)
+      const r=9+f*37
+      ctx.strokeRect(-r,-r,2*r,2*r)
+    }else if(light&&e.ult){
       scatter('Support',f,128)
       sparkle(0,0,45*(1-f),'#fff4af')
     }else if(light){
@@ -250,7 +265,224 @@ function heavens(x,y,f){
   }
   ctx.restore()
 }
+// Sample one timeline for the atlas, the light trails and the combat hit times.
+function drawOnslaught(u,age,w,h){
+  const {barrage:b,delay}=u.skillReferences.ultimate
+  const progress=(age-b.start)/b.interval
+  const draw=(cell,x=0,y=0)=>ctx.drawImage(u.art.ultimate,cell%4*340,Math.floor(cell/4)*256,
+    340,256,x-w/2,y-h*246/256,w,h)
+  let cell
+  if(age<b.start)cell=age<.12?0:age<.26?1:age<.51?2:3
+  else if(progress<b.count){
+    const phase=progress%1,index=Math.floor(progress)
+    const row=[[4,5,6,7],[8,8,9,7],[10,10,11,7]][index%3]
+    cell=row[Math.min(3,Math.floor(phase*4))]
+    ctx.translate(Math.sin(phase*Math.PI)*23,Math.sin(index*3)*5)
+    ctx.save()
+    ctx.filter='sepia(1) saturate(5) hue-rotate(265deg)'
+    for(let i=1;i<=2;i++){
+      ctx.globalAlpha=.38/i
+      draw(row[2],-21*i,(index%2?1:-1)*9*i)
+    }
+    ctx.restore()
+  }else{
+    const left=delay-age
+    cell=left>.29?12:left>.085?13:left>-.17?14:15
+    if(cell===14)ctx.translate(36,0)
+  }
+  draw(cell)
+}
+function diamondRing(e,age){
+  const {start,count,interval}=e.barrage
+  const finish=start+count*interval
+  const charge=clamp(age/.38,0,1),flare=clamp((age-finish)/(e.line.windup-finish),0,1)
+  ctx.save()
+  ctx.translate(e.unit.x,e.unit.y-80)
+  ctx.scale(1/aspect,1)
+  ctx.globalAlpha=charge*clamp((e.duration-age)/.3,0,1)
+  const r=charge*(94+flare*28+Math.sin(age*7)*4)
+  glow(0,0,r*1.6,'#ff83d7aa')
+  if(age<start||age>finish){
+    const f=clamp(age<start?age/start:(age-finish)/(e.duration-finish),0,1)
+    ctx.save()
+    ctx.globalAlpha*=Math.sin(Math.PI*f)*.76
+    wings(f,1.34)
+    ctx.scale(.8,-.72)
+    wings(f,1.16)
+    ctx.restore()
+  }
+  ctx.rotate(age*.95)
+  oval(0,0,r,r,'#ffdd88',2)
+  oval(0,0,r*.91,r*.91,'#fff4ed',1)
+  for(let i=0;i<8;i++){
+    ctx.rotate(Math.PI/4)
+    if(i<2){
+      const d=r*.64
+      ctx.strokeStyle='#ffc6ec';ctx.lineWidth=1.5;ctx.strokeRect(-d,-d,2*d,2*d)
+    }
+    ctx.beginPath()
+    ctx.moveTo(r-13,0);ctx.lineTo(r,-6);ctx.lineTo(r+16,0);ctx.lineTo(r,6)
+    ctx.closePath();ctx.fillStyle=i%2?'#ffa3e7':'#fff4b5';ctx.fill()
+    ctx.strokeStyle='#fff';ctx.stroke()
+  }
+  ctx.restore()
+}
+function onslaughtEffect(e,age){
+  const {barrage:b,target,unit:h,line}=e
+  const finish=b.start+b.interval*b.count
+  if(age>=finish)spearTrail(e,age,line.windup-finish)
+  if(age<b.start||age>finish+.22||!target.hp)return
+  // A new thrust overtakes the fading trails of the previous two.
+  const n=(age-b.start)/b.interval
+  for(let i=Math.max(0,Math.floor(n)-2);i<=Math.min(Math.floor(n),b.count-1);i++){
+    const t=n-i,reach=clamp(t*2.2,0,1),fade=clamp((2.55-t)/2,0,1)
+    const offset=[0,28,-36,-15,36,-26,12,-6][i]
+    const x=h.x,y=h.y-75-offset*.4
+    const dx=target.x-x,dy=target.y-64+offset-y
+    const length=(Math.hypot(dx,dy)+35)*reach
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx))
+    ctx.globalAlpha=fade*fade
+    const c=i%2?'#ffbd59':'#ff66ce'
+    streak(length,0,-length,0,.066,c)
+    streak(length,0,-length,0,.022,'#fff8fe')
+    streak(length,0,-30,14,.08,'#fff4ad')
+    streak(length,0,-30,-14,.08,'#fff4ad')
+    sparkle(length,0,19*fade,'#fff4f7')
+    ctx.restore()
+  }
+}
+function spearTrail(e,age,windup=e.line.windup){
+  const {x,y,dx,dy,length,halfWidth}=e.line
+  const ult=!!e.barrage
+  const fade=clamp((age-e.line.windup)/.55,0,1)
+  if(fade===1)return
+  const charge=clamp(1+(age-e.line.windup)/windup,0,1)
+  const c=e.unit.color
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate(Math.atan2(dy,dx))
+  // Ground marker uses exactly the same rectangle as the hit test.
+  ctx.globalAlpha=(1-fade)*(.2+.7*charge)
+  ctx.fillStyle=rgba(c,.16)
+  ctx.fillRect(0,-halfWidth,length,2*halfWidth)
+  for(const sign of [-1,1])streak(0,sign*halfWidth,length,0,.003,c)
+  ctx.restore()
+  ctx.save()
+  ctx.translate(x,y-55-(ult?12*charge:0))
+  ctx.rotate(Math.atan2(dy,dx))
+  ctx.globalAlpha=(1-fade)**2
+  const tip=length*charge**4
+  glow(tip,0,(ult?112:76)*charge,c)
+  if(tip>1){
+    if(ult){
+      streak(tip,0,-tip,0,.084,'#ff62ae88')
+      streak(tip,0,-tip,0,.052,'#ffc254')
+    }
+    streak(tip,0,-tip,0,.035,c)
+    streak(tip,0,-tip,0,.014,'#fff6fb')
+    sparkle(tip,0,(ult?82:52)*charge**2,'#fff7ce')
+    for(const sign of [-1,1])streak(tip,0,-tip*.38,sign*halfWidth*.7,.023,'#ffdf96')
+    if(ult&&fade>0){
+      for(let i=1;i<=4;i++){
+        const px=i*length/5
+        sparkle(px,0,61*(1-fade),'#fff6fa')
+        ctx.save();ctx.translate(px,0)
+        scatter('Support',fade,144)
+        for(let j=0;j<6;j++){
+          ctx.rotate(Math.PI/3)
+          const d=(55+19*j)*Math.sqrt(fade)
+          ctx.beginPath()
+          ctx.moveTo(d-8,0);ctx.lineTo(d,-5);ctx.lineTo(d+21,0);ctx.lineTo(d,5)
+          ctx.closePath();ctx.fillStyle=j%2?'#ffc1e8':'#b0dfff';ctx.fill()
+          ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()
+        }
+        ctx.restore()
+      }
+    }
+  }
+  ctx.restore()
+}
+// Event Horizon lands on cell 11 at the simulation's impact time.
+function drawGravitySlam(u,age,w,h){
+  const {delay,duration}=u.skillReferences.ultimate
+  const charge=age/delay
+  const cell=age<delay?Math.floor(charge*11):Math.min(15,11+Math.floor((age-delay)*5/(duration-delay)))
+  const lift=clamp((charge-.34)*4,0,1)*clamp((1-charge)*6,0,1)
+  ctx.translate(-lift*42,-lift*54)
+  // The overhead blade needs a taller region than the idle pose in the motion sheet.
+  ctx.scale(1.24,1.24)
+  ctx.drawImage(u.art.ultimate,cell%4*340,Math.floor(cell/4)*256,340,256,-w/2,-h*246/256,w,h)
+}
+function gravityCore(r,age){
+  glow(0,0,2.3*r,'#9933ff')
+  ctx.rotate(-.29)
+  ctx.shadowBlur=13;ctx.shadowColor='#b971ff'
+  oval(0,0,r,r,'#0a0419')
+  oval(0,0,r,r,'#e49cff',4)
+  oval(0,0,r*.93,r*.93,'#fff7ff',1.5)
+  ctx.scale(1,.24)
+  for(let i=0;i<4;i++){
+    const a=age*(4+i)+i*2
+    steelArc(r*(1.65+i*.18),a,a+4.7,i%2?'#dc9bff':'#a579ff',r*.13)
+  }
+  ctx.shadowBlur=0
+  oval(0,0,r*2.3,r*1.3,'#ffe3ff',2)
+}
+function gravityCast(e,age){
+  if(age>e.duration||!e.unit.hp)return
+  const {center,arc,delay}=e.gravity
+  const charge=Math.min(1,age/delay),impact=clamp((age-delay)/(e.duration-delay),0,1)
+  ctx.save()
+  ctx.globalAlpha=1-impact*impact
+  if(arc){
+    ctx.translate(arc.x,arc.y-48)
+    ctx.rotate(arc.angle)
+    const sweep=Math.min(1,charge*.82+impact*2)
+    const r=arc.radius*(.62+.38*sweep)
+    steelArc(r,-arc.halfAngle,-arc.halfAngle+2*arc.halfAngle*sweep,'#a14cff',18)
+    steelArc(r+3,-arc.halfAngle,-arc.halfAngle+2*arc.halfAngle*sweep,'#f7cfff',4)
+  }else if(impact){
+    ctx.translate(center.x,center.y)
+    const r=center.radius*Math.sqrt(impact)
+    oval(0,0,r,r,'#cd99ff',5*(1-impact))
+    glow(0,-44,150*(1-impact),'#f4cfff99')
+    for(let i=0;i<14;i++){
+      const a=i*2.4
+      streak(0,0,r*Math.cos(a),r*Math.sin(a),.028,i%3?'#b068ff':'#fff5ff')
+    }
+  }else{
+    // The singularity hangs over the marked point before collapsing onto it.
+    const drop=clamp((charge-.8)*5,0,1)**2
+    ctx.translate(center.x,center.y-174*(1-drop))
+    ctx.scale(1/aspect,1)
+    const r=8+57*Math.min(1,charge*2.7)*(1-drop)
+    for(let i=0;i<32;i++){
+      const k=(i*.618+age*1.25)%1,a=i*2.4+k*2
+      const d=r+(1-k)*(135+5*(i%11))
+      const x=Math.cos(a)*d,y=Math.sin(a)*d*.66
+      if(i%3)sparkle(x,y,2+4*k,'#ebccff')
+      else{
+        ctx.save();ctx.translate(x,y);ctx.rotate(a+age*4)
+        ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(2,-6);ctx.lineTo(7,2);ctx.lineTo(-3,5);ctx.closePath()
+        ctx.fillStyle='#2c174f';ctx.fill()
+        ctx.strokeStyle='#e1bcff';ctx.lineWidth=1;ctx.stroke();ctx.restore()
+      }
+    }
+    gravityCore(r,age)
+  }
+  ctx.restore()
+}
+function gravityCollapse(e,age){
+  if(age>=.4||reducedMotion.matches)return
+  const f=age/.4,r=e.radius||62
+  ctx.save();ctx.translate(e.x,e.y-44);ctx.scale(1/aspect,1)
+  ctx.globalAlpha=1-f
+  oval(0,0,r*Math.sqrt(f),r*Math.sqrt(f),'#e6baff',4)
+  gravityCore(26*(1-f)+2,age)
+  ctx.restore()
+}
 function lightField(e,age,f){
+  if(e.line)return
   if(e.area){
     const {x,y,radius:r}=e.area
     const land=clamp((age-.4)/.62,0,1)
@@ -280,14 +512,21 @@ function lightField(e,age,f){
 }
 function ultimateField(e,age,game){
   const h=e.unit,c=h.color,{tier,shade}=abilityStyle(e)
-  const f=age/[0,.55,.82,1.13,1.13][tier]
-  if(f>=1||reducedMotion.matches)return
+  const f=age/(e.barrage||e.gravity?e.duration:[0,.55,.82,1.13,1.13][tier])
+  if(f>=1||reducedMotion.matches||(e.barrage||e.gravity)&&!h.hp)return
   const pulse=Math.sin(f*Math.PI)
   ctx.save()
   ctx.fillStyle=rgba('#080e32',pulse*shade)
   ctx.fillRect(0,0,1200,580)
   ctx.globalAlpha=Math.min(1,pulse*1.8)
-  if(h.element==='Light'){
+  if(e.gravity){
+    const {x,y,radius}=e.gravity.center
+    oval(x,y,radius,radius,'#5520bb42')
+    oval(x,y,radius,radius,'#c68aff',2)
+    sigil(x,y,radius,'#b67cff',age*2)
+  }else if(e.barrage){
+    diamondRing(e,age)
+  }else if(h.element==='Light'){
     lightField(e,age,f)
   }else if(h.role==='Tank'||h.role==='Support'){
     for(const a of h.skillReferences.ultimate.scope==='self'?[h]:living(game.allies)){

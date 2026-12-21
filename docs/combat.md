@@ -19,7 +19,7 @@ Coba lantai 2 dua kali dengan party awal. Pertama, biarkan Dire Wolf mengejar Ar
 
 ## Elite 4★
 
-Light menentukan tema dan efek serangan. Damage Elian memakai Magic ATK melawan Magic DEF. Arthur memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
+Light dan Gravity menentukan tema dan efek serangan. Damage Elian memakai Magic ATK melawan Magic DEF. Arthur, Savyra dan Alsar memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
 
 | Hero | Skill | Efek |
 | --- | --- | --- |
@@ -29,6 +29,16 @@ Light menentukan tema dan efek serangan. Damage Elian memakai Magic ATK melawan 
 | Arthur | Dawn Cross | 25 MP, cooldown 5 detik. Dua hit melee masing-masing 1,9×, berselang 0,16 detik. |
 | Arthur | Sunforged Aegis | +5 poin shield strength. Tiap tiga hit dari serangan dasar dan Dawn Cross, perisai diperbarui sebesar 6% HP maksimum sebelum bonus shield. Nilai dasar naik 0,5 poin persentase tiap level pasif. |
 | Arthur | Solar Crown | Kunci posisi musuh dalam jangkauan melee. Setelah 0,4 detik, musuh yang masih berada atau baru masuk dalam radius 175 menerima 6,8×. Stun 1 detik pada musuh selain boss. Arthur termasuk Breaker dan menggandakan stagger boss. |
+| Savyra | Dawnpiercer | 25 MP, cooldown 5 detik. Setelah 0,4 detik, tusukan 4,2× menembus barisan sepanjang 720 unit dan lebar 180 unit. |
+| Savyra | Diamond Edge | +4 poin crit. Jika setidaknya dua musuh berada di jalur Dawnpiercer atau tusukan terakhir saat benturan, keduanya menerima bonus damage 12%. Bonus naik 1 poin persentase per level pasif. |
+| Savyra | Celestial Onslaught | 8 tusukan masing-masing 0,75× pada satu musuh, berselang 0,15 detik mulai detik 0,775. Pada detik 2,4, tusukan 4× menembus barisan sepanjang 720 unit dan lebar 180 unit. Gerakan selesai pada detik 2,7. |
+| Alsar | Gravitational Cleave | 25 MP, cooldown 5 detik. Setelah 0,19 detik, tebasan 150° sejauh 285 unit memberi 3,2× dan menarik musuh yang terkena selama 0,24 detik menuju posisi awal target. |
+| Alsar | Crushing Weight | Tiap hit dasar dan tebasan aktif menambah 1 Gravity sebelum damage. Setiap stack memperkuat damage Alsar 5%, naik 0,3 poin persentase tiap level pasif. Pada 5 stack, reset dan ledakkan 1,5× dalam radius 145. |
+| Alsar | Event Horizon | Tarik semua musuh selain boss ke posisi awal target selama 1 detik. Hantam radius 225 sebesar 7,5× lalu habiskan stack setiap korban untuk tambahan 0,3× per stack pada korban itu. |
+
+Alsar mengunci posisi saat cast dari jarak melee. Efek tetap berpusat di sana jika target tumbang. Jika Alsar tumbang saat persiapan, tarikan dan hantaman berhenti. Boss kebal tarikan tetapi dapat menerima stack, ledakan dan hantaman dalam area. Stack menetap pada setiap target selama battle. Ledakan dan counter tidak menambah stack. Semua hit langsung Gravitational Cleave selesai sebelum ledakan lima stack, termasuk ketika tebasan menumbangkan target. Bonus ledakan dihitung dari Physical ATK, terpisah dari pengali level skill aktif dan ultimate.
+
+Savyra mengunci arah melalui target melee saat mulai memakai skill. Delapan tusukan cepat mengikuti target awal dan masing-masing punya peluang crit. Tusukan cepat tidak mendorong target dan memberi 1 stagger per hit pada boss. Jika target tumbang, sisa tusukan cepat tidak berpindah. Tusukan terakhir tetap meluncur di jalur awal dan memberi 6 stagger pada boss. Seperti Dawnpiercer, tusukan ini mengenai setiap musuh yang berada di jalur saat benturan, termasuk musuh yang baru masuk. Physical DEF dan crit dihitung terpisah untuk setiap benturan.
 
 ## Stat awal dan sumber daya
 

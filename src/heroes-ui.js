@@ -128,8 +128,14 @@ function detail(id){
     const cost=v&&trainingCost(v,key)
     const passive=key==='passive',ability=passive?h.passiveReference:h.skillReferences[key]
     const wall=key==='ultimate'&&h.class==='Tank'
-    const value=n=>passive?passivePower(h,n)+'%':wall?+(7+.3*(n-1)).toFixed(1)+'s':
-      +(ability.factor*(1+.15*(n-1))+1e-9).toFixed(3)+'×'
+    const value=n=>{
+      if(passive)return passivePower(h,n)+'%'
+      if(wall)return +(7+.3*(n-1)).toFixed(1)+'s'
+      const factor=f=>+(f*(1+.15*(n-1))+1e-9).toFixed(3)
+      const b=ability.barrage
+      if(b)return b.count+' × '+factor(b.factor)+' + '+factor(ability.factor-b.count*b.factor)+'×'
+      return factor(ability.factor)+'×'
+    }
     const unit=passive?'':wall?'Shield duration':({physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing power'})[ability.scaling]
     const label=key==='active'?'Active · '+kit.cost+' MP · '+kit.cooldown+'s':passive?'Passive':'Ultimate'
     const bonus=passive?Object.entries(ability.bonus).map(([stat,n])=>'+'+n+' '+stat.replace(/([A-Z])/g,' $1').toUpperCase()).join(' · '):''
@@ -190,8 +196,10 @@ async function previewAbility(hero,ultimate,surface){
   const protective=['Tank','Support'].includes(hero.class)
   if(protective&&!sample.heroes[1])sample.heroes[1]=createInstance('dain',1)
   sample.parties[0]=[0,protective?1:null,null,null,null]
-  const scene=new Battle(sample,{...stageFor(sample,1),ids:protective?[4]:[4,1,2]})
+  const gravity=hero.element==='Gravity'
+  const scene=new Battle(sample,{...stageFor(sample,1),ids:protective?[4]:gravity?[1,2,0]:[4,1,2]})
   const caster=scene.allies[0]
+  const barrage=ultimate&&caster.skillReferences.ultimate.barrage
   caster.x=caster.homeX=caster.ranged?335:440
   caster.y=caster.homeY=407
   caster.energy=100
@@ -206,20 +214,32 @@ async function previewAbility(hero,ultimate,surface){
     if(hero.class==='Support')ally.hp=Math.round(ally.max*.35)
   }
   scene.foes.forEach((m,i)=>{
+    // Keep the practice target alive through all eight thrusts and the finisher.
+    if(barrage||gravity)m.hp=m.max=900
     m.x=m.homeX=(caster.ranged?725:caster.skillReferences.active.melee?440+caster.reach:610)+i*135
-    m.y=m.homeY=[412,339,467][i]
+    m.y=m.homeY=caster.skillReferences.active.lineLength?[407,385,430][i]:[412,339,467][i]
+    if(gravity){
+      m.x=m.homeX=ultimate?[570,790,965][i]:[565,650,681][i]
+      // Demonstrate consuming stacks and the passive burst in the sandbox only.
+      m.gravity=ultimate?i+1:i===0?4:0
+    }
   })
   for(const u of [...scene.allies,...scene.foes]){u.next=Infinity;u.speed=0}
   await Promise.allSettled(images.map(img=>img.decode()))
-  let last=performance.now(),cast=false
+  const end=barrage?caster.skillReferences.ultimate.duration+.9:2.2
+  let last=performance.now(),cast=false,holdUntil=0
   function render(now){
     if(!surface.isConnected||!modal.open)return
-    scene.step(clamp((now-last)/1000,0,.08)*(ultimate?.53:.72))
+    if(now>=holdUntil)scene.step(clamp((now-last)/1000,0,.08)*(barrage?.83:ultimate?.53:.72))
     last=now
     if(!cast&&scene.time>.14)cast=scene.use(0,ultimate)
-    for(const e of scene.events)if(!e.played){e.played=true;playEffect(e)}
+    for(const e of scene.events)if(!e.played){
+      if(e.finishingThrust&&!reducedMotion.matches)holdUntil=now+85
+      e.played=true
+      playEffect(e)
+    }
     paint(scene,surface)
-    if(!scene.result&&scene.time<2.2)requestAnimationFrame(render)
+    if(!scene.result&&scene.time<end)requestAnimationFrame(render)
   }
   requestAnimationFrame(render)
 }

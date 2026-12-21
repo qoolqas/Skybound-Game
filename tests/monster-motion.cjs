@@ -11,6 +11,7 @@ const path=require('node:path')
       return route.fulfill({path:path.join(__dirname,'..',file)})
     })
     await page.goto('http://spire.test/index.html')
+    await page.evaluate(()=>tutorial.disable())
     const selected=process.argv.includes('--expansion')?Array.from({length:19},(_,i)=>23+i):
       process.argv.includes('--escorts')?[10,16,17,18,19,20,21,22]:null
     const results=await page.evaluate(async ids=>{

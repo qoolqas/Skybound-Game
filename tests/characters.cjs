@@ -18,12 +18,12 @@ test('Every hero has a complete identity and a distinct line of dialogue',()=>{
   }
   assert.equal(new Set(heroes.map(h=>h.line)).size,heroes.length)
 })
-test('Six originals, eleven Common Folk eight supplied Mercenaries and two Elites',()=>{
+test('Six originals, eleven Common Folk, eight supplied Mercenaries and four Elites',()=>{
   assert.deepEqual(originalDefinitions.map(h=>[h.name,h.originStar]),
     [['Alden',3],['Lyra',3],['Kael',3],['Selene',3],['Aria',3],['Ren',3]])
-  assert.equal(Object.keys(definitions).length,27)
+  assert.equal(Object.keys(definitions).length,29)
   assert.deepEqual(summonedDefinitions.filter(h=>h.originStar===4).map(h=>[h.name,h.class,h.element]),
-    [['Elian','Mage','Light'],['Arthur','Warrior','Light']])
+    [['Elian','Mage','Light'],['Arthur','Warrior','Light'],['Savyra','Warrior','Light'],['Alsar','Warrior','Gravity']])
   const common=summonedDefinitions.filter(h=>h.originStar===1)
   const mercenaries=summonedDefinitions.filter(h=>h.originStar===2)
   assert.deepEqual(mercenaries.map(h=>h.name),'Garrick Sella Rovan Marek Silas Veyra Briska Tarek'.split(' '))
@@ -38,7 +38,7 @@ test('Star premiums scale core stats once and growth stays linear before Ascensi
   for(const [key,hp,atk,def,bonus,growth,passive] of [
     ['dain',475,31,12,1,.082,2],['rovan',485,32,13,1.15,.087,2],
     ['original-alden',490,32,13,1.32,.092,0],['original-selene',298,41,6,1.32,.092,0],
-    ['elian',310,42,7,1.52,.097,0],['arthur',500,34,14,1.52,.097,0]
+    ['elian',310,42,7,1.52,.097,0],['arthur',500,34,14,1.52,.097,0],['savyra',440,38,11,1.52,.097,0],['alsar',470,36,12,1.52,.097,0]
   ]){
     const d=definitions[key],h=createInstance(key,0)
     for(const [level,ascensionRank] of [[1,0],[20,0],[45,5]]){
@@ -233,6 +233,7 @@ test('Gear, owner replacement and eight slots change stats without touching any 
 test('All definitions resolve local card, preview and chibi assets',()=>{
   for(const h of Object.values(definitions)){
     const {card,preview,profile,battle}=h.assetReferences
+    if(h.skillReferences.ultimate.barrage)assert.ok(existsSync(join(__dirname,'..',battle.ultimate)))
     if(!h.original){
       for(const file of [card,preview,battle.motion,battle.actions])assert.ok(file.startsWith('assets/heroes/'+h.id+'/'))
       assert.equal(battle.column,0)
@@ -351,6 +352,112 @@ function lightBattle(key){
   for(const u of [h,...b.foes]){u.next=Infinity;u.speed=0}
   return {b,h}
 }
+test('Gravitational Cleave sweeps the front, pulls toward the aim point and never moves a boss',()=>{
+  for(const boss of [false,true]){
+    const {b,h}=lightBattle('alsar'),[front,side,behind]=b.foes
+    h.physicalAtk=100
+    const mp=h.mp
+    side.x=676;side.y=325;side.def=0;side.boss=boss
+    behind.x=326
+    b.focusOn(h,front)
+    assert.ok(b.use(h.id))
+    assert.equal(h.mp,mp-25)
+    assert.equal(h.cd,5)
+    b.step(.16)
+    assert.equal(side.hp,5000)
+    b.step(.06)
+    assert.equal(side.hp,5000-336)
+    assert.equal(front.gravity,1)
+    assert.equal(side.gravity,1)
+    assert.equal(behind.hp,5000)
+    b.step(.35)
+    assert.equal(side.x<676,!boss)
+    assert.equal(side.y>325,!boss)
+    assert.equal(side.stun,0)
+  }
+})
+test('Crushing Weight builds only on successful hits and explodes once without feeding itself',()=>{
+  const {b,h}=lightBattle('alsar'),[v,near,far]=b.foes
+  h.physicalAtk=100
+  near.x=v.x+125
+  v.def=near.def=0
+  v.evasion=100
+  const hit=()=>b.impact({u:h,v,raw:100})
+  hit()
+  assert.ok(!v.gravity)
+  v.evasion=0
+  for(let i=1;i<=4;i++){
+    const before=v.hp
+    hit()
+    assert.equal(before-v.hp,100+i*5)
+    assert.equal(v.gravity,i)
+  }
+  b.damage({...h,instinct:'aegis'},v,100,{})
+  assert.equal(v.hp,4450)
+  hit()
+  assert.equal(v.hp,4450-125-150)
+  assert.equal(near.hp,4850)
+  assert.ok(!near.gravity)
+  assert.equal(far.hp,5000)
+  assert.equal(v.gravity,0)
+  assert.equal(b.events.filter(e=>e.kind==='collapse').length,1)
+  assert.equal(h.total,450+125+300)
+})
+test('A lethal fifth Cleave stack still bursts at its victim, after every direct hit',()=>{
+  const {b,h}=lightBattle('alsar'),[v,near]=b.foes
+  v.hp=1;v.gravity=4
+  near.x=v.x+128;near.gravity=4
+  b.focusOn(h,v)
+  assert.ok(b.use(h.id))
+  b.step(.3)
+  assert.equal(v.hp,0)
+  assert.equal(near.gravity,0)
+  assert.equal(b.events.filter(e=>e.kind==='collapse').length,2)
+  assert.deepEqual(b.events.filter(e=>e.kind==='hit').map(e=>!!e.collapse),[false,false,true,true])
+})
+test('Event Horizon locks a point for one second, pulls distant enemies and cashes out stacks on impact',()=>{
+  for(const falls of [false,true]){
+    const {b,h}=lightBattle('alsar'),[v,far,boss]=b.foes
+    h.physicalAtk=100
+    v.boss=true;v.def=far.def=0
+    far.x=1070;far.gravity=3;v.gravity=2
+    boss.x=850;boss.boss=true;boss.gravity=1
+    b.focusOn(h,far)
+    assert.equal(b.use(h.id,true),false)
+    assert.equal(h.energy,100)
+    b.focusOn(h,v)
+    assert.ok(b.use(h.id,true))
+    assert.equal(h.energy,0)
+    b.step(.3)
+    assert.ok(far.x<1070&&far.x>570)
+    if(falls)v.hp=0
+    b.step(.68)
+    assert.equal(far.hp,5000)
+    b.step(.06)
+    assert.equal(far.hp,5000-Math.round(750*1.15)-90)
+    assert.equal(far.gravity,0)
+    if(!falls){
+      assert.equal(v.hp,5000-825-60)
+      assert.equal(v.gravity,0)
+    }
+    assert.equal(boss.x,850)
+    assert.equal(boss.hp,5000)
+    assert.equal(boss.gravity,1)
+  }
+})
+test('Event Horizon stops pulling and cannot hit after Alsar falls during windup',()=>{
+  const {b,h}=lightBattle('alsar'),v=b.foes[2]
+  b.foes[1].hp=0
+  b.allies.push({...h,id:99,x:110,slot:1,instinct:'aegis'})
+  assert.ok(b.use(h.id,true))
+  b.step(.1)
+  h.hp=0
+  const x=v.x
+  b.step(1.1)
+  assert.equal(v.x,x)
+  assert.equal(v.hp,5000)
+  assert.equal(b.shots.length,0)
+})
 test('Elian fires instant single-target beams, refocuses and sends Heavenfall to every foe',()=>{
   const {b,h}=lightBattle('elian'),[front,middle,rear]=b.foes
   b.focusOn(h,rear)
@@ -379,6 +486,92 @@ test('Elian fires instant single-target beams, refocuses and sends Heavenfall to
   assert.deepEqual(b.shots.map(s=>s.v),b.foes)
   b.step(.6)
   assert.ok(b.foes.every(v=>v.stun>b.time&&v.hp<v.max))
+})
+test('Dawnpiercer inherits the old 720-unit line and Celestial Onslaught hits one foe eight times before piercing',()=>{
+  for(const ult of [false,true]){
+    const {b,h}=lightBattle('savyra'),[front,middle,rear]=b.foes
+    const ability=h.skillReferences[ult?'ultimate':'active']
+    b.focusOn(h,rear)
+    assert.equal(b.use(h.id,ult),false)
+    assert.equal(h.energy,100)
+    assert.equal(h.mp,60)
+    b.focusOn(h,front)
+    rear.escorts=[middle]
+    middle.coverAt=0
+    assert.ok(b.use(h.id,ult))
+    b.step(ult?.73:.35)
+    assert.equal(h.total,0)
+    const damage=factor=>Math.round(h.physicalAtk*factor*100/(100+front.def*2))
+    if(ult){
+      assert.equal(ability.name,'Celestial Onslaught')
+      assert.equal(b.shots.length,9)
+      assert.equal(h.energy,0)
+      for(let i=1;i<=8;i++){
+        b.step(.15)
+        assert.equal(front.max-front.hp,i*damage(.75))
+        assert.equal(middle.hp+rear.hp,10000)
+        assert.equal(b.use(h.id),false)
+      }
+      b.step(.42)
+      assert.equal(b.events.filter(e=>e.barrage).length,1)
+      assert.equal(middle.hp+rear.hp,10000)
+    }
+    b.step(.1)
+    const burst=damage((ult?4:4.2)*1.12)
+    assert.deepEqual(b.foes.map(m=>m.max-m.hp),[burst+(ult?8*damage(.75):0),burst,burst])
+    assert.equal(b.shots.length,0)
+    assert.equal(middle.coverAt,0)
+    assert.equal(h.counter,0)
+  }
+})
+test('Savyra locks a diagonal at cast and checks positions at impact even after the target dies',()=>{
+  const {b,h}=lightBattle('savyra'),[front,side,behind]=b.foes
+  front.x=h.x-72;front.y=h.y-96
+  b.focusOn(h,front)
+  assert.ok(b.use(h.id,true))
+  front.hp=0
+  side.x=h.x-180;side.y=h.y-240
+  behind.x=h.x+90;behind.y=h.y+120
+  b.step(2.46)
+  const expected=Math.round(h.physicalAtk*4*100/(100+side.def*2))
+  assert.equal(side.max-side.hp,expected)
+  assert.equal(behind.hp,behind.max)
+  assert.equal(h.total,expected)
+})
+test('A foe stepping out of the spear path can dodge the burst',()=>{
+  const {b,h}=lightBattle('savyra'),[front,middle,rear]=b.foes
+  assert.ok(b.use(h.id,true))
+  middle.y+=91
+  rear.y-=90
+  b.step(2.46)
+  assert.equal(middle.hp,middle.max)
+  assert.ok(front.hp<front.max&&rear.hp<rear.max)
+})
+test('Celestial Onslaught rolls crit per strike, scales with training and stops on caster KO',()=>{
+  const {b,h}=lightBattle('savyra')
+  h.skillLevels.ultimate=2
+  h.crit=50
+  let rolls=0
+  b.roll=()=>rolls++%2?99:0
+  assert.ok(b.use(h.id,true))
+  close(b.shots[0].raw,h.physicalAtk*.75*1.15)
+  close(b.shots.at(-1).raw,h.physicalAtk*4*1.15)
+  b.step(1.3)
+  assert.deepEqual(b.events.filter(e=>e.thrust).map(e=>e.critical),[true,false,true,false])
+  h.hp=0
+  b.tick()
+  assert.equal(b.shots.length,0)
+})
+test('A target falling during the barrage does not transfer leftover thrusts to the next foe',()=>{
+  const {b,h}=lightBattle('savyra'),[first,second,third]=b.foes
+  first.hp=1
+  assert.ok(b.use(h.id,true))
+  b.step(2.32)
+  assert.equal(first.hp,0)
+  assert.equal(h.total,1)
+  b.step(.15)
+  assert.ok(second.hp<second.max&&third.hp<third.max)
+  assert.equal(b.events.filter(e=>e.finishingThrust).length,2)
 })
 test('Arthur gains a fresh barrier on every third basic or active hit',()=>{
   const {b,h}=lightBattle('arthur')

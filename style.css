@@ -229,17 +229,18 @@ input{background:#10223e;border-radius:5px;border:1px solid #af976b;padding:8px;
 .heroProfile .identity .between span{color:#ace2ff;border:1px solid #75b3e259;border-radius:16px;padding:3px 12px;font-size:.9em}
 .heroColumns{display:grid;grid-template-columns:1fr 1fr;gap:20px;border-top:1px solid #d7b57866;margin-top:18px;padding-top:18px}
 .heroColumns>div{min-width:0}
-.heroProgress .loadout{display:flex;align-items:center;gap:12px;text-align:left}
+.heroProgress .loadout{display:flex;align-items:center;gap:12px;text-align:left;margin:10px 0}
 .heroProgress .loadout .gold{font-size:.95em;white-space:nowrap}
 .heroSkills .abilitiesList{border:0;padding:0;margin:10px 0}
 .heroSkills .talent>b{display:block;font:600 1.18em var(--serif);margin:5px 0}
 .heroSkills .talent .talentAction{flex-wrap:wrap}
 .heroSkills .talentAction strong:first-child{color:#fff}
-.statPanel{font-variant-numeric:tabular-nums}
+.statPanel{font-variant-numeric:tabular-nums;text-align:left}
 .statPanel .between span{color:#ffda85;font-weight:bold;font-size:.95em}
 .statTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 6px}
 .statTile{display:flex;align-items:center;gap:9px;border:1px solid #a3c0e32b;border-radius:8px;padding:8px 10px;color:#cfe1f4;background:linear-gradient(110deg,color-mix(in srgb,var(--ink) 10%,#0c203c),#0a1c37);font-size:.86em}
 .statTile svg{width:20px;flex:none;stroke:var(--ink);fill:color-mix(in srgb,var(--ink) 22%,transparent);stroke-width:1.8;stroke-linejoin:round}
+.statTile>div>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px}
 .statTile b{color:#fff;font-size:1.4em}
 .statTile em{color:#80e7b7;font-style:normal;font-weight:600;white-space:nowrap}
 .statPanel h4{color:#ffdb94;margin:10px 0 4px}

@@ -5,6 +5,15 @@ const weakest=side=>best(living(side),u=>1-u.hp/u.max)
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const TICK=1/60
+const footprint=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.55)
+const heavyUnit=u=>u.capacity||u.role==='Tank'||u.boss
+function spacing(a,b){
+  const friendly=a.enemy===b.enemy
+  const passing=u=>u.blocked>=1?65:u.detouring?94:124
+  const shared=friendly&&!a.ranged&&!b.ranged&&a.focus&&a.focus===b.focus
+  return (friendly?Math.min(passing(a),passing(b),shared?94:124):90)+(a.boss||b.boss?23:0)
+}
+const mass=u=>(u.boss?6:heavyUnit(u)?4:u.ranged?2:1)*(u.cast?2:1)
 function chargeUltimate(hero,base,time){
   if(hero.ownGuardUntil>time)return
   const rate=hero.role==='Tank'?0.6:hero.role==='Support'?0.7:0.85
@@ -108,6 +117,17 @@ function readyEscort(caster,t,attacker){
 }
 const inBlast=(area,v)=>distance(area,v)<=area.radius&&
   (area.angle===undefined||Math.cos(Math.atan2(v.y-area.y,v.x-area.x)-area.angle)>=Math.cos(area.halfAngle))
+// A spear locks its direction at wind-up. Project the enemy onto and across that axis.
+function spearLine(h,target,ability){
+  const d=distance(h,target)
+  return {x:h.x,y:h.y,dx:d?(target.x-h.x)/d:h.face,dy:d?(target.y-h.y)/d:0,
+    length:ability.lineLength,halfWidth:ability.halfWidth,windup:ability.delay}
+}
+function inSpearLine(line,v){
+  const x=v.x-line.x,y=v.y-line.y
+  const along=x*line.dx+y*line.dy
+  return along>=0&&along<=line.length&&Math.abs(x*line.dy-y*line.dx)<=line.halfWidth
+}
 const anchors=[[335,357],[373,470],[117,330],[197,413],[105,504]]
 const spawns=[[869,339],[960,453],[1100,369],[811,498]]
 function unitAt(x,y,fields){
@@ -183,21 +203,26 @@ class Battle {
     if(!hero?.hp||!this.allies.includes(hero)||this.result)return
     hero.order=foe?.hp&&this.foes.includes(foe)&&foe!==hero.order?foe:null
     hero.placement=null
+    hero.avoid=null
     hero.nextThink=0
   }
   target(u,available=living(u.enemy?this.allies:this.foes)){
     if(u.order?.hp&&available.includes(u.order))return u.order
+    const alternatives=pool=>{
+      if(u.avoidUntil>this.time&&pool.length>1)return pool.filter(v=>v!==u.avoid)
+      return pool
+    }
     const candidates=available
     if(u.ai?.priority){
       const forced=candidates.find(v=>v.taunt>this.time||v.bossLock)
       if(forced)return forced
       const open=candidates.filter(v=>!(v.protectedUntil>this.time))
-      const pool=open.length?open:candidates
+      const pool=alternatives(open.length?open:candidates)
       const preferred=u.ai.priority.map(role=>pool.filter(v=>(v.role==='Healer'?'Support':v.role??v.class)===role)).find(group=>group.length)
       const goal=best(preferred||pool,v=>v.homeX+(u.ai.preferRanged&&v.ranged?300:0))
       return [goal?.bodyguard,goal?.intercept].find(v=>candidates.includes(v)&&v.hp>0&&v.stun<=this.time)||goal
     }
-    if(!u.enemy)return best(candidates,v=>{
+    if(!u.enemy)return best(alternatives(candidates),v=>{
       if(u.role==='Tank'){
         // Hold the front if another melee enemy is still pushing. Let the
         // Warrior peel for the backline unless the Tank has issued a taunt.
@@ -212,7 +237,7 @@ class Battle {
     const front=candidates.filter(h=>h.slot<2)
     const exposed=h=>!u.ranged&&h.ranged&&h.order?.hp&&h.x>h.homeX+60&&distance(u,h)<u.reach+90
     const pool=hunt||!front.length?candidates:u.ranged?front:candidates.filter(h=>h.slot<2||exposed(h))
-    return best(pool,h=>{
+    return best(alternatives(pool),h=>{
       const back=h.slot>=2
       let score=(u.threat.get(h)||0)+(u.focus===h?38:0)
       const gap=distance(u,h)
@@ -288,7 +313,7 @@ class Battle {
     this.nextPlan=this.time+.12
   }
   // Formation determines approach lanes and the safe distance of ranged units.
-  destination(u,v){
+  destination(u,v,units){
     const sign=u.enemy?-1:1
     const side=Math.sign(v.x-u.x)||sign
     const d=distance(u,v)
@@ -302,36 +327,99 @@ class Battle {
         const x=d<=u.reach?u.x:clamp(u.x,v.x-span,v.x+span)
         u.placement={x,y}
       }
-      if(!u.enemy&&!v.ranged&&v.focus===u&&d<192&&this.time>=(u.evadeAt||0)){
-        u.placement={x:clamp(u.x-side*48,75,1125),y:u.homeY}
+      const support=u.role==='Support'||u.mend
+      if(!u.boss&&!v.ranged&&v.focus===u&&d<(support?215:192)&&this.time>=(u.evadeAt||0)){
+        u.placement={x:clamp(u.x-side*(support?66:48),75,1125),y:u.homeY}
         u.evadeAt=this.time+4
       }
       if(distance(u,u.placement)<14&&d<=u.reach)return u
       if(d>u.reach&&distance(u,u.placement)<14)return v
       return u.placement
     }
-    if(d<=u.reach-4)return u
+    if(d<=u.reach)return u
     // Pick a path above/below the scrum to reach an unguarded backline.
     const flank=(u.flanker&&v.slot>=2&&v.taunt<=this.time)||u.ai?.flank
     if(flank&&side===sign&&Math.abs(v.x-u.x)>185){
       const edge=v.homeY>400?515:302
       return {x:v.x-sign*108,y:edge}
     }
-    const lane=clamp((u.homeY-v.homeY)*.53,-69,69)
-    const approach=Math.sqrt((u.reach-22)**2-lane**2)
-    return {x:v.x-side*approach,y:v.y+lane}
+    // Reserve offsets relative to a moving target. Reconsider occupied
+    // positions periodically, with a bias toward keeping the current one.
+    if(!u.spot||this.time>=u.replan){
+      const radius=u.reach-(v.boss||u.boss?6:14)
+      const lane=clamp((u.homeY-v.homeY)*.53,-69,69)
+      let score=Infinity,chosen
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI/4
+        const dx=radius*Math.cos(angle),dy=radius*Math.sin(angle)
+        const p={x:v.x+dx,y:v.y+dy}
+        if(p.x<75||p.x>1125||p.y<303||p.y>517)continue
+        let cost=distance(u,p)+Math.abs(dy-lane)*.35+(dx*side>1?heavyUnit(u)?170:45:0)
+        if(u.spot?.i===i)cost+=u.blocked>=.6&&u.blocked<.92?180:-55
+        for(const w of units){
+          if(w===u||w===v)continue
+          cost+=Math.max(0,spacing(u,w)-footprint(p,w))*2
+          if(w.focus===v&&w.spot&&distance(w,v)>w.reach)
+            cost+=Math.max(0,124-footprint({x:dx,y:dy},w.spot))*3
+        }
+        if(cost<score){chosen={i,x:dx,y:dy};score=cost}
+      }
+      u.spot=chosen
+      u.replan=this.time+.32
+    }
+    return u.spot?{x:v.x+u.spot.x,y:v.y+u.spot.y}:v
   }
-  move(u){
+  steer(u,point,units){
+    u.detouring=false
+    const length=distance(u,point)
+    if(length<10||distance(u,u.focus)<u.reach+18)return point
+    const dx=(point.x-u.x)/length,dy=(point.y-u.y)/length
+    let near=Infinity,obstacle
+    for(const w of units){
+      if(w===u||w===u.focus||w.enemy===u.enemy&&u.blocked>=1)continue
+      const x=w.x-u.x,y=w.y-u.y
+      const along=x*dx+y*dy
+      const width=(w.enemy===u.enemy?105:heavyUnit(w)?112:90)+(w.boss||u.boss?23:0)
+      if(along<=0||along>Math.min(length+24,width+58)||along>=near)continue
+      if(Math.abs(x*dy-y*dx)>width*Math.hypot(dy,dx/1.55))continue
+      near=along;obstacle=w
+    }
+    if(!obstacle)return point
+    // Keep the same passing side until clear, including at the arena edges.
+    if(u.obstacle!==obstacle||this.time>=u.passUntil){
+      const sideCost=sign=>{
+        const x=obstacle.x-sign*dy*120,y=obstacle.y+sign*dx*85
+        const p={x:clamp(x,75,1125),y:clamp(y,303,517)}
+        return distance(p,u)+distance(p,point)+4*Math.hypot(p.x-x,p.y-y)
+      }
+      u.pass=sideCost(1)<=sideCost(-1)?1:-1
+      u.obstacle=obstacle
+      u.passUntil=this.time+.55
+    }
+    u.detouring=true
+    const offset=u.blocked>=.3?110:78
+    return {x:u.x+dx*54-dy*u.pass*offset,y:u.y+dy*54+dx*u.pass*offset}
+  }
+  move(u,units){
     const t=this.time
     if(!u.enemy&&(!u.focus?.hp||t>=u.nextThink)){
       u.focus=this.target(u)
       u.nextThink=t+.18
     }
     const v=u.focus
+    u.detouring=false
+    u.advancing=false
+    if(u.pursuing!==v){
+      u.pursuing=v;u.spot=u.obstacle=u.placement=null;u.blocked=0
+    }
     if(!v)return
     const locked=u.stun>t||u.cast||u.parried>t||u.busy>t||u.recover>t
     if(!locked&&Math.abs(v.x-u.x)>10)u.face=Math.sign(v.x-u.x)
-    const point=this.destination(u,v)
+    let point=this.destination(u,v,units)
+    if(!locked&&distance(u,v)>u.reach&&point!==u){
+      u.advancing=true
+      point=this.steer(u,point,units)
+    }
     const dx=clamp(point.x,75,1125)-u.x,dy=clamp(point.y,303,517)-u.y
     const speed=locked?0:Math.min(u.speed*(u.slowUntil>t?.55:1),Math.hypot(dx,dy)*4)
     const factor=speed/Math.max(1,Math.hypot(dx,dy))
@@ -339,20 +427,55 @@ class Battle {
     u.vy+=(dy*factor-u.vy)*(locked?.52:.19)
     u.x+=u.vx*TICK
     u.y+=u.vy*TICK
-    u.walk+=Math.hypot(u.vx,u.vy)*TICK
+  }
+  pull(v,center,duration,caster){
+    if(!v.boss)v.well={center,until:this.time+duration,duration,caster}
+  }
+  applyPull(v){
+    const {center,until,duration,caster}=v.well
+    if(!caster.hp||this.time>until+1e-8){v.well=null;return}
+    // Move along both axes before collision resolution, even while casting.
+    const progress=clamp(1-(until-this.time)/duration,0,1)
+    const weight=1-Math.exp(-(1+10*progress)*TICK)
+    v.x+=(center.x-v.x)*weight
+    v.y+=(center.y-v.y)*weight
+    v.vx=v.vy=0
+  }
+  finishMove(u){
+    const travel=Math.hypot(u.x-u.prevX,u.y-u.prevY)
+    u.walk+=travel
+    u.walkSpeed=travel/TICK
+    const v=u.focus
+    // Measure sustained progress so oscillating against a blocker counts
+    // as stuck, while a cast, stun or successful arrival clears the timer.
+    if(!u.advancing||distance(u,v)<=u.reach){u.blocked=0;return}
+    if(!u.blocked||distance(u,v)<u.bestGap-9){
+      u.bestGap=distance(u,v)
+      u.blocked=0
+    }
+    u.blocked+=TICK
+    if(u.blocked>=.6&&u.blocked<.6+TICK)u.replan=0
+    if(u.blocked>=1.5&&(u.enemy||this.auto)&&!u.order?.hp&&!(v.taunt>this.time)&&!v.bossLock){
+      u.avoid=v;u.avoidUntil=this.time+1.2;u.nextThink=0
+    }
   }
   separate(units){
     // Elliptical footprints leave room for a second row in the side view.
     for(let i=0;i<units.length;i++){
       const a=units[i]
       for(const b of units.slice(i+1)){
-        const dx=a.x-b.x,dy=(a.y-b.y)*1.55
-        const dist=Math.hypot(dx,dy)||.01
-        const width=(a.enemy===b.enemy?124:90)+(a.boss||b.boss?23:0)
+        const dy=(a.y-b.y)*1.55
+        const dx=a.x-b.x||(dy===0 ? .01 : 0)
+        const dist=Math.hypot(dx,dy)
+        // A distant victim can cross a boss on its way to the well.
+        // Near the center it takes the full separation impulse instead.
+        const pulled=a.boss&&b.well?b:b.boss&&a.well?a:null
+        if(pulled&&distance(pulled,pulled.well.center)>125)continue
+        const width=spacing(a,b)
         if(dist>=width)continue
         const push=(width-dist)*.28/dist
-        const massA=a.capacity?4:a.ranged?2:1,massB=b.capacity?4:b.ranged?2:1
-        const share=massB/(massA+massB)
+        const massA=mass(a),massB=mass(b)
+        const share=pulled?(pulled===a?1:0):massB/(massA+massB)
         a.x+=dx*push*share;b.x-=dx*push*(1-share)
         a.y+=dy*push*share/1.55;b.y-=dy*push*(1-share)/1.55
       }
@@ -493,7 +616,18 @@ class Battle {
         this.event('intercept',u,{text:'Aegis +'+u.barrier,color:u.color})
       }
     }
-    this.damage(u,v,raw*execute*elite*(focused?1+u.passive:1),{heavy,skill,ult,pierce:ability?.pierce,attackName:s.name})
+    const gravity=u.instinct==='gravity'
+    if(gravity&&!ult)v.gravity=(v.gravity||0)+1
+    if(gravity&&skill&&!ult&&s.center)this.pull(v,s.center,ability.drawTime,u)
+    this.damage(u,v,raw*execute*elite*(focused?1+u.passive:1),{heavy,skill,ult,pierce:ability?.pierce,attackName:s.name,
+      thrust:s.thrust,finishingThrust:!!(s.line&&ult),drawn:gravity&&skill})
+    if(gravity&&v.gravity&&(ult||v.gravity===5)){
+      const stacks=v.gravity
+      v.gravity=0
+      if(ult)this.gravityBurst(u,v,stacks)
+      else if(s.bursts)s.bursts.push(v)
+      else this.gravityBurst(u,v,5)
+    }
     if(!v.hp)return
     if(u.chill)v.next=Math.max(t,v.next)+.65
     if(s.slow){
@@ -509,6 +643,15 @@ class Battle {
       v.until=t
     }
     if(v.counter>t&&u.hp)this.damage(v,u,v.atk*1.5,{counter:true})
+  }
+  gravityBurst(u,center,stacks){
+    const radius=stacks===5?145:0
+    this.event('collapse',center,{source:u,radius,color:u.color})
+    // Secondary damage must never add stacks or start a recursive explosion.
+    for(const foe of living(this.foes)){
+      if(radius?distance(foe,center)>radius:foe!==center)continue
+      this.damage(u,foe,u.physicalAtk*.3*stacks*(u.buff>this.time?1.4:1),{collapse:true})
+    }
   }
   roll(){
     this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0
@@ -529,6 +672,7 @@ class Battle {
     }
     if(u.instinct==='crush'&&isEliteTarget(v)||u.instinct==='resolve'&&u.hp<u.max*.6||
        u.instinct==='finish'&&v.hp<v.max*.4||u.instinct==='opener'&&v.hp>v.max*.6)n*=1+u.passive
+    if(u.instinct==='gravity'&&v.gravity)n*=1+u.passive*v.gravity
     if(u.instinct==='weaken'&&flags.skill&&(v.weakenedUntil<=t||!v.weakened||u.passive>=v.weakened)){
       v.weakened=u.passive;v.weakenedUntil=t+4
       this.event('intercept',v,{text:'Weaken',color:'#c7b8ff'})
@@ -562,7 +706,7 @@ class Battle {
     if(v.enemy)this.aggro(v,u,n*u.threat/100)
     else chargeUltimate(v,10,t)
     if(v.boss&&v.hp&&v.stun<=t&&!flags.dot){
-      const amount=flags.counter?10:flags.ult?6:flags.skill?4:1
+      const amount=flags.counter?10:flags.thrust?1:flags.ult?6:flags.skill?4:1
       v.stagger=Math.max(0,v.stagger-amount*(u.specialty==='Breaker'?2:1))
       if(v.stagger===0){
         this.breaks++
@@ -574,7 +718,7 @@ class Battle {
     v.hit=t+.13
     const dir=Math.sign(v.x-u.x)||u.face
     const resistance=v.boss?0:v.capacity?.5:1
-    v.vx+=dir*resistance*(flags.heavy||flags.ult?260:80)
+    if(!flags.thrust&&!flags.drawn&&!flags.collapse)v.vx+=dir*resistance*(flags.heavy||flags.ult?260:80)
     this.event('hit',v,{n,critical,dir,source:u,color:u.color,...flags})
     if(!v.enemy&&v.hp&&n>0)this.autoDrink(v)
     if(!v.hp){
@@ -622,13 +766,20 @@ class Battle {
     const preferred=ability.target==='elite'?foes.filter(isEliteTarget):
       ability.target==='marked'?foes.filter(v=>v.markedUntil>t):[]
     const target=h.order?.hp?h.order:h.role==='Archer'||ability.target==='weakest'?weakest(preferred.length?preferred:foes):this.target(h)
-    const duration=ult?.74:.42
+    const duration=ability.duration??(ult?.74:.42)
     h.busy=t+duration
     if(h.cast){h.cast=null;h.next=h.busy}
     this.animate(h,ult?'ultimate':'skill',duration,target)
     const area=ability.radius?{x:target.x,y:target.y,radius:ability.radius}:null
+    const gravity=ability.drawTime?{center:area,delay:ability.delay}:null
+    if(gravity&&!ult){
+      gravity.arc={x:h.x,y:h.y,radius:ability.radius,halfAngle:ability.halfAngle,
+        angle:Math.atan2(target.y-h.y,target.x-h.x)}
+    }
+    const line=ability.lineLength?spearLine(h,target,ability):null
     const targets=ability.scope==='area'?foes:[target]
-    this.event(ult?'ultimate':'skill',h,{text:ult?h.ult:h.skill,dir:h.face,target,area,targets})
+    this.event(ult?'ultimate':'skill',h,{text:ult?h.ult:h.skill,dir:h.face,target,area,targets,line,
+      barrage:ability.barrage,duration,gravity})
     if(h.role==='Support'){
       for(const a of ult?living(this.allies):[weakest(this.allies)]){
         const raw=h[ability.scaling]*(h.instinct==='mend'&&a.hp<a.max*.5?1+h.passive:1)*(1+h.healingBonus/100)*(1+.15*(h.skillLevels[key]-1))*ability.factor
@@ -671,6 +822,27 @@ class Battle {
       if(ability.pull&&!target.boss)target.x+=Math.sign(h.x-target.x)*Math.min(ability.pull,Math.abs(h.x-target.x))
       if(ability.mark)target.markedUntil=t+ability.mark
       const {hits,factor,stun}=ability
+      if(line){
+        // The barrage stays on one target. Only the final strike tests the locked line.
+        const {barrage}=ability
+        if(barrage){
+          for(let i=0;i<barrage.count;i++){
+            const delay=barrage.start+(i+.5)*barrage.interval
+            const jab=this.makeStrike(h,target,barrage.factor,{skill:true,ult,delay})
+            this.shots.push({...jab,thrust:i+1})
+          }
+        }
+        const remaining=barrage?factor-barrage.count*barrage.factor:factor
+        const shot=this.makeStrike(h,target,remaining,{skill:true,ult,delay:line.windup})
+        this.shots.push({...shot,line})
+        return true
+      }
+      if(gravity){
+        if(ult)for(const v of foes)this.pull(v,area,ability.drawTime,h)
+        const shot=this.makeStrike(h,target,factor,{skill:true,ult,delay:ability.delay})
+        this.shots.push({...shot,gravity})
+        return true
+      }
       if(area){
         // Resolve the slam against positions at impact, even if the original target fell.
         this.shots.push({u:h,area,at:t+.4,impact:t+.4})
@@ -726,7 +898,7 @@ class Battle {
     for(const hero of this.allies)if(hero.order&&(!hero.hp||!hero.order.hp)){
       hero.order=null;hero.placement=null;hero.nextThink=0
     }
-    this.events=this.events.filter(e=>t-e.at<1.15)
+    this.events=this.events.filter(e=>t-e.at<(e.barrage||e.gravity?e.duration+.4:1.15))
     const boss=this.foes[0]
     if(boss.boss&&boss.stagger===0&&boss.stun<=t)boss.stagger=100
     if(boss.hp&&boss.boss&&boss.nextPulse>t&&boss.nextPulse-t<=pulseLead&&boss.warnedPulse!==boss.nextPulse){
@@ -763,10 +935,12 @@ class Battle {
       if(u.enemy){
         for(const [h,n] of u.threat)u.threat.set(h,n*(1-.17*TICK))
       }else u.mp=Math.min(u.maxMp,u.mp+u.regen*TICK)
-      this.move(u)
+      this.move(u,units)
+      if(u.well)this.applyPull(u)
     }
     this.separate(units)
     for(const u of units){
+      this.finishMove(u)
       if(u.busy>t)continue
       if(!u.cast)this.basic(u)
       else if(u.cast.release<=t)this.release(u)
@@ -774,7 +948,19 @@ class Battle {
     this.shots=this.shots.filter(s=>{
       if(!s.u.hp&&t<s.at)return false
       if(t<s.impact)return true
-      if(s.area){
+      if(s.gravity){
+        if(!s.u.hp)return false
+        const {arc,center}=s.gravity,bursts=[]
+        for(const v of living(this.foes)){
+          if(inBlast(arc||center,v))this.impact({...s,v,center,bursts})
+        }
+        // Resolve every direct hit before the fifth-stack splash, regardless of foe order.
+        for(const v of bursts)this.gravityBurst(s.u,v,5)
+      }else if(s.line){
+        const pierced=living(this.foes).filter(foe=>inSpearLine(s.line,foe))
+        const raw=s.raw*(s.u.instinct==='diamondEdge'&&pierced.length>=2?1+s.u.passive:1)
+        for(const v of pierced)this.impact({...s,v,raw})
+      }else if(s.area){
         const {factor,stun}=s.u.skillReferences.ultimate
         for(const foe of living(this.foes)){
           if(distance(s.area,foe)<=s.area.radius)this.impact(this.makeStrike(s.u,foe,factor,{skill:true,ult:true,stun}))

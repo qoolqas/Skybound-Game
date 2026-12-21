@@ -13,7 +13,9 @@ function battleImage(path){
 const atlas=battleImage('assets/atlas.webp')
 const kaelSword={motion:battleImage('assets/kael-motion.svg'),actions:battleImage('assets/kael-actions.svg')}
 function loadHeroArt(refs){
-  return {motion:battleImage(refs.battle.motion),actions:battleImage(refs.battle.actions),portrait:battleImage(refs.card)}
+  const art={motion:battleImage(refs.battle.motion),actions:battleImage(refs.battle.actions),portrait:battleImage(refs.card)}
+  if(refs.battle.ultimate)art.ultimate=battleImage(refs.battle.ultimate)
+  return art
 }
 let ctx,aspect=1
 const rgba=(hex,a)=>hex+Math.round(255*clamp(a,0,1)).toString(16).padStart(2,'0')
@@ -308,7 +310,7 @@ function keyframe(u,a,f,moving){
   if(a==='wind')return [row,Math.min(contact-1,Math.floor(f*contact))]
   if(a==='attack')return [row,Math.min(5,contact+Math.floor(f*(6-contact)))]
   if(a==='skill'||a==='ultimate'){
-    const release=a==='ultimate'?.54:u.role==='Tank'?.48:.34
+    const release=(a==='ultimate'||u.skillReferences.active.lineLength)?.54:u.role==='Tank'?.48:.34
     const progress=f<release?f/release*contact:contact+(f-release)/(1-release)*(6-contact)
     return [row,Math.min(5,Math.floor(progress))]
   }
@@ -362,7 +364,7 @@ function drawUnit(u,t){
   const f=clamp((t-u.since)/(u.until-u.since)||0,0,1)
   const dead=!u.hp,hit=!u.boss&&u.hit>t,parry=u.parried>t
   if(dead&&a!=='defeat')return
-  const moving=Math.hypot(u.vx,u.vy)>52&&!dead&&!hit&&a==='idle'
+  const moving=(u.walkSpeed??Math.hypot(u.vx,u.vy))>52&&!dead&&!hit&&a==='idle'
   if(enemy){
     drawEnemy(u,t,a,f,moving,h,w)
     if(a==='attack'&&!u.ranged&&!dead){
@@ -375,7 +377,7 @@ function drawUnit(u,t){
   const wind=a==='wind',attacking=a==='attack'
   const casting=a==='ultimate'||a==='skill'
   const peak=attacking?(1-f)**2:0
-  const lift=moving?running*5:a==='ultimate'&&!reducedMotion.matches?Math.sin(Math.PI*f)*8*u.originStar:0
+  const lift=moving?running*5:a==='ultimate'&&u.element!=='Gravity'&&!reducedMotion.matches?Math.sin(Math.PI*f)*8*u.originStar:0
   const lunge=wind?(-7*Math.sin(f*Math.PI)+16*f**5):attacking?16*peak:casting?18*Math.sin(f*Math.PI)**2:0
   const dash=u.ranged?0:lunge
   const dir=u.face
@@ -396,7 +398,10 @@ function drawUnit(u,t){
   }
   if(casting||parry)glow(0,-57,99,rgba(u.color,.75))
   if(hit&&!dead)ctx.filter='brightness(1.65)'
-  if(frame<0&&motion.naturalWidth){
+  if(a==='ultimate'&&u.art.ultimate?.naturalWidth&&!reducedMotion.matches){
+    if(u.element==='Gravity')drawGravitySlam(u,t-u.since,w,h)
+    else drawOnslaught(u,t-u.since,w,h)
+  }else if(frame<0&&motion.naturalWidth){
     const [track,cell]=keyframe(u,a,f,moving)
     if(!reducedMotion.matches&&u.role==='Assassin'&&(attacking||casting||moving)){
       for(let i=3;i>0;i--){
@@ -432,7 +437,9 @@ function drawUnit(u,t){
   if((attacking||a==='skill'&&u.originStar>=3&&f>.34)&&!u.ranged&&!hit&&u.role!=='Tank'){
     ctx.save();ctx.translate(u.x,u.y-58);ctx.scale(1/aspect,1)
     ctx.globalAlpha=1-f*f
-    slash(dir,u.color,f,casting||u.boss)
+    if(u.skillReferences.active.lineLength){
+      if(attacking)streak(dir*34,-2,dir*114,0,.06,'#fff3c6')
+    }else slash(dir,u.color,f,casting||u.boss)
     if(u.role==='Assassin'){
       ctx.scale(1,-1);ctx.rotate(.6)
       slash(dir,'#a975ff',f,false)
@@ -491,6 +498,13 @@ function drawStatus(u,t,units,panels){
     else{ctx.fillStyle='#0e1930';ctx.fillRect(x-w/2-2,barY-2,w+4,9)}
     ctx.fillStyle=u.enemy?'#ff6365':'#51f296';ctx.fillRect(x-w/2,barY,w*u.hp/u.max,5)
   }
+  if(u.gravity){
+    for(let i=0;i<5;i++){
+      const px=x+9*(i-2)
+      oval(px,barY+10,4,4,'#140b26')
+      if(i<u.gravity)oval(px,barY+10,3,3,'#dfabff')
+    }
+  }
   let status=''
   if(u.stun>t)status=u.boss?'Break':'Stun'
   else if(u.taunt>t)status='Taunt'
@@ -504,8 +518,9 @@ function drawStatus(u,t,units,panels){
   else if(u.poison?.ticks)status=u.poison.burn?'Burn':'Poison'
   else if(u.instinct==='fortify'&&u.hp<u.max*.5)status='Guard'
   else if(u.instinct==='resolve'&&u.hp<u.max*.6)status='ATK ↑'
-  if(status)label(status,u.enemy?clamp(x,145,1055):x,crowded?barY+24:y-6,warning?'#ffd485':u.stun>t?'#deb7ff':'#fff9df',warning?21:16)
-  else if(u.enemy&&u.grade!=='normal')label(u.name,x,crowded?barY+24:y-7,monsterGrades[u.grade].color,17)
+  const statusY=crowded?barY+(u.gravity?34:24):y-6
+  if(status)label(status,u.enemy?clamp(x,145,1055):x,statusY,warning?'#ffd485':u.stun>t?'#deb7ff':'#fff9df',warning?21:16)
+  else if(u.enemy&&u.grade!=='normal')label(u.name,x,statusY-1,monsterGrades[u.grade].color,17)
 }
 function projectile(s,t){
   if(!s.travel||t<s.at||!s.v.hp)return
@@ -562,8 +577,14 @@ function projectile(s,t){
 
 function castEffect(e,age){
   const h=e.unit,style=abilityStyle(e),ult=e.kind==='ultimate'
+  if(e.gravity&&!reducedMotion.matches)return gravityCast(e,age)
+  if(e.barrage&&!reducedMotion.matches){
+    if(h.hp)onslaughtEffect(e,age)
+    return
+  }
   const f=age/(style.life+(ult?.14:0))
   if(f>=1)return
+  if(e.line&&!reducedMotion.matches)return spearTrail(e,age)
   const dir=e.dir
   ctx.save()
   ctx.translate(e.x,e.y-55)
@@ -670,18 +691,19 @@ function finisher(e,f){
 }
 function burst(e,age){
   const style=abilityStyle(e)
-  const f=clamp(age/(e.ult?style.life:.36),0,1)
+  const f=clamp(age/(e.thrust?.2:e.ult?style.life:.36),0,1)
   if(f>=1)return
   const heal=e.kind==='heal',parry=e.kind==='parry'
   ctx.save();ctx.translate(e.x,e.y-58);ctx.scale(1/aspect,1)
   ctx.globalAlpha=(1-f)**1.5
-  const radius=e.ult?132*style.size:e.skill?93*style.size:parry?93:62
-  glow(0,0,e.ult&&e.source.element==='Light'?radius*.55:radius,e.color)
+  const radius=e.thrust?49:e.ult?132*style.size:e.skill?93*style.size:parry?93:62
+  const halo=e.source?.element==='Gravity'?.36:e.ult&&e.source.element==='Light'?.55:1
+  glow(0,0,radius*halo,e.color)
   if(e.skill||parry){
     if(style.tier<3||parry)oval(0,0,radius*f,radius*f,'#ffffee',4*(1-f))
-    if(e.ult)finisher(e,f)
+    if(e.ult&&!e.thrust)finisher(e,f)
   }
-  const sparks=reducedMotion.matches?0:e.skill||e.ult?style.sparks:7
+  const sparks=reducedMotion.matches?0:e.thrust?6:e.skill||e.ult?style.sparks:7
   for(let i=0;i<sparks;i++){
     const angle=i*2.4+e.at
     const r=radius*(.4+(i%4)*.25)
@@ -718,7 +740,7 @@ function banner(e,age,boss){
   if(artwork.naturalWidth){
     ctx.save();ctx.beginPath();ctx.moveTo(-167,-36);ctx.lineTo(-32,-36)
     ctx.lineTo(-71,36);ctx.lineTo(-206,36);ctx.clip()
-    ctx.drawImage(artwork,-237,h.originStar===4?-49:h.original?-58:-68,214,286)
+    ctx.drawImage(artwork,-237,h.visualReferences.bannerY,214,286)
     ctx.restore()
   }
   ctx.textAlign='center'
@@ -762,7 +784,7 @@ function drawScene(game,canvas,t=game.time,ending){
   roomAtmosphere(game.stage.room,t)
   const units=[...game.allies,...game.foes].sort((a,b)=>a.y-b.y)
   const ult=game.events.findLast(e=>e.kind==='ultimate')
-  const impact=game.events.findLast(e=>e.ult&&e.kind==='hit'||e.heavy||e.kind==='parry'||e.critical)
+  const impact=game.events.findLast(e=>!e.thrust&&(e.ult&&e.kind==='hit'||e.heavy||e.kind==='parry'||e.critical))
   ctx.save()
   if(ult)ultimateField(ult,t-ult.at,game)
   bossField(game,t)
@@ -802,6 +824,7 @@ function drawScene(game,canvas,t=game.time,ending){
       glow(e.healer.x,e.healer.y-62,66,rgba('#68ffcf',1-f))
       glow(e.x,e.y-62,88,rgba('#68ffcf',1-f))
     }
+    if(e.kind==='collapse')gravityCollapse(e,t-e.at)
     if(e.kind==='beam')prismBeam(e,t-e.at)
     if(e.kind==='skill'||e.kind==='ultimate')castEffect(e,t-e.at)
     if(e.kind==='heal'||e.skill&&!e.ult)spellImpact(e,t-e.at)
@@ -820,13 +843,17 @@ function drawScene(game,canvas,t=game.time,ending){
   const lanes=new Map()
   for(const e of game.events){
     const age=t-e.at
-    if(age>1||e.kind==='ultimate')continue
+    if(age>(e.thrust?.55:1)||e.kind==='ultimate')continue
     ctx.save()
     ctx.globalAlpha=clamp(1.7-age*2,0,1)
     if(e.kind==='raiseKnight'){
       label(e.unit.name,e.unit.x,e.unit.y-heightOf(e.unit)-14,e.color,18)
     }else if(e.kind==='skill'||e.kind==='parry'||e.kind==='intercept'||e.kind==='evade'){
       label(e.text||'Parry!',clamp(e.x,103,1097),e.y-185-age*33,e.color,23)
+    }else if(e.n&&e.thrust){
+      ctx.globalAlpha=clamp((.55-age)*6,0,1)
+      label(e.n+(e.critical?'!':''),clamp(e.x+(e.thrust%2?42:-42),42,1158),
+        e.y-85-age*190,e.critical?'#ffdf70':'#ffe3f5',e.critical?31:25)
     }else if(e.n){
       const lane=lanes.get(e.unit)||0
       lanes.set(e.unit,lane+1)
