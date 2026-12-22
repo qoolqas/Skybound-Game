@@ -137,7 +137,7 @@ const lumi=(()=>{
       ['hammer','Craft equipment','Choose a recipe at the Blacksmith. Tap a missing material to find where it drops. Rings and necklaces come from Tower victories.','Blacksmith','site 2'],
       ['potion','Prepare potions','Open Consumables in Inventory to choose a default potion. Set the HP threshold before battle.','Consumables','bagTab Consumables'],
       ['up','Explore the city','Open Overview to see buildings and their bonuses. Track an upgrade to check its cost as you play.','Overview','overview'],
-      ['gem','Daily practice','Daily dungeons use stamina. Choose Material for supplies or Treasury for gold. Heroes can earn EXP here while resting from the Tower.','Daily dungeons','dailies']
+      ['gem','Daily practice','Daily dungeons use stamina. Choose Quarry or Library for supplies and Treasury for gold and Diamonds. Heroes can earn EXP here while resting from the Tower.','Daily dungeons','dailies']
     ]
     return {suggestions,climb,lessons}
   }

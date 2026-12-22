@@ -4,9 +4,9 @@
 const {readFileSync}=require('node:fs')
 const code=['originals','roster','characters','tower','economy','model','quests','combat']
   .map(n=>readFileSync(__dirname+'/../src/'+n+'.js','utf8')).join('\n')
-const {seed,party,reward,complete,refresh,countActivity,claimQuests,stageFor,summon,buildSite,expandCity,ascend,trainSkill,
+const {seed,welcomeGift,party,reward,complete,refresh,countActivity,claimQuests,stageFor,summon,buildSite,expandCity,ascend,trainSkill,
   heroByDefinition,definitionOf,Battle,skillWeights}=new Function(code+
-  '\nreturn {seed,party,reward,complete,refresh,countActivity,claimQuests,stageFor,summon,buildSite,expandCity,ascend,trainSkill,heroByDefinition,definitionOf,Battle,skillWeights}')()
+  '\nreturn {seed,welcomeGift,party,reward,complete,refresh,countActivity,claimQuests,stageFor,summon,buildSite,expandCity,ascend,trainSkill,heroByDefinition,definitionOf,Battle,skillWeights}')()
 
 const lineup=['brann','dain','fenna','nera','original-aria']
 const runs=[]
@@ -48,7 +48,7 @@ for(const [daily,replays] of [[2,2],[6,5]]){
   const totals={}
   for(let trial=0;trial<100;trial++){
     const p=seed()
-    reward(p,{gold:1500,gems:100})
+    reward(p,welcomeGift)
     let pulls=0
     for(let day=1;day<=90;day++){
       refresh(p,new Date(2026,0,4+day,12).getTime())
@@ -59,7 +59,7 @@ for(const [daily,replays] of [[2,2],[6,5]]){
         complete(p,s,random)
       }
       while(p.clear<target)win(stageFor(p))
-      for(let i=0;i<daily;i++)win(stageFor(p,1,i%2,undefined,random))
+      for(let i=0;i<daily;i++)win(stageFor(p,1,[0,1,2,1][i%4]))
       for(let i=0;i<replays;i++)win(stageFor(p,p.clear))
       claimQuests(p)
       while(p.gems>=100){summon(p,1,random);pulls++}

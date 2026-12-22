@@ -39,8 +39,10 @@ function route(start,end){
 const mineSeats=[[175,213],[116,236],[222,176]]
 const residents=new Map()
 let followId=null,night=false
+const cityCycleMinutes=12
+const cityMinuteMs=cityCycleMinutes*60000/1440
 function updateLight(now=Date.now()){
-  const minutes=Math.floor(now/1000)%1440
+  const minutes=Math.floor(now/cityMinuteMs)%1440
   const hour=minutes/60
   night=hour<5||hour>=20
   const phase=night?'Night':hour<10?'Morning':hour<16?'Day':'Dusk'
@@ -237,7 +239,7 @@ function spawnResident(id,now){
   const scale=({pell:1.18,tilda:1.13,marek:1.09,silas:.91})[heroFor(id).id]||1
   figure.style.setProperty('--body-scale',scale)
   figure.style.backgroundImage='url("'+ref.motion+'")'
-  const rows=ref.motion==='assets/motion.webp'?12:2
+  const rows=2
   figure.style.backgroundSize='600% '+rows*100+'%'
   $('#residents').append(el)
   const active=[...residents.values()].filter(g=>!p.heroes[g.id].mine)

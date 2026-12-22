@@ -3,6 +3,7 @@
 function createInstruments(ac){
   const curves={
     pad:[1,.36,.22,.09,.06,.02],strings:[1,.6,.42,.33,.24,.18,.1,.08,.06,.04,.03],
+    siren:[.85,1,.37,.09,.055,.12,.08,.023,.009],
     flute:[1,.17,.08,.026,.009],horn:[.68,1,.84,.48,.28,.13,.08,.03],
     harp:[1,.54,.32,.18,.07,.035],bass:[1,.43,.21,.08],bell:[1,.2,.04,.12]
   }
@@ -33,7 +34,7 @@ function createInstruments(ac){
       else osc.type=type
       osc.frequency.setValueAtTime(hz,t)
       if(end!==hz)osc.frequency.exponentialRampToValueAtTime(end,t+len)
-      if(['flute','horn','strings'].includes(type)&&len>.32){
+      if(['flute','horn','strings','siren'].includes(type)&&len>.32){
         const vibrato=ac.createOscillator(),depth=ac.createGain()
         vibrato.frequency.value=5.2
         depth.gain.setValueAtTime(0,t)
@@ -245,9 +246,9 @@ function playCue(fx,t,kind,e){
         ring(1380,.042,0,.29)
         break
       }
-      if(e.thrust){
-        air(t,3900+e.thrust*230,720,.105,.14,pan)
-        ring(1050+e.thrust*105,.035,0,.14)
+      if(e.rapidHit){
+        air(t,3900+e.rapidHit*230,720,.105,.14,pan)
+        ring(1050+e.rapidHit*105,.035,0,.14)
         break
       }
       if(e.finishingThrust){
@@ -266,6 +267,17 @@ function playCue(fx,t,kind,e){
     }
     case 'skill':case 'ultimate':{
       const {role,originStar:tier}=e.unit,ult=kind==='ultimate'
+      if(e.unit.element==='Water'){
+        if(ult){
+          // A wordless rising phrase resolves as the crest crosses the arena.
+          for(const [delay,hz,len] of [[0,392,.59],[.44,494,.57],[.87,587,.76],[1.46,523,1.09]]){
+            pitch('siren',hz*.992,hz,t+delay,len,.098,pan,.11,true)
+            pitch('pad',hz/2,hz/2,t+delay,len,.055,pan,.16,true)
+          }
+          air(t+1.24,360,2450,1.45,.26,0,.42,.65)
+        }else chime([74,78,81])
+        break
+      }
       if(e.unit.element==='Gravity'){
         if(ult){
           pitch('pad',66,248,t,1,.17,pan)

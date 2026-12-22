@@ -20,7 +20,7 @@ Sumber ada di `example/assets/1star/` dan `example/assets/2star/`. Simpan satu s
 
 Jalankan `node tools/pack-heroes.cjs` dengan modul Sharp. Pengemas mengambil kata pertama nama kartu, mencocokkan nama motion dan actions tanpa membedakan kapital, dan memetakan Dunfell ke brann. Berkas asli tidak diubah. Warna mendekati hitam dipisahkan dari latar sebelum pemotongan berdasarkan komponen piksel yang tersambung. Periksa garis gelap dan ujung senjata secara visual setelah mengganti sumber JPG. Kompresi JPEG bisa meninggalkan sedikit artefak.
 
-Hasil di `assets/heroes/<id>/` mencakup card.webp 432 × 576, preview.webp seukuran sumber, motion.webp 2040 × 512 dan actions.webp 340 × 1152. Motion menggunakan sel 340 × 256. Actions disusun vertikal dengan sel 340 × 288. Batas kaki 10 piksel dari bawah. Di browser, aset battle dimuat berdasarkan party dan disimpan dalam cache. Enam hero original mempertahankan sprite gabungannya. Pengemasan aset dan pemberian hero ke profil merupakan dua langkah terpisah, lihat [README](../README.md).
+Hasil di `assets/heroes/<id>/` mencakup card.webp 432 × 576, preview.webp seukuran sumber, motion.webp 2040 × 512 dan actions.webp 340 × 1152. Motion menggunakan sel 340 × 256. Actions disusun vertikal dengan sel 340 × 288. Batas kaki 10 piksel dari bawah. Di browser, aset battle dimuat berdasarkan party dan disimpan dalam cache. Keenam hero original memakai format yang sama di `assets/heroes/original-<nama>/` untuk motion dan actions. Pedang Kael sudah menyatu dengan sprite. Lokasi kartu dan preview mereka tetap. Pengemasan aset dan pemberian hero ke profil merupakan dua langkah terpisah, lihat [README](../README.md).
 
 ### Template lama untuk produksi manual
 
@@ -76,7 +76,7 @@ A production game asset SPRITE SHEET on fully transparent background. 6 columns 
 First 3 rows: same SIX heroes repeated in same column order for 3 frames, all facing toward RIGHT in 3/4 side view. Row 1 idle battle pose. Row 2 same heroes in running pose leaning forward. Row 3 same heroes in attack pose weapons thrust forward. NO magic effects. The six columns in each of those rows: 1. Alden a crimson red spiky short haired male Warrior in silver armor and red scarf cape with sword, red eyes like reference. 2. Lyra a female elven archer with long mint green hair, pointed ears, green ranger cloak and a bow. 3. Kael a muscular male tank knight with short dark navy hair, blue cape and heavy silver armor, large blue shield. 4. Selene a beautiful lavender long haired female mage with a wide brim deep violet witch hat with gold stars and purple orb staff. 5. Aria a female cleric with long blonde hair, white and gold headband and white gold high collar priestess robes, blue jewel, holy staff. 6. Ren a young man assassin with silver short messy hair, black scarf covering lower face and black armor with purple trim, dual daggers.
 Last fourth row: SIX different chibi MONSTERS FACING LEFT, enemies in same style. From left to right: cute round aqua slime with angry face, green goblin with club, hooded skeleton archer, ferocious grey wolf, bulky mossy stone golem, black armored horned knight boss with glowing red sword. Keep all sprites separated, precisely six per row, exactly four evenly spaced rows.
 
-## assets/actions.webp
+## Arsip sprite gabungan — actions.webp
 
 Referensi — Hasil generasi sprites sebelum pengemasan
 
@@ -189,7 +189,7 @@ Atlas baru dibuat dengan ImageGen bawaan dari baris musuh di `assets/atlas.webp`
 Create a dedicated MONSTERS ONLY game animation atlas in a precise regular grid. Use ONLY THE LAST ROW of the reference sheet as model designs. Ignore the first three rows completely. Transparent background. 1536x1024 wide landscape, exactly 6 columns and 4 rows, total 24 separate full-body isolated chibi enemy sprites, NO text, no grid lines, no background. Every sprite faces left. Preserve the designs, colors, bold clean outline and cel shading of these exact monsters in each row. All occupy the center of their own square cell including any weapons, leaving generous transparent margins of 12% each side. No contact, no shadows, no VFX. SAME SIX enemies repeated left to right in every row: 1 cute angry blue slime, 2 green goblin with club, 3 skeleton hooded archer, 4 gray dire wolf, 5 bulky mossy golem, 6 black horned helmet death knight with red sword and red cape.
 Row 1: rushing to the left very fast in sprinting strides leaning into a run, slime jumping, wolf stretched out in mid leap. Row 2: attack wind-up, crouched low, building power, weapons drawn back, wolf baring teeth. Row 3: attacking left, lunging and swinging weapons towards the left, archer firing bow, wolf biting, golem punching, knight slashing. Row 4: hit reaction reeling backwards to the right with eyes closed, struck by a powerful attack from left. Make the four poses dynamic and distinct. No heroes.
 
-## assets/motion.webp
+## Arsip sprite gabungan — motion.webp
 
 ImageGen bawaan membuat tiga lembar animasi dari potongan dua kolom hero dalam `assets/atlas.webp`. Setiap hero memiliki enam frame lari dan enam frame serang. Gunakan `node tools/motion.cjs <folder-output>` untuk pengemasan dan penyelarasan pivot dari tiga file sumber. Efek skill digambar saat runtime di Canvas.
 

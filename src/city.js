@@ -17,7 +17,7 @@ function districtPanel(){
   panel('City districts','<p>Each facility has a permanent home. Visit a district to see its grounds.</p>'+
     districts.map((d,k)=>list('<b>'+d.name+'</b><br><small>'+districtInfo[k]+'</small>',
       btn(hasDistrict(p,k)?'Visit':'F'+d.floor+' · Hall Lv. '+d.hall,'district '+k,'sub'))).join('')+
-    '<p>Morning, day, dusk and night repeat every 24 minutes. Select a hero in town to follow them.</p>','overview')
+    '<p>Morning, day, dusk and night repeat every '+cityCycleMinutes+' minutes. Select a hero in town to follow them.</p>','overview')
 }
 function visitDistrict(k){
   if(town.hidden)enterCity()

@@ -28,7 +28,7 @@ Coba lantai 2 dua kali dengan party awal. Pertama, biarkan Dire Wolf mengejar Ar
 
 ## Elite 4★
 
-Light dan Gravity menentukan tema dan efek serangan. Damage Lumien memakai Magic ATK melawan Magic DEF. Arthur, Savyn dan Alsar memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
+Light, Gravity dan Water menentukan tema dan efek serangan. Damage Lumien memakai Magic ATK melawan Magic DEF. Arthur, Savyn dan Alsar memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
 
 | Hero | Skill | Efek |
 | --- | --- | --- |
@@ -44,6 +44,9 @@ Light dan Gravity menentukan tema dan efek serangan. Damage Lumien memakai Magic
 | Alsar | Gravitational Cleave | 25 MP, cooldown 5 detik. Setelah 0,19 detik, tebasan 150° sejauh 285 unit memberi 3,2× dan menarik musuh yang terkena selama 0,24 detik menuju posisi awal target. |
 | Alsar | Crushing Weight | Tiap hit dasar dan tebasan aktif menambah 1 Gravity sebelum damage. Setiap stack memperkuat damage Alsar 5%, naik 0,3 poin persentase tiap level pasif. Pada 5 stack, reset dan ledakkan 1,5× dalam radius 145. |
 | Alsar | Event Horizon | Tarik semua musuh selain boss ke posisi awal target selama 1 detik. Hantam radius 225 sebesar 7,5× lalu habiskan stack setiap korban untuk tambahan 0,3× per stack pada korban itu. |
+| Nerissa | Siren’s Blessing | 35 MP, cooldown 10 detik. Rekan hidup dengan DPS tertinggi mendapat +15% damage dan +10% kecepatan serangan dasar selama 6 detik. Sebelum ada damage, gunakan ATK × kecepatan serangan. Bonus damage naik 0,5 poin persentase per level. Jika Favorable Wind milik Zarek juga aktif, gunakan bonus kecepatan terbesar. |
+| Nerissa | Ocean’s Embrace | 30% kelebihan heal Nerissa menjadi perisai selama 5 detik, maksimal 10% HP maksimum penerima. Konversi naik 0,5 poin persentase per level. |
+| Nerissa | Hymn of the Endless Sea | 120 energi. Nerissa berubah menjadi putri duyung dan bernyanyi selama 2,5 detik. Pada detik ke-1,5 ombak menyapu seluruh arena dari kiri ke kanan tanpa damage. Musuh biasa terdorong 220 unit, elite 110, miniboss dan boss 55, dibatasi tepi arena. Saat lagu selesai, semua rekan hidup termasuk Nerissa menerima 5× Healing Power, lalu 1,5× setiap detik selama 4 detik. |
 
 Alsar mengunci posisi saat cast dari jarak melee. Efek tetap berpusat di sana jika target tumbang. Jika Alsar tumbang saat persiapan, tarikan dan hantaman berhenti. Boss kebal tarikan tetapi dapat menerima stack, ledakan dan hantaman dalam area. Stack menetap pada setiap target selama battle. Ledakan dan counter tidak menambah stack. Semua hit langsung Gravitational Cleave selesai sebelum ledakan lima stack, termasuk ketika tebasan menumbangkan target. Bonus ledakan dihitung dari Physical ATK, terpisah dari pengali level skill aktif dan ultimate.
 

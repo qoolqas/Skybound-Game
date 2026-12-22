@@ -45,12 +45,12 @@ test('Routine Diamond rewards scale by cleared bosses, replay by floor and Treas
     p.clear=i*10
     assert.equal(get(p,'daily-bonus').loot.gems,daily)
     assert.equal(get(p,'weekly-tasks').loot.gems,5*daily)
-    assert.deepEqual(stageFor(p,1,1).ranges.gems,[[20,32],[30,48],[40,64],[50,80],[70,112],[100,160],[140,224]][i])
-    assert.deepEqual(stageFor(p,1,1,1).ranges.gems,[20,32])
+    assert.deepEqual(stageFor(p,1,1).ranges.gems,[[25,40],[38,60],[50,80],[63,100],[88,140],[125,200],[175,280]][i])
+    assert.deepEqual(stageFor(p,1,1,1).ranges.gems,[25,40])
     if(i)assert.equal(stageFor(p,5).loot.gems,10)
   }
   p.treasuryWins=3;p.replayGems=5
-  assert.equal(stageFor(p,1,1).ranges.gems,undefined)
+  assert.deepEqual(stageFor(p,1,1).ranges.gems,[175,280])
   assert.equal(stageFor(p,60).loot.gems,undefined)
 })
 test('legacy milestone IDs, tonic, chest and claim all persist through reload',()=>{

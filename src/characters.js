@@ -18,7 +18,7 @@ const progression = {
   skillMax:15,
   ascensionCost:(star,next)=>({gold:250*next*(next+1)*star,shards:2*star+next*(next-1)/2}),
   requiredExp:level=>100+20*(level-1),
-  victoryExp:(stage,p)=>Math.round((stage.dungeon<0?(30+stage.floor*5)*towerRewards.training[stage.chapter]:60*stage.tier)*(1+.05*p.city[6]))
+  victoryExp:(stage,p)=>Math.round((stage.dungeon<0?(30+stage.floor*5)*towerRewards.training[stage.chapter]:dailyExp(stage.tier,p))*(1+.05*p.city[6]))
 }
 const coefficients=(physicalAtk,physicalDef,magicAtk,magicDef,maxMp,healingPower)=>
   ({physicalAtk,physicalDef,magicAtk,magicDef,maxMp,healingPower})
@@ -49,6 +49,16 @@ const rarityStyle=['','Common Folk','Mercenary','Veteran','Elite','Legend']
 // HP, primary damage, physical defense, seconds per attack, passive, passive bonus.
 // Active and ultimate tuning is shared with the existing battle simulator.
 const heroKits={
+  nerissa:[345,24,10,1.75,'Ocean’s Embrace',{},{
+    element:'Water',basicName:'Aqua Orb',blessing:true,cost:35,cooldown:10,factor:15,speedBonus:.10,durationBuff:6,
+    activeText:'Boost the highest-DPS teammate for 6s (+15% damage, +10% basic attack speed). Use estimated DPS before the first hit.'
+  }],
+  renji:[355,34,9,1.29,'Swallow Step',{evasion:4},{melee:true,activeText:'Slash a nearby priority target with a hooked dagger.'}],
+  zarek:[326,21,9,1.62,'Sea Breeze',{evasion:3},{factor:4,activeText:'Heal the ally with the lowest HP percentage.'}],
+  finn:[310,30,8,1.23,'Sea Legs',{evasion:6},{hits:2,activeText:'Slash a priority target twice.'}],
+  scarlett:[333,31,10,1.45,'Powder Charge',{physicalAtk:2},{hits:1,factor:3.6,activeText:'Fire a pistol at the weakest enemy.'}],
+  boran:[670,23,20,1.85,'Iron Hide',{physicalDef:2},{}],
+  drazek:[495,31,13,1.48,"Rocco's Eye",{},{pull:110,counter:0,activeText:'Hook a non-boss closer and slash twice. Bosses take both hits without moving.'}],
   elian:  [310,42,7,1.58,'Refraction',{criticalRate:4},{element:'Light',beam:true,scope:'single',factor:4.8,stun:0,
     activeText:'Fire a narrow beam of light at one enemy. Other enemies in its path are unharmed.'}],
   arthur: [500,34,14,1.46,'Sunforged Aegis',{shieldStrength:5},{element:'Light',melee:true,hits:2,factor:3.8,counter:0,
@@ -83,6 +93,17 @@ const selfGuard={scope:'self',factor:.78,description:'Reduce own damage taken by
 const partyGuard={scope:'party',factor:.65,description:'Reduce party damage taken by 65% for 7s.'}
 const singleUltimate=(factor,description,extra={})=>({scope:'single',factor,description,...extra})
 const recruitUltimates={
+  nerissa:{energyCost:120,duration:2.5,factor:11,hymn:{start:1.5,initial:5,regen:1.5,ticks:4},
+    description:'Sing for 2.5s. Sweep the arena without damage, pushing foes 220 units, elites 110, and bosses or minibosses 55. Heal all allies for 5× Healing Power, then 1.5× each second for 4s.'},
+  renji:singleUltimate(11,'Circle one nearby enemy and slash eight times. The cuts stop when the target falls.',
+    {flurry:true,hits:8,delay:.22,interval:.1,duration:1.12}),
+  zarek:singleUltimate(4,'Fire two pistol shots at one enemy. All allies attack 5% faster for 4s. Recasting refreshes the duration.',{
+    scaling:'magicAtk',hits:2,travel:true,haste:{bonus:.05,duration:4}
+  }),
+  finn:singleUltimate(9,'Blind one priority target for 2s (-40 accuracy) and strike three times.',{hits:3,blind:2}),
+  scarlett:{scope:'area',factor:5,radius:155,description:'Explode a shell within 155 units of the weakest enemy.'},
+  boran:{scope:'area',scaling:'physicalAtk',factor:3,radius:170,stun:1,description:'Slam the anchor within 170 units of Boran. Stun non-bosses for 1s.'},
+  drazek:{scope:'area',factor:4.5,radius:210,hits:5,interval:.16,duration:1.1,description:'Fire five cannonballs at the target’s position. Each hits enemies within 210 units.'},
   elian:{scope:'area',factor:5.6,stun:1.5,description:'Call down pillars of light on all enemies. Stun non-bosses for 1.5s.'},
   arthur:{scope:'area',factor:6.8,radius:175,stun:1,description:'Mark a target’s position. After 0.4s, strike within 175 units of the mark and stun non-bosses for 1s.'},
   savyra:{scope:'area',factor:10,hits:9,lineLength:720,halfWidth:90,delay:2.4,duration:2.7,
@@ -106,6 +127,7 @@ const recruitUltimates={
   briska:singleUltimate(9,'Fire a siege bolt at the weakest enemy.'),
   tarek:singleUltimate(7,'Prioritize an Elite, Miniboss or Boss and deal 30% more damage to them.',{target:'elite',eliteBonus:.3})
 }
+const blessingDamage=(ability,level)=>(ability.factor+.5*(level-1))/100
 const skillLevelMultiplier=level=>1+(level-1)/10
 function skillKit(role,active,ultimate,options={},effect,bonus,finisherKit){
   const scaling=role==='Support'?'healingPower':role==='Mage'?'magicAtk':'physicalAtk'
@@ -146,6 +168,10 @@ function rarityRule(star){
 }
 // A specialty is a quick guide to a kit, never a targeting restriction.
 const traits={
+  nerissa:['Support','embrace'],
+  renji:['DPS','finish'],
+  zarek:['Support','mend'],
+  finn:['DPS','finish'],scarlett:['AoE','opener'],boran:['Guard','fortify'],drazek:['Support','rocco'],
   elian:['DPS','refraction'],arthur:['Breaker','aegis'],savyra:['DPS','diamondEdge'],
   alsar:['AoE','gravity'],
   brann:['Guard','fortify'],mara:['Guard','weaken'],oren:['Guard','fortify'],tilda:['Guard','weaken'],
@@ -158,6 +184,8 @@ const traits={
   'original-aria':['Support','mend','Morning Prayer'],'original-ren':['DPS','finish','Silent Verdict']
 }
 const instincts={
+  embrace:['Overhealing converted to a shield for 5s, capped at 10% of the recipient’s max HP',30,.5],
+  rocco:['Every 8s Rocco marks one enemy for 5s, increasing damage from all allies',10,.3],
   gravity:['Basic attacks and Gravitational Cleave add 1 Gravity stack per hit. Each increases Alsar’s damage. At 5, explode for 1.5× Physical ATK within 145 units and reset.',5,.3],
   diamondEdge:['Extra damage when Dawnpiercer or the final thrust pierces at least two enemies',12,1],
   refraction:['Extra beam damage on consecutive hits against the same target',10,1],
@@ -226,11 +254,10 @@ function defineHero(data,profile,skillReferences,artIndex=classArt[data.class]){
   const card=data.original?'assets/hero'+artIndex+'.webp':folder+'card.webp'
   const preview=data.id==='original-alden'?'assets/alden-preview.png':
     data.original?card:folder+'preview.webp'
-  const battle=data.original?
-    {motion:'assets/motion.webp',actions:'assets/actions.webp',column:artIndex}:
-    {motion:folder+'motion.webp',actions:folder+'actions.webp',column:0,
-      contact:({briska:3,garrick:2,marek:2,rovan:2,oren:2,yara:2,silas:2,veyra:3})[data.id]}
-  if(skillReferences.ultimate.barrage||data.id==='alsar')battle.ultimate=folder+'ultimate.webp'
+  const battle={motion:folder+'motion.webp',actions:folder+'actions.webp',column:0,
+      contact:({renji:3,scarlett:3,briska:3,garrick:2,marek:2,rovan:2,oren:2,yara:2,silas:2,veyra:3})[data.id]}
+  if(skillReferences.ultimate.hymn)battle.wave=folder+'wave.webp'
+  if(skillReferences.ultimate.hymn||skillReferences.ultimate.barrage||data.id==='alsar')battle.ultimate=folder+'ultimate.webp'
   const [specialty,instinct,uniqueName]=traits[data.id]
   return freezeContent({...data,specialty,instinct,line:heroLines[data.id],baseAttributes,growthAttributes,statCoefficients:classScaling[role],skillReferences,
     passiveReference:{name:passive||uniqueName,bonus:boost},
@@ -247,7 +274,7 @@ const summonedDefinitions=summonedRoster.map(([id,name,title,role,originStar,ori
   const profile=heroKits[id]
   if(!recruitUltimates[id])throw Error('Missing ultimate for '+id)
   return defineHero({id,name,title,class:role,originStar,originWorld,personality,appearanceDescription,lore,gameplay,
-    element:profile[6].element,color:({elian:'#ffe45e',arthur:'#ffb638',savyra:'#ff85be',alsar:'#bc87ff'})[id]||originalDefinitions[classArt[role]].color,
+    element:profile[6].element,color:({nerissa:'#65edff',renji:'#ff594b',zarek:'#55dcb3',scarlett:'#ff9036',elian:'#ffe45e',arthur:'#ffb638',savyra:'#ff85be',alsar:'#bc87ff'})[id]||originalDefinitions[classArt[role]].color,
     original:false},profile,skillKit(role,skill,ult,profile[6],null,null,recruitUltimates[id]))
 })
 const definitions=freezeContent(Object.fromEntries([...originalDefinitions,...summonedDefinitions].map(h=>[h.id,h])))

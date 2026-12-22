@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skybound Spire · GM Console</title>
+<link rel="stylesheet" href="/ui.css">
+<body>
+<header><strong>✧ &nbsp; SKYBOUND SPIRE</strong><span>GM Console</span><small id="project">127.0.0.1</small></header>
+<form id="login" class="card">
+  <small>AKSES LOKAL</small><h1>GM Console</h1>
+  <label>Kode akses dari terminal<input type="password" required autocomplete="off" id="code"></label>
+  <button class="gold">Masuk</button>
+</form>
+<section id="shell" hidden>
+<nav><button data-do="dashboard">Ringkasan</button><button data-do="players">Player</button><button data-do="hall">Leaderboard</button><button data-do="history">Riwayat mail</button><button data-do="logs">Log GM</button><button data-do="compose" class="gold">＋ Tulis mail</button><button data-do="lock">Kunci</button></nav>
+<main></main>
+</section>
+<p role="alert" id="error" hidden></p>
+<dialog><div id="preview"></div><footer><button data-do="close">Kembali</button><button class="gold" data-do="confirm">Kirim</button></footer></dialog>
+<script src="/ui.js"></script>
+</body></html>

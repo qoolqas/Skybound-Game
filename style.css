@@ -80,6 +80,10 @@ input{background:#10223e;border-radius:5px;border:1px solid #af976b;padding:8px;
 .between>span{color:var(--gold)}
 .entry{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #bfcced29}
 .entry:last-child{border:0}
+.mailbox .body{grid-template-columns:minmax(0,1fr)}
+.mailbox .between,.mailbox .between span{display:flex;flex-wrap:wrap;gap:6px}
+.mailbox .entry>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.mailbox .entry{align-items:flex-start;flex-direction:column}.mailbox .entry button{align-self:flex-end}}
 .entry>div>img,.entry>div>.face{width:44px;display:inline-block;vertical-align:middle;margin-right:12px}
 .entry>div>img{float:left}
 .loot{display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0;font-size:.92em;color:#ffdd97}

@@ -163,7 +163,7 @@ test('Daily uses its own objective and never asks for boss gear, victories stay 
   assert.equal(defeatAdvice(p,b),null)
   timeout(b)
   const report=defeatAdvice(p,b)
-  assert.match(report.detail,/0\/2 collected/)
+  assert.match(report.detail,/Gorath/)
   assert.doesNotMatch(JSON.stringify(report),/Epic|ward/)
   b.result='Victory'
   assert.equal(defeatAdvice(p,b),null)

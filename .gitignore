@@ -1,5 +1,31 @@
+# Build dan arsip rilis
 /dist/
 /dist-live/
-/skybound-live.zip
+/skybound-*.zip
+
+# Konfigurasi lokal
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+/supabase/.temp/
+/supabase/.branches/
+
+# Dependensi dan hasil pengujian
+node_modules/
+coverage/
+test-results/
+playwright-report/
+*.log
+
+# File sementara editor dan sistem operasi
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini

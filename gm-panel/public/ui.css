@@ -1,0 +1,41 @@
+:root{color-scheme:dark;--edge:#37354b;--gold:#ffda92;--dim:#b5b2cb}
+*{box-sizing:border-box}
+body{margin:0;color:#f7f5ff;background:radial-gradient(ellipse at 75% 0,#302347,transparent 56%),#10101b;min-height:100vh;font:15px/1.55 "Segoe UI",sans-serif}
+header,nav,footer,.row{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid var(--edge);background:#141321;padding:20px 5%}
+header strong,small{color:var(--gold);letter-spacing:1px}
+header span,th,label,p,time{color:var(--dim)}
+header small,nav button:last-child,.end{margin-left:auto}
+section{width:min(1200px,92%);margin:auto;padding-bottom:60px}
+nav{padding:24px 0}
+button,input,textarea,select{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid var(--edge);background:#26243a;color:inherit}
+button{cursor:pointer;font-weight:600}
+button:hover,button.active{background:#433663;border-color:#b39aff}
+button.gold{color:#2f2114;background:var(--gold)}
+button:disabled{opacity:.45;cursor:wait}
+input,textarea,select{background:#11111e;min-width:0;max-width:100%}
+label{display:grid;gap:6px;margin:14px 0;flex:1}
+h1,h2,h3,p{margin:0 0 14px}
+h1{font:normal 36px Georgia,serif}
+h2{font-size:21px}
+.card,dialog{background:#1b1b2c;border:1px solid var(--edge);border-radius:15px;padding:24px;margin:14px 0;overflow:auto}
+#login,dialog{width:min(500px,94%);margin:auto}
+#login{margin-top:12vh}
+dialog::backdrop{background:#070613be}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;margin-bottom:22px}
+.grid .card{margin:0}
+.stat{font-size:32px;color:var(--gold);display:block}
+.portrait{border:2px solid var(--gold);border-radius:50%;object-fit:cover;object-position:center top}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left}
+td,th{padding:12px;border-bottom:1px solid var(--edge)}
+td:first-child{padding-left:0}
+time,code{font-size:13px}
+pre,.message{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+pre{font:14px monospace}
+summary{cursor:pointer;color:#c4adff}
+footer{justify-content:flex-end;margin-top:18px}
+#error{position:fixed;bottom:15px;left:5%;max-width:90%;padding:14px;background:#70253b;color:white;border-radius:10px}
+.chip{display:inline-block;padding:5px 10px;margin:4px;border-radius:7px;background:#34304b;color:#ebdcff}
+#rewards{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+#rewards label{margin:0}
+@media(max-width:680px){.card{padding:14px}header small{margin:0}nav{gap:6px}button{padding:8px 10px}.row label{flex-basis:100%}}

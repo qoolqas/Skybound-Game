@@ -5,7 +5,9 @@ const weakest=side=>best(living(side),u=>1-u.hp/u.max)
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const TICK=1/60
+const waveFront=(age,ability)=>1200*clamp((age-ability.hymn.start)/(ability.duration-ability.hymn.start),0,1)
 const footprint=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.55)
+const usesFlintlock=u=>u?.heroDefinitionId==='scarlett'||u?.heroDefinitionId==='zarek'
 const daybreakMultiplier=(u,t)=>u.buff>t?1.05:1
 const heavyUnit=u=>u.capacity||u.role==='Tank'||u.boss
 function spacing(a,b){
@@ -100,14 +102,17 @@ function towerGrowth(floor,boss=floor%10===0){
   const health=budget?.[boss?0:2]??1,attack=budget?.[boss?1:3]??1
   return {hp:hp*scale(0)*1.007**depth*health,atk:atk*scale(1)*1.00385**depth*attack,def:2*chapter}
 }
+function dailyGrowth(s){
+  const base=towerGrowth(s.floor,s.dungeon===0)
+  // One armored target, continuous replacements, or three fixed waves.
+  const factors=s.tier===1?[[.38,.4],[.16,.18],[.64,.65]]:[[.68,.63],[.28,.46],[.64,.65]]
+  const [hp,atk]=factors[s.dungeon]
+  return {hp:base.hp*hp,atk:base.atk*atk,def:base.def}
+}
 function monsterStats(m,stage){
-  const n=stage.floor-1,def=tactics[m.family].def
-  // Daily keeps the original four difficulty tiers independently of Tower progression.
-  if(stage.dungeon>=0){
-    const depth=Math.max(0,n-9),growth=1+n*.14+depth*.32
-    return {hp:Math.round(m.hp*growth),atk:Math.round(m.atk*(growth-depth*.084)),def}
-  }
-  const grade=monsterGrades[m.grade],growth=towerGrowth(stage.floor,m.grade==='boss')
+  const grade=monsterGrades[m.grade]
+  const growth=stage.dungeon>=0?dailyGrowth(stage):towerGrowth(stage.floor,m.grade==='boss')
+  const def=tactics[m.family].def
   return {hp:Math.round(m.hp*grade.hp*growth.hp),atk:Math.round(m.atk*grade.atk*growth.atk),
     def:def+grade.def+growth.def}
 }
@@ -193,7 +198,8 @@ class Battle {
         bossGear:bossGear(p,id,stage),bossResistance:bossResistance(p,id,stage),
         spriteIndex:h.assetReferences.battle.column,skill:active.name,ult:ultimate.name,
         effect:active.description,bonus:ultimate.description,energyCost:ultimate.energyCost??100,rate:1/s.attackSpeed,
-        crit:s.criticalRate,regen:s.mpRegen,cooldown:kit.cooldown*(1-s.cooldownReduction/100),
+        crit:s.criticalRate,regen:s.mpRegen,basicName:active.basicName??kit.basicName,
+        cost:active.cost??kit.cost,cooldown:(active.cooldown??kit.cooldown)*(1-s.cooldownReduction/100),
         drinks:0,mp:Math.min(s.maxMp,60+10*p.city[3]),skillLevels:p.heroes[id].skillLevels,next:.26+slot*.115
       })]
     })
@@ -201,6 +207,15 @@ class Battle {
     this.nextWave=stage.swarm?.interval
     this.waveIndex=0
     this.foes=this.spawnWave(stage.ids)
+    if(stage.dungeon>=0){
+      this.points=0
+      this.waveIndex=1
+      this.nextWave=stage.dungeon===1?2:20
+      if(stage.dungeon===2){
+        const hp=Math.round(850*dailyGrowth(stage).atk)
+        this.crystal=unitAt(82,417,{hp,def:0,name:'Crystal',crystal:true,reach:0})
+      }
+    }
     if(stage.boss){
       const guards=this.foes.filter(m=>m.row==='front')
       for(const guard of guards)guard.coverAt=0
@@ -216,7 +231,7 @@ class Battle {
     return ids.map((id,i)=>this.spawn(id,i,this.formation?.[i]?.point??layout[i]))
   }
   spawn(id,slot,spawnPoint){
-    const m=monsters[id]
+    const m=this.stage.dungeon>=0?dailyMonster(id,this.stage):monsters[id]
     const position=this.formation?.[slot]
     const point=spawnPoint??position?.point??spawns[slot]
     const ai=tactics[m.family]
@@ -227,7 +242,63 @@ class Battle {
     })
     // Extend melee reach after unitAt classifies the attack style.
     if(unit.boss)unit.reach=({27:230,33:225,15:235,5:240})[id]??unit.reach
+    if(this.stage.dungeon===0)Object.assign(unit,{quarry:true,wardUsed:true,slam:true,skill:'Earthshatter',
+      basicName:'Stone Fist',reach:195,skillAt:8,nextPulse:Infinity,rockAt:5})
+    if(this.stage.dungeon===1&&id===24)unit.escapeAt=this.time+10
     return unit
+  }
+  dailySpawn(id){
+    let slot=this.foes.findIndex(m=>!m.hp)
+    if(slot<0)slot=this.foes.length
+    if(slot>=8)return false
+    const point=[1020+slot%2*96,304+Math.floor(slot/2)*70]
+    const m=this.foes[slot]=this.spawn(id,slot,point)
+    if(m.points>=5)this.event('intercept',m,{text:m.name,color:'#ffdc64'})
+    return true
+  }
+  dailyCheck(alive){
+    const {dungeon,duration,waves}=this.stage,t=this.time
+    if(!living(this.allies).length||this.crystal?.hp===0)this.result='Defeat'
+    else if(dungeon===0&&!alive.length)this.result='Victory'
+    else if(t>=duration)this.result=dungeon===2||dungeon===1&&this.points>=10?'Victory':'Defeat'
+    else if(dungeon===2&&t>=this.nextWave){
+      this.pending??=[...waves[this.waveIndex]]
+      while(this.pending.length&&this.dailySpawn(this.pending[0]))this.pending.shift()
+      if(!this.pending.length){this.pending=null;this.waveIndex++;this.nextWave+=20}
+    }else if(dungeon===1){
+      for(const m of alive)if(m.escapeAt<=t){
+        m.hp=0;m.cast=null
+        this.event('intercept',m,{text:'Escaped',color:'#ffe7ac'})
+      }
+      if(t>=30&&!this.golden)this.golden=this.dailySpawn(39)
+      if(t>=45&&!this.king)this.king=this.dailySpawn(23)
+      if(t>=this.nextWave){
+        const [thief,runner,guard]=waves[1]
+        const pool=t<15?[1,25,waves[0][3]]:[1,thief,runner,guard,25,1]
+        const cap=t<30?6:7
+        for(let i=0;i<(t<30?2:3)&&living(this.foes).length<cap;i++)
+          this.dailySpawn(pool[this.waveIndex++%pool.length])
+        this.nextWave+=2
+      }
+    }
+    if(this.result==='Victory')this.stage.performance=dailyPerformance(this)
+  }
+  quarryTick(b,t){
+    if(!b.stagger&&t>=b.restoreAt)b.stagger=100
+    if(!b.rage&&b.hp<=b.max*.3){
+      b.rage=true;b.rate/=1.25
+      this.event('intercept',b,{text:'Seismic Rage',color:'#ff9d62'})
+    }
+    if(t>=b.rockAt&&b.stun<=t){
+      b.rocks=living(this.allies).slice(-2).map(h=>({x:h.x,y:h.y,radius:82}))
+      b.rockAt=t+10;b.impactAt=t+1.4
+    }
+    if(b.rocks&&t>=b.impactAt){
+      for(const area of b.rocks)this.event('blast',b,{area})
+      for(const h of living(this.allies))if(b.rocks.some(area=>inBlast(area,h)))
+        this.damage(b,h,b.atk*.8,{attackName:'Falling Rocks'})
+      b.rocks=null
+    }
   }
   reinforce(){
     const {swarm,reinforcements}=this.stage
@@ -344,7 +415,7 @@ class Battle {
       const choices=!room&&tank&&allies.length>1&&(spareFront||backSlot(tank.slot)||m.flanker)
         ?allies.filter(h=>h!==tank):allies
       m.heldBy=null
-      const goal=this.target(m,choices)
+      const goal=m.hunter?this.crystal:this.target(m,choices)
       if(!goal)continue
       const passive=room&&!m.ranged&&!m.flanker&&!(m.boss&&m.turn%2)
         &&distance(m,tank)<282&&Math.abs(m.y-tank.y)<122
@@ -464,6 +535,13 @@ class Battle {
     const v=u.focus
     u.detouring=false
     u.advancing=false
+    if(u.surge){
+      const f=clamp((t-u.surge.at)/.30,0,1)
+      u.x=Math.min(1130,u.surge.x+u.surge.distance*(1-(1-f)**2))
+      u.vx=u.vy=0
+      if(f>=1-1e-8)u.surge=null
+      return
+    }
     if(u.pursuing!==v){
       u.pursuing=v;u.spot=u.obstacle=u.placement=null;u.blocked=0
     }
@@ -587,7 +665,7 @@ class Battle {
     }
     if(area){
       u.turn++
-      u.skillAt=this.time+(u.spire?7:5)
+      u.skillAt=this.time+(u.quarry?8:u.spire?7:5)
       this.animate(u,'attack',.4)
       u.recover=this.time+.25
       this.event('blast',u,{area})
@@ -622,26 +700,28 @@ class Battle {
   strike(u,v,mult,options){
     this.shots.push(this.makeStrike(u,v,mult,options))
   }
-  makeStrike(u,v,mult,{travel=false,delay=0,heavy=false,skill=false,ult=false,stun=0,name,slow,special=false}={}){
+  makeStrike(u,v,mult,{travel=false,delay=0,hitIndex=0,heavy=false,skill=false,ult=false,stun=0,name,slow,special=false}={}){
     const at=this.time+delay
-    const flight=travel?clamp(distance(u,v)/1120,.14,.62):0
+    const flight=!travel?0:usesFlintlock(u)?clamp(distance(u,v)/2600,.08,.3):clamp(distance(u,v)/1120,.14,.62)
     const key=ult?'ultimate':'active'
     const attack=skill?u[u.skillReferences[key].scaling]:u.atk
     const raw=attack*mult*daybreakMultiplier(u,this.time)*(skill?skillLevelMultiplier(u.skillLevels[key]):1)
-    return {u,v,x:u.x,y:u.y-68,at,impact:at+flight,raw,travel,heavy,skill,ult,stun,name,slow,special}
+    return {u,v,x:u.x,y:u.y-68,at,impact:at+flight,raw,travel,hitIndex,heavy,skill,ult,stun,name,slow,special}
+  }
+  resolveEscort(target,attacker){
+    const escort=readyEscort(target,this.time,attacker)
+    if(!escort)return target
+    escort.coverAt=this.time+4
+    escort.guardPose=this.time+.42
+    this.event('intercept',escort,{text:'Guard!',color:'#ffd776'})
+    return escort
   }
   impact(s){
     const {u,raw,heavy,skill,ult,stun}=s,t=this.time
     let v=s.v
     if(!v.hp)return
     const ability=skill?u.skillReferences[ult?'ultimate':'active']:null
-    const escort=readyEscort(v,t,u)
-    if(escort&&ability?.scope!=='area'&&!ability?.radius){
-      v=escort
-      v.coverAt=t+4
-      v.guardPose=t+.42
-      this.event('intercept',v,{text:'Guard!',color:'#ffd776'})
-    }
+    if(!ability?.flurry&&ability?.scope!=='area'&&!ability?.radius)v=this.resolveEscort(v,u)
     if(v.guardedUntil>t&&v.guard?.hp>0&&v.guard.stun<=t){
       v=v.guard
       this.event('intercept',v,{text:'Intercept',color:'#ffd776'})
@@ -667,10 +747,14 @@ class Battle {
     }
     const beam=!ult&&u.skillReferences?.active.beam
     if(beam)this.event('beam',u,{target:v,skillBeam:skill})
-    const miss=(v.evasion??0)+100-(u.accuracy??100)
+    const miss=(v.evasion??0)+100-(u.accuracy??100)+(u.blindUntil>t?40:0)
     if(miss>0&&this.roll()<miss){
       this.event('evade',v,{text:'Evade'})
       return
+    }
+    if(ability?.blind&&!(v.blindUntil>t)){
+      v.blindUntil=t+ability.blind
+      this.event('blind',v,{text:'Blind'})
     }
     if(ability?.armorBreak)v.exposedUntil=t+ability.armorBreak
     if(ability?.poison)v.poison={source:u,next:t+1,ticks:ability.poison,damage:raw*.1}
@@ -688,7 +772,9 @@ class Battle {
     const gravity=u.instinct==='gravity'
     if(gravity&&!ult)v.gravity=(v.gravity||0)+1
     if(gravity&&skill&&!ult&&s.center)this.pull(v,s.center,ability.drawTime,u)
+    const cut=ability?.flurry?s.hitIndex+1:0
     this.damage(u,v,direct*execute*elite*(focused?1+u.passive:1),{heavy,skill,ult,pierce:ability?.pierce,attackName:s.name,
+      cut,rapidHit:s.thrust||(cut&&cut<ability.hits?cut:0),
       thrust:s.thrust,finishingThrust:!!(s.line&&ult),drawn:gravity&&skill})
     if(gravity&&v.gravity&&(ult||v.gravity===5)){
       const stacks=v.gravity
@@ -698,6 +784,9 @@ class Battle {
       else this.gravityBurst(u,v,5)
     }
     if(!v.hp)return
+    if(u.sentinel&&s.name==='Shield Bash'&&!v.crystal){
+      v.x=clamp(v.x+Math.sign(v.x-u.x)*76,70,1130)
+    }
     if(u.chill)v.next=Math.max(t,v.next)+.65
     if(s.slow){
       v.slowUntil=t+2
@@ -728,13 +817,20 @@ class Battle {
   }
   damage(u,v,raw,flags){
     const t=this.time
+    if(v.crystal){
+      const n=Math.min(v.hp,Math.max(1,Math.round(raw)))
+      v.hp-=n;v.hit=t+.2
+      this.event('hit',v,{n,source:u,color:'#cfb0ff'})
+      return
+    }
     const critical=this.roll()<u.crit
     const magic=u.role==='Mage'||u.role==='Support'||u.damageType==='magic'
     const defense=magic?(v.magicDef??v.def):(v.physicalDef??v.def)*(v.exposedUntil>t?.7:1)*(1-(flags.pierce||0))
     const armor=100/(100+defense*2)
     let n=raw*armor*(critical?(u.criticalDamage??160)/100:1)
+    if(u.sirenUntil>t)n*=1+u.sirenDamage
     if(u.weakenedUntil>t)n*=1-u.weakened
-    if(v.markedUntil>t)n*=1.1*(u.nehra?1.05:1)
+    if(v.markedUntil>t)n*=(v.roccoUntil>t?1+v.roccoBonus:1.1)*(u.nehra?1.05:1)
     if(v.hp<v.max*.5){
       if(v.dunfell)n*=.97
       if(v.instinct==='fortify')n*=1-v.passive
@@ -749,12 +845,18 @@ class Battle {
     if(v.boss&&u.bossResistance)n*=1-u.bossResistance/100
     if(v.boss&&u.bossGear)n*=1+bossGearBonus.damage*u.bossGear
     if(flags.pulse&&v.bossGear)n*=1-bossGearBonus.pulse*v.bossGear
-    if(v.boss&&v.stun>t)n*=1.15
+    if(v.quarry)n*=v.stagger>0 ? .6 : v.stun>t ? 1.25 : 1
+    else if(v.boss&&v.stun>t)n*=1.15
     if(v.shield>t)n*=1-(v.shieldReduction??.65)
     if(v.taunt>t)n*=.5
     if(v.armored&&v.broken<=t)n*=.48
     if(v.id===10&&v.enemy&&this.foes.some(m=>m.mend&&m.hp))n*=.3
-    n=Math.min(v.hp,Math.max(1,Math.round(n)))
+    n=Math.max(1,Math.round(n))
+    if(v.tideUntil>t&&v.tideShield>0){
+      const absorbed=Math.min(n,v.tideShield)
+      n-=absorbed;v.tideShield-=absorbed
+    }
+    n=Math.min(v.hp,n)
     if(v.barrier>0){
       const absorbed=Math.min(n,v.barrier)
       n-=absorbed;v.barrier-=absorbed
@@ -774,26 +876,27 @@ class Battle {
     u.total+=n
     if(v.enemy)this.aggro(v,u,n*u.threat/100)
     else if(!flags.parried)chargeUltimate(v,10,t)
-    if(v.boss&&v.hp&&v.stun<=t&&!flags.dot){
-      const amount=flags.counter?10:flags.thrust?1:flags.ult?6:flags.skill?4:1
-      v.stagger=Math.max(0,v.stagger-amount*(u.specialty==='Breaker'?2:1))
+    if(v.boss&&v.hp&&v.stagger>0&&v.stun<=t&&!flags.dot){
+      const amount=flags.counter?10:flags.cut?6/u.skillReferences.ultimate.hits:flags.thrust?1:flags.ult?6:flags.skill?4:1
+      v.stagger=Math.max(0,v.stagger-(v.quarry?amount+400*n/v.max:amount)*(u.specialty==='Breaker'?2:1))
       if(v.stagger===0){
         this.breaks++
-        v.stun=t+2.5;v.cast=null;v.until=t
+        v.stun=t+(v.quarry?4:2.5);v.cast=null;v.until=t
+        if(v.quarry)v.restoreAt=t+12
         v.nextPulse=Math.max(v.nextPulse,v.stun+.25)
-        this.event('intercept',v,{text:'Break! +15%',color:'#ffe284'})
+        this.event('intercept',v,{text:v.quarry?'Break! +25%':'Break! +15%',color:'#ffe284'})
       }
     }
     v.hit=t+.13
     const dir=Math.sign(v.x-u.x)||u.face
     const resistance=v.boss?0:v.capacity?.5:1
-    if(!flags.thrust&&!flags.drawn&&!flags.collapse)v.vx+=dir*resistance*(flags.heavy||flags.ult?260:80)
+    if(!flags.rapidHit&&!flags.drawn&&!flags.collapse)v.vx+=dir*resistance*(flags.heavy||flags.ult?260:80)
     this.event('hit',v,{n,critical,dir,source:u,color:u.color,...flags})
     if(!v.enemy&&v.hp&&n>0)this.autoDrink(v)
     if(!v.hp){
       v.cast=null
       this.animate(v,'defeat',.85)
-      if(v.enemy)this.kills++
+      if(v.enemy){this.kills++;if(this.stage.dungeon===1)this.points+=v.points??(v.elite?2:1)}
       else{
         // Visual events expire after 1.15s. Keep the actual causes for the result screen.
         const attack=flags.pulse?pulseName(u):flags.dot?(u.venom?'Venom':'Burn'):flags.attackName||u.basicName||'Attack'
@@ -815,8 +918,46 @@ class Battle {
     h.hp+=n;h.healed+=n
     this.event('heal',h,{n,source:h,potion,color:'#74ffc5'})
   }
+  updateHymn(h,t){
+    const song=h.hymn,ability=h.skillReferences.ultimate
+    const {start,initial,regen,ticks}=ability.hymn
+    const age=t-song.at
+    if(!h.hp){h.hymn=null;return}
+    if(age<start)return
+    if(!song.next){
+      const front=waveFront(age,ability)
+      for(const v of living(this.foes)){
+        if(v.x>front||song.hit.has(v))continue
+        song.hit.add(v)
+        const distance=v.boss||v.grade==='miniboss'?55:v.elite?110:220
+        v.surge={at:t,x:v.x,distance}
+      }
+    }
+    if(age+1e-8<ability.duration+song.next)return
+    const factor=song.next?regen:initial
+    const raw=Math.round(h.healingPower*(1+h.healingBonus/100)*skillLevelMultiplier(h.skillLevels.ultimate)*factor)
+    for(const a of living(this.allies)){
+      const n=Math.min(a.max-a.hp,raw)
+      a.hp+=n;h.healed+=n
+      const extra=Math.round((raw-n)*h.passive)
+      if(extra>0){
+        const current=a.tideUntil>t?a.tideShield:0
+        a.tideShield=Math.min(Math.floor(a.max*.1),current+extra)
+        a.tideUntil=t+5
+      }
+      if(n){
+        for(const v of living(this.foes))this.aggro(v,h,n*.28)
+        this.event('heal',a,{n,source:h,ult:true,color:h.color})
+      }
+    }
+    if(++song.next>ticks)h.hymn=null
+  }
   inReach(h,ult=false){
-    if(h.order?.hp&&h.role!=='Support'&&!(ult&&h.role==='Tank')){
+    if(ult&&h.role==='Tank'&&h.skillReferences.ultimate.scope==='area')
+      return living(this.foes).some(v=>distance(h,v)<=h.skillReferences.ultimate.radius)
+    const ability=h.skillReferences[ult?'ultimate':'active']
+    if(ability.blessing)return this.allies.some(a=>a!==h&&a.hp>0)
+    if(h.order?.hp&&ability.scaling!=='healingPower'&&!(ult&&h.role==='Tank')){
       return distance(h,h.order)<=h.reach
     }
     if(!h.skillReferences.active.melee)return true
@@ -834,12 +975,20 @@ class Battle {
     const key=ult?'ultimate':'active',ability=h.skillReferences[key]
     const preferred=ability.target==='elite'?foes.filter(isEliteTarget):
       ability.target==='marked'?foes.filter(v=>v.markedUntil>t):[]
-    const target=h.order?.hp?h.order:h.role==='Archer'||ability.target==='weakest'?weakest(preferred.length?preferred:foes):this.target(h)
+    let target=h.order?.hp?h.order:h.role==='Archer'||ability.target==='weakest'?weakest(preferred.length?preferred:foes):this.target(h)
+    if(ability.blessing){
+      // Everyone shares the same battle clock, so total damage ranks DPS.
+      const allies=living(this.allies).filter(a=>a!==h)
+      target=best(allies,allies.some(a=>a.total)?a=>a.total:a=>a.atk*a.attackSpeed)
+    }
+    // Resolve cover once so the entire flurry stays on one opponent.
+    if(ability.flurry)target=this.resolveEscort(target,h)
     const duration=ability.duration??(ult?.74:.42)
     h.busy=t+duration
     if(h.cast){h.cast=null;h.next=h.busy}
     this.animate(h,ult?'ultimate':'skill',duration,target)
-    const area=ability.radius?{x:target.x,y:target.y,radius:ability.radius}:null
+    const center=h.role==='Tank'?h:target
+    const area=ability.radius?{x:center.x,y:center.y,radius:ability.radius}:null
     const gravity=ability.drawTime?{center:area,delay:ability.delay}:null
     if(gravity&&!ult){
       gravity.arc={x:h.x,y:h.y,radius:ability.radius,halfAngle:ability.halfAngle,
@@ -848,9 +997,25 @@ class Battle {
     const line=ability.lineLength?spearLine(h,target,ability):null
     const targets=ability.scope==='area'?foes:[target]
     this.event(ult?'ultimate':'skill',h,{text:ult?h.ult:h.skill,dir:h.face,target,area,targets,line,
-      barrage:ability.barrage,duration,gravity})
-    if(h.role==='Support'){
-      for(const a of ult?living(this.allies):[weakest(this.allies)]){
+      barrage:ability.barrage,duration,gravity,hymn:ability.hymn,blessing:ability.blessing})
+    if(ability.blessing){
+      target.sirenUntil=t+ability.durationBuff
+      target.sirenDamage=blessingDamage(ability,h.skillLevels.active)
+      target.sirenSpeed=ability.speedBonus
+      return true
+    }
+    if(ability.hymn){
+      h.hymn={at:t,hit:new Set(),next:0}
+      return true
+    }
+    if(ability.haste){
+      for(const ally of living(this.allies)){
+        ally.hasteUntil=t+ability.haste.duration
+        ally.hasteBonus=ability.haste.bonus
+      }
+    }
+    if(ability.scaling==='healingPower'){
+      for(const a of ability.scope==='party'?living(this.allies):[weakest(this.allies)]){
         const raw=h[ability.scaling]*(h.instinct==='mend'&&a.hp<a.max*.5?1+h.passive:1)*(1+h.healingBonus/100)*skillLevelMultiplier(h.skillLevels[key])*ability.factor
         const n=Math.min(a.max-a.hp,Math.round(raw))
         a.hp+=n;h.healed+=n
@@ -858,7 +1023,7 @@ class Battle {
         for(const v of foes)this.aggro(v,h,n*.28)
         this.event('heal',a,{n,source:h,ult,color:'#74ffc5'})
       }
-    }else if(h.role==='Tank'){
+    }else if(h.role==='Tank'&&!area){
       if(ult){
         // Other tanks can cast party shields without changing this caster's recharge timer.
         h.ownGuardUntil=t+7+.3*(h.skillLevels.ultimate-1)
@@ -914,14 +1079,17 @@ class Battle {
       }
       if(area){
         // Resolve the slam against positions at impact, even if the original target fell.
-        this.shots.push({u:h,area,at:t+.4,impact:t+.4})
+        for(let i=0;i<hits;i++){
+          const at=t+.4+i*(ability.interval??0)
+          this.shots.push({u:h,area,at,impact:at})
+        }
         return true
       }
       for(const [index,v] of targets.entries()){
         for(let k=0;k<hits;k++){
           this.strike(h,v,factor/hits,{
-            skill:true,ult,stun,travel:h.role==='Archer'||(ability.scope==='single'&&!ability.beam&&distance(h,v)>h.reach+20),
-            delay:(ability.delay??(ult?.4:.14))+k*.16+index*.06
+            skill:true,ult,stun,hitIndex:k,travel:ability.travel||h.role==='Archer'||(ability.scope==='single'&&!ability.beam&&distance(h,v)>h.reach+20),
+            delay:(ability.delay??(ult?.4:.14))+k*(ability.interval??.16)+index*.06
           })
         }
       }
@@ -940,6 +1108,7 @@ class Battle {
     const ultimate=this.stage.type!=='Sealed'&&ready.find(h=>h.energy>=h.energyCost&&this.inReach(h,true))
     const skill=ready.find(h=>{
       if(!this.inReach(h)||h.mp<h.cost||h.cd>this.time)return false
+      if(h.skillReferences.active.blessing)return true
       if(h.role==='Support')return wounded.hp<wounded.max*.79
       if(h.role==='Tank')return this.time>1.1&&h.taunt<=this.time
       if(!h.ranged&&h.focus&&distance(h,h.focus)>h.reach+48)return false
@@ -951,6 +1120,7 @@ class Battle {
   }
   check(){
     const type=this.stage.type,alive=living(this.foes)
+    if(this.stage.dungeon>=0)return this.dailyCheck(alive)
     if(this.stage.boss&&!this.foes[0].hp)this.result='Victory'
     else if(!living(this.allies).length||type==='Defense'&&this.allies.some(h=>!h.hp))this.result='Defeat'
     else if(type==='Survival'){
@@ -969,9 +1139,19 @@ class Battle {
     for(const hero of this.allies)if(hero.order&&(!hero.hp||!hero.order.hp)){
       hero.order=null;hero.placement=null;hero.nextThink=0
     }
-    this.events=this.events.filter(e=>t-e.at<(e.barrage||e.gravity?e.duration+.4:1.15))
+    this.events=this.events.filter(e=>t-e.at<(e.barrage||e.gravity||e.hymn?e.duration+.4:1.15))
+    for(const h of this.allies){
+      if(!h.hp||h.instinct!=='rocco'||t<(h.nextMark??8))continue
+      const target=h.order?.hp?h.order:this.target(h)
+      if(!target)continue
+      h.nextMark=t+8
+      target.markedUntil=target.roccoUntil=t+5
+      target.roccoBonus=h.passive
+      this.event('rocco',h,{target})
+    }
     const boss=this.foes[0]
-    if(boss.boss&&boss.stagger===0&&boss.stun<=t)boss.stagger=100
+    if(boss.quarry)this.quarryTick(boss,t)
+    else if(boss.boss&&boss.stagger===0&&boss.stun<=t)boss.stagger=100
     if(boss.hp&&boss.boss&&boss.nextPulse>t&&boss.nextPulse-t<=pulseLead&&boss.warnedPulse!==boss.nextPulse){
       boss.warnedPulse=boss.nextPulse
       this.event('pulseWarning',boss)
@@ -1000,14 +1180,19 @@ class Battle {
     }
     const units=living([...this.allies,...this.foes])
     if(t>=this.nextPlan||this.foes.some(m=>m.hp&&!m.focus?.hp))this.planDefense()
+    for(const h of this.allies)if(h.hymn)this.updateHymn(h,t)
     if(this.auto&&t>=this.nextAuto)this.autoCast()
     for(const u of units){
       u.prevX=u.x;u.prevY=u.y
       if(u.enemy){
         for(const [h,n] of u.threat)u.threat.set(h,n*(1-.17*TICK))
-      }else u.mp=Math.min(u.maxMp,u.mp+u.regen*TICK)
+      }else{
+        u.mp=Math.min(u.maxMp,u.mp+u.regen*TICK)
+        // Advance only the basic attack timer, including a swing already on cooldown.
+        if(u.next>t)u.next-=TICK*Math.max(u.hasteUntil>t?u.hasteBonus:0,u.sirenUntil>t?u.sirenSpeed:0)
+      }
       this.move(u,units)
-      if(u.well)this.applyPull(u)
+      if(u.well&&!u.surge)this.applyPull(u)
     }
     this.separate(units)
     for(const u of units){
@@ -1032,9 +1217,9 @@ class Battle {
         const raw=s.raw*(s.u.instinct==='diamondEdge'&&pierced.length>=2?1+s.u.passive:1)
         for(const v of pierced)this.impact({...s,v,raw})
       }else if(s.area){
-        const {factor,stun}=s.u.skillReferences.ultimate
+        const {factor,stun,hits}=s.u.skillReferences.ultimate
         for(const foe of living(this.foes)){
-          if(distance(s.area,foe)<=s.area.radius)this.impact(this.makeStrike(s.u,foe,factor,{skill:true,ult:true,stun}))
+          if(distance(s.area,foe)<=s.area.radius)this.impact(this.makeStrike(s.u,foe,factor/hits,{skill:true,ult:true,stun}))
         }
       }else this.impact(s)
       return false

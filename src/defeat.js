@@ -16,13 +16,15 @@ function defeatAdvice(p,battle,now=Date.now()){
   const lv=h=>hero(h).level
   const hp=m=>Math.ceil(m.hp*100/m.max)+'% HP'
   const blow=k=>k.source+'’s '+(k.charged?'2× ':'')+(k.attack==='Attack'?'basic attack':k.attack)
-  const cause=defense?'Defense failed':timeout?'Time ran out':'Party wiped out'
+  const cause=battle.crystal?.hp===0?'Crystal destroyed':timeout&&s.dungeon===1?'Treasure target missed':defense?'Defense failed':timeout?'Time ran out':'Party wiped out'
   const facts=[]
   if(defense)facts.push('All heroes must survive.')
   if(s.type==='Survival')facts.push(Math.max(0,s.duration-battle.time).toFixed(1)+'s short of survival.')
   if(firstKO)facts.push(`${first.name} fell at ${firstKO.at.toFixed(1)}s to ${blow(firstKO)}.`)
   if(!timeout&&lastKO&&lastKO!==firstKO)facts.push('Final blow · '+blow(lastKO)+'.')
-  if(boss?.hp)facts.push(boss.name+' had '+hp(boss)+' left.')
+  if(s.dungeon===2)facts.push('Focus Arcane Devourers and Dark Sorcerers. Taunt them away from the crystal.')
+  else if(s.dungeon===1)facts.push(battle.points+'/10 points. Target thieves before they escape.')
+  else if(boss?.hp)facts.push(boss.name+' had '+hp(boss)+' left.')
   else if(timeout){
     if(s.type==='Retrieval')facts.push(`${battle.kills}/${s.quota} collected. Focus the weakest enemies first.`)
     else if(s.type==='Hunt')facts.push('Focus '+monsters[s.huntId].name+' to finish the hunt.')
@@ -39,6 +41,7 @@ function defeatAdvice(p,battle,now=Date.now()){
   else if(firstKO?.pulse||lastKO?.pulse)facts.push(healer?
     `Watch the countdown. Save ${healer.name}’s party heal for the boss ultimate.`:
     'The boss ultimate hits every hero. Bring a healer or stock up on potions.')
+  else if(boss?.quarry)facts.push('Use Breakers against mineral armor and save ultimates for the 4s stun.')
   else if(boss?.spire&&enemies.some(m=>m.mend))facts.push('Snow Priest was still protecting the Regent. Focus the priest with area attacks.')
   else if(boss?.armored&&enemies.some(m=>m.summon))facts.push('Focus the Lich after Shield Bash to stop reinforcements.')
   else if(boss?.armored)facts.push('Parry Crown Cleaver, then attack during the 6s armor break.')

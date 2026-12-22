@@ -18,27 +18,28 @@ test('Every hero has a complete identity and a distinct line of dialogue',()=>{
   }
   assert.equal(new Set(heroes.map(h=>h.line)).size,heroes.length)
 })
-test('Six originals, eleven Common Folk, eight supplied Mercenaries and four Elites',()=>{
+test('Six originals, twelve Common Folk, eleven Mercenaries, two additional Veterans and five Elites',()=>{
   assert.deepEqual(originalDefinitions.map(h=>[h.name,h.originStar]),
     [['Alden',3],['Lyra',3],['Kael',3],['Selene',3],['Aria',3],['Ren',3]])
-  assert.equal(Object.keys(definitions).length,29)
+  assert.equal(Object.keys(definitions).length,36)
   assert.deepEqual(summonedDefinitions.filter(h=>h.originStar===4).map(h=>[h.name,h.class,h.element]),
-    [['Lumien','Mage','Light'],['Arthur','Warrior','Light'],['Savyn','Warrior','Light'],['Alsar','Warrior','Gravity']])
+    [['Lumien','Mage','Light'],['Arthur','Warrior','Light'],['Savyn','Warrior','Light'],['Alsar','Warrior','Gravity'],['Nerissa','Support','Water']])
   const common=summonedDefinitions.filter(h=>h.originStar===1)
   const mercenaries=summonedDefinitions.filter(h=>h.originStar===2)
-  assert.deepEqual(mercenaries.map(h=>h.name),'Garrick Sella Rovan Marek Silas Veyra Briska Tarek'.split(' '))
-  assert.deepEqual(mercenaries.map(h=>h.class),['Tank','Tank','Warrior','Warrior','Assassin','Assassin','Archer','Archer'])
-  assert.deepEqual(common.map(h=>h.name),'Brann Mara Oren Tilda Dain Kessa Pell Yara Nera Lio Fenna'.split(' '))
-  assert.deepEqual(common.map(h=>h.class),Array(4).fill('Tank').concat(Array(4).fill('Warrior'),'Assassin','Archer','Archer'))
+  assert.deepEqual(mercenaries.map(h=>h.name),'Garrick Sella Rovan Marek Silas Veyra Briska Tarek Scarlett Boran Zarek'.split(' '))
+  assert.deepEqual(mercenaries.map(h=>h.class),['Tank','Tank','Warrior','Warrior','Assassin','Assassin','Archer','Archer','Archer','Tank','Support'])
+  assert.deepEqual(common.map(h=>h.name),'Brann Mara Oren Tilda Dain Kessa Pell Yara Nera Lio Fenna Finn'.split(' '))
+  assert.deepEqual(common.map(h=>h.class),Array(4).fill('Tank').concat(Array(4).fill('Warrior'),'Assassin','Archer','Archer','Assassin'))
   assert.ok(summonedDefinitions.every(h=>h.originWorld&&h.appearanceDescription&&h.gameplay&&h.personality))
-  assert.ok(Object.values(definitions).every(h=>!['Mage','Support'].includes(h.class)||h.originStar>=3))
+  assert.deepEqual(Object.values(definitions).filter(h=>['Mage','Support'].includes(h.class)&&h.originStar<3).map(h=>h.id),['zarek'])
 })
 test('Star premiums scale core stats once and growth stays linear before Ascension',()=>{
   // Dain and Rovan both have +2 STR from their passive.
   for(const [key,hp,atk,def,bonus,growth,passive] of [
     ['dain',475,31,12,1,.082,2],['rovan',485,32,13,1.15,.087,2],
     ['original-alden',490,32,13,1.32,.092,0],['original-selene',298,41,6,1.32,.092,0],
-    ['elian',310,42,7,1.52,.097,0],['arthur',500,34,14,1.52,.097,0],['savyra',440,38,11,1.52,.097,0],['alsar',470,36,12,1.52,.097,0]
+    ['elian',310,42,7,1.52,.097,0],['arthur',500,34,14,1.52,.097,0],['savyra',440,38,11,1.52,.097,0],['alsar',470,36,12,1.52,.097,0],
+    ['nerissa',345,24,10,1.52,.097,0]
   ]){
     const d=definitions[key],h=createInstance(key,0)
     for(const [level,ascensionRank] of [[1,0],[20,0],[45,5]]){
@@ -47,7 +48,7 @@ test('Star premiums scale core stats once and growth stays linear before Ascensi
       close(s.hp,hp*factor)
       close(s.physicalDef,def*factor+passive*.5)
       close(s.magicDef,(def+6)*factor)
-      close(d.class==='Mage'?s.magicAtk:s.physicalAtk,atk*factor+passive)
+      close(['Mage','Support'].includes(d.class)?s.magicAtk:s.physicalAtk,atk*factor+passive)
     }
   }
 })
@@ -234,13 +235,13 @@ test('All definitions resolve local card, preview and chibi assets',()=>{
   for(const h of Object.values(definitions)){
     const {card,preview,profile,battle}=h.assetReferences
     if(h.skillReferences.ultimate.barrage)assert.ok(existsSync(join(__dirname,'..',battle.ultimate)))
-    if(!h.original){
-      for(const file of [card,preview,battle.motion,battle.actions])assert.ok(file.startsWith('assets/heroes/'+h.id+'/'))
-      assert.equal(battle.column,0)
-    }
+    const folder='assets/heroes/'+h.id+'/'
+    assert.equal(battle.motion,folder+'motion.webp')
+    assert.equal(battle.actions,folder+'actions.webp')
+    assert.equal(battle.column,0)
+    if(!h.original)for(const file of [card,preview])assert.ok(file.startsWith(folder))
     assert.equal(h.visualReferences.focus,'50% 50%')
     for(const path of [card,preview,profile,battle.motion,battle.actions])assert.ok(existsSync(join(__dirname,'..',path)),path)
-    assert.ok(battle.column>=0&&battle.column<6)
   }
 })
 test('v1 migration preserves old levels, trained skills, equipment, Ren and formations',()=>{
@@ -285,8 +286,17 @@ test('New hero active skills use the configured effects and correct source stat'
     p.parties[0]=[id,null,null,null,null]
     const b=new Battle(p,stageFor(p,2)),a=b.allies[0],active=a.skillReferences.active
     a.hp-=100
-    if(active.melee){a.x=b.foes[0].x-80;a.y=b.foes[0].y}
+    if(active.melee){
+      const target=b.target(a)
+      a.x=target.x-80;a.y=target.y
+    }
     a.atk=999
+    if(active.blessing){
+      const mp=a.mp
+      assert.equal(b.use(a.id),false)
+      assert.equal(a.mp,mp)
+      continue
+    }
     assert.ok(b.use(a.id))
     if(a.role==='Support')assert.equal(a.healed,Math.min(100,a.healingPower*active.factor))
     else{
@@ -299,8 +309,8 @@ test('New hero active skills use the configured effects and correct source stat'
   }
 })
 
-test('Every Tank pauses all gauge gains only during its own ultimate',()=>{
-  for(const def of Object.values(definitions).filter(d=>d.class==='Tank')){
+test('Each shield Tank pauses all gauge gains only during its own ultimate',()=>{
+  for(const def of Object.values(definitions).filter(d=>d.class==='Tank'&&d.skillReferences.ultimate.scaling==='shieldStrength')){
     const p=seed(),hero=grantHero(p,def.id)
     hero.skillLevels.ultimate=15
     const partner=grantHero(p,def.id==='mara'?'sella':'mara')
@@ -338,6 +348,114 @@ test('Roadblock grants 8% max HP while Gate Brace keeps 14%, including Vanguard 
     assert.ok(b.use(tank.id))
     assert.equal(tank.barrier,Math.round(tank.max*percent/100*1.04))
   }
+})
+
+function sirenBattle(){
+  const p=seed()
+  p.parties[0]=[grantHero(p,'nerissa').instanceId,6,7,null,null]
+  const b=new Battle(p,{...stageFor(p,1),ids:[0,4,17,5]})
+  const [h,a,c]=b.allies
+  for(const [i,v] of b.foes.entries()){
+    v.x=[450,630,840,1030][i]
+    v.y=[305,510,305,510][i]
+  }
+  for(const [i,u] of b.allies.entries()){u.x=150;u.y=310+90*i}
+  for(const u of [...b.allies,...b.foes]){u.next=Infinity;u.speed=0;u.crit=0}
+  h.energy=120
+  return {b,h,a,c}
+}
+
+test('Siren picks another living ally by DPS, buffs damage and basic speed without stacking',()=>{
+  const {b,h,a,c}=sirenBattle()
+  c.passive=0 // Isolate the blessing from Fenna's opening bonus.
+  a.atk=90;a.attackSpeed=1
+  c.atk=60;c.attackSpeed=2
+  h.total=1000
+  const mp=h.mp
+  h.energy=0
+  b.autoCast()
+  assert.equal(h.mp,mp-35)
+  assert.equal(h.cd,10)
+  assert.equal(c.sirenUntil,6)
+  assert.equal(a.sirenUntil,undefined)
+  assert.equal(h.sirenUntil,undefined)
+  c.next=10
+  b.step(1.001)
+  close(c.next,9.9)
+  const v=b.foes[0]
+  v.def=v.physicalDef=v.magicDef=0
+  b.damage(c,v,100,{})
+  assert.equal(c.total,115)
+  a.total=200
+  h.cd=0;h.mp=100
+  assert.ok(b.use(h.id))
+  assert.equal(a.sirenDamage,.15)
+  b.step(1)
+  h.cd=0
+  assert.ok(b.use(h.id))
+  assert.equal(a.sirenDamage,.15)
+  close(a.sirenUntil,8)
+  b.step(6.1)
+  b.damage(a,v,100,{})
+  assert.equal(a.total,300)
+})
+
+test('Hymn sweeps from left to right once, including both boss grades, with no damage',()=>{
+  const {b,h}=sirenBattle()
+  const hp=b.foes.map(v=>v.hp)
+  assert.ok(b.use(h.id,true))
+  b.step(1.8)
+  assert.deepEqual(b.foes.map(v=>v.x),[450,630,840,1030])
+  b.step(.2)
+  assert.ok(b.foes[0].x>450)
+  assert.equal(b.foes[1].x,630)
+  b.step(1)
+  assert.deepEqual(b.foes.map(v=>v.x),[670,740,895,1085])
+  assert.deepEqual(b.foes.map(v=>v.hp),hp)
+  assert.equal(h.total,0)
+  assert.equal(h.energy,0)
+})
+
+test('Hymn caps displacement at the arena edge and converts excess healing into an expiring shield',()=>{
+  const {b,h,a,c}=sirenBattle()
+  b.foes[3].x=1120
+  h.healingPower=20
+  a.hp=a.max-50
+  c.hp=0
+  assert.ok(b.use(h.id,true))
+  b.step(2.48)
+  assert.equal(h.healed,0)
+  b.step(.04)
+  assert.equal(a.hp,a.max)
+  assert.equal(h.healed,50)
+  assert.equal(a.tideShield,15)
+  assert.equal(c.hp,0)
+  b.damage(b.foes[0],a,10,{})
+  assert.equal(a.hp,a.max)
+  assert.ok(a.tideShield<15)
+  b.step(4.1)
+  assert.equal(b.foes[3].x,1130)
+  assert.equal(h.tideShield,Math.floor(h.max*.1))
+  b.step(5)
+  b.damage(b.foes[0],a,10,{})
+  assert.ok(a.hp<a.max)
+})
+
+test('Hymn scales the initial heal and four recovery ticks once each, without granting Daybreak',()=>{
+  const {b,h,a}=sirenBattle()
+  h.healingPower=20;h.skillLevels.ultimate=2
+  a.max=1000;a.hp=100
+  assert.ok(b.use(h.id,true))
+  b.step(2.51)
+  assert.equal(a.hp,210)
+  for(let i=1;i<=4;i++){
+    b.step(1)
+    assert.equal(a.hp,210+33*i)
+  }
+  assert.equal(a.buff,0)
+  b.step(1)
+  assert.equal(a.hp,342)
+  assert.equal(h.healed,242)
 })
 
 function lightBattle(key){
@@ -693,7 +811,7 @@ test('Mercenary hits use their own defense, poison, targeting and elite effects'
 test('Every 1★ and 2★ ultimate hits its intended targets, including repeated strikes and defensive casts',()=>{
   const p=seed(true)
   const recruits=summonedDefinitions.filter(h=>h.originStar<=2)
-  assert.equal(recruits.length,19)
+  assert.equal(recruits.length,23)
   for(const def of recruits){
     const id=Object.values(p.heroes).find(h=>h.heroDefinitionId===def.id).instanceId
     p.parties[0]=[id,0,null,null,null]
@@ -702,7 +820,10 @@ test('Every 1★ and 2★ ultimate hits its intended targets, including repeated
     hero.energy=100
     b.foes[2].markedUntil=5
     assert.ok(b.use(id,true),def.name)
-    if(def.class==='Tank'){
+    if(def.skillReferences.ultimate.radius){
+      assert.equal(b.shots[0].area.radius,def.skillReferences.ultimate.radius)
+      assert.equal(hero.shield,0)
+    }else if(def.class==='Tank'){
       assert.equal(b.shots.length,0)
       assert.equal(hero.shield,7)
       assert.equal(ally.shield,['mara','tilda','sella'].includes(def.id)?7:0,def.name)
@@ -715,6 +836,163 @@ test('Every 1★ and 2★ ultimate hits its intended targets, including repeated
       if(def.id==='rovan')assert.equal(b.shots.length,4)
     }
   }
+})
+function pirateBattle(id){
+  const p=seed(),hero=grantHero(p,id)
+  p.parties[0]=[hero.instanceId,null,null,null,null]
+  const b=new Battle(p,stageFor(p,7)),[h]=b.allies,[target]=b.foes
+  for(const u of [h,...b.foes])Object.assign(u,{speed:0,next:Infinity,hp:10000,max:10000})
+  h.x=target.x-95;h.y=target.y;h.energy=100;h.order=target
+  b.roll=()=>99
+  return {b,h,target}
+}
+test('Zarek attacks at range, heals the lowest HP fraction and fires two flintlock shots',()=>{
+  const p=seed(),id=grantHero(p,'zarek').instanceId
+  p.parties[0]=[id,6,7,null,null]
+  const b=new Battle(p,stageFor(p,7)),[z,front,back]=b.allies
+  const target=b.foes[0]
+  assert.ok(z.ranged)
+  z.x=target.x-520;z.y=target.y
+  z.cast={v:target}
+  b.release(z)
+  assert.equal(b.shots.length,1)
+  assert.ok(b.shots[0].travel)
+  close(b.shots[0].impact-b.shots[0].at,.2)
+  assert.equal(b.shots.pop().raw,z.magicAtk)
+  front.max=1000;front.hp=300
+  back.max=400;back.hp=200
+  assert.ok(b.use(id))
+  assert.equal(front.hp,300+Math.round(4*z.healingPower*(1+z.passive)))
+  assert.equal(back.hp,200)
+  const healed=z.healed
+  b.time=1;z.energy=100
+  z.order=target;z.x=target.x-300;z.y=target.y
+  assert.ok(b.use(id,true))
+  assert.equal(z.healed,healed)
+  assert.equal(b.shots.length,2)
+  for(const shot of b.shots){
+    assert.equal(shot.v,target)
+    assert.ok(shot.travel)
+    close(shot.impact-shot.at,300/2600)
+    close(shot.raw,2*z.magicAtk)
+  }
+  assert.ok(b.allies.every(a=>!(a.buff>b.time)))
+})
+test('Favorable Wind refreshes a fixed 5% basic attack bonus for four seconds even at level 15',()=>{
+  const p=seed(),hero=grantHero(p,'zarek')
+  hero.skillLevels.ultimate=15
+  p.parties[0]=[hero.instanceId,6,7,null,null]
+  const b=new Battle(p,stageFor(p,7)),[z,ally,dead]=b.allies
+  dead.hp=0
+  ally.next=10;ally.cd=8
+  const rate=ally.rate
+  for(const u of b.foes){u.next=Infinity;u.hp=u.max=10000}
+  for(const time of [0,1]){
+    b.time=time;z.energy=100
+    assert.ok(b.use(z.id,true))
+    assert.equal(ally.hasteUntil,time+4)
+    assert.equal(ally.hasteBonus,.05)
+    assert.equal(z.hasteUntil,time+4)
+    assert.ok(!dead.hasteUntil)
+    assert.ok(!b.foes[0].hasteUntil)
+  }
+  b.tick()
+  close(ally.next,10-.05/60)
+  b.time=5
+  b.tick()
+  close(ally.next,10-.05/60)
+  assert.equal(ally.cd,8)
+  assert.equal(ally.rate,rate)
+})
+test('Thousand Cuts locks one nearby foe for eight timed hits and one knockback',()=>{
+  const {b,h}=lightBattle('renji'),[front,other]=b.foes
+  assert.equal(h.originStar,3)
+  assert.equal(h.role,'Assassin')
+  h.order=other
+  assert.equal(b.use(h.id,true),false)
+  h.order=front
+  assert.ok(b.use(h.id,true))
+  assert.equal(b.shots.length,8)
+  b.shots.forEach((s,i)=>{
+    assert.equal(s.v,front)
+    close(s.impact,.22+i*.1)
+    close(s.raw,h.physicalAtk*11/8)
+    assert.ok(!s.travel)
+  })
+  h.order=other
+  while(b.time<.89)b.tick()
+  assert.equal(front.vx,0)
+  while(b.time<.94)b.tick()
+  const hits=b.events.filter(e=>e.kind==='hit')
+  assert.deepEqual(hits.map(e=>e.cut),[1,2,3,4,5,6,7,8])
+  assert.ok(hits.every(e=>e.unit===front))
+  assert.ok(front.vx>0)
+  assert.equal(hits.filter(e=>e.rapidHit).length,7)
+})
+test('Thousand Cuts respects cover and never transfers cuts after a kill',()=>{
+  const {b,h}=lightBattle('renji'),[guard,foe]=b.foes
+  guard.x=h.x+52
+  guard.hp=1
+  guard.coverAt=0
+  foe.x=h.x+118
+  foe.escorts=[guard]
+  h.order=foe
+  assert.ok(b.use(h.id,true))
+  assert.equal(h.target,guard)
+  while(b.time<1)b.tick()
+  assert.equal(guard.hp,0)
+  assert.equal(foe.hp,foe.max)
+  assert.equal(h.total,1)
+})
+test('Dirty Trick strikes three times and temporarily reduces accuracy',()=>{
+  const {b,h,target}=pirateBattle('finn')
+  assert.ok(b.use(h.id,true))
+  assert.equal(b.shots.length,3)
+  while(b.time<.85)b.tick()
+  assert.ok(target.blindUntil>b.time)
+  const hp=h.hp
+  b.roll=()=>30
+  b.impact({u:target,v:h,raw:100})
+  assert.equal(h.hp,hp)
+  b.time=target.blindUntil
+  b.impact({u:target,v:h,raw:100})
+  assert.ok(h.hp<hp)
+})
+test('Blackwake area attacks resolve at impact and only Anchor Crash stuns',()=>{
+  for(const id of ['scarlett','boran','drazek']){
+    const {b,h,target}=pirateBattle(id)
+    assert.ok(b.use(h.id,true))
+    const shots=id==='drazek'?5:1
+    assert.equal(b.shots.length,shots)
+    const {area}=b.shots[0]
+    assert.equal(area.x,id==='boran'?h.x:target.x)
+    const other=b.foes[1]
+    other.x=area.x-300;other.y=area.y
+    while(b.time<1.1)b.tick()
+    assert.equal(other.hp,other.max)
+    assert.equal(b.events.filter(e=>e.kind==='hit'&&e.unit===target).length,shots)
+    assert.equal(target.stun>b.time,id==='boran')
+  }
+})
+test('Rocco marks every eight seconds and Hook & Slash respects boss immunity',()=>{
+  const {b,h,target}=pirateBattle('drazek')
+  b.time=8;b.tick()
+  assert.equal(target.roccoUntil,b.time+5)
+  assert.equal(target.roccoBonus,.1)
+  const first=target.markedUntil
+  b.time=15;b.tick()
+  assert.equal(target.markedUntil,first)
+  b.time=16.1;b.tick()
+  assert.ok(target.markedUntil>first)
+  target.boss=true
+  const x=target.x
+  assert.ok(b.use(h.id))
+  assert.equal(b.shots.length,2)
+  assert.equal(target.x,x)
+  target.boss=false
+  b.time+=6
+  assert.ok(b.use(h.id))
+  assert.ok(target.x<x)
 })
 test('Hero Lodge only increases battle EXP, with a matching bonus on both Daily types',()=>{
   const p=seed()

@@ -33,6 +33,9 @@ function seed(fullRoster=false){
   return p
 }
 
+// Save migrations grant only the recruits available at the time of each upgrade.
+const legacyMercenaries=['garrick','sella','rovan','marek','silas','veyra','briska','tarek']
+const legacyRecruits=['brann','mara','oren','tilda','dain','kessa','pell','yara','nera','lio','fenna',...legacyMercenaries]
 // Reserve original instance IDs 0..5 so old formations and gear owners stay valid.
 function populateInventory(p,legacy=[],fullRoster=true){
   p.heroes={}
@@ -52,7 +55,7 @@ function populateInventory(p,legacy=[],fullRoster=true){
     p.heroes[id]=h
   })
   // Legacy v1 inventories only included the pre-Elite recruits.
-  if(fullRoster)for(const def of summonedDefinitions)if(!legacy.length||def.originStar<=2)grantHero(p,def.id)
+  if(fullRoster)for(const id of legacy.length?legacyRecruits:summonedDefinitions.map(h=>h.id))grantHero(p,id)
   p.gear.forEach((item,index)=>{
     if(item.owner!==null)p.heroes[item.owner].equipmentIds[item.slot]=index
   })
@@ -111,7 +114,7 @@ function decodeSave(raw){
   if(p.version===2){
     // A practice copy may already use ID 17. Append instead of rebuilding.
     const existing=new Set(Object.values(p.heroes).map(h=>h.heroDefinitionId))
-    for(const h of summonedDefinitions)if(h.originStar===2&&!existing.has(h.id))grantHero(p,h.id)
+    for(const id of legacyMercenaries)if(!existing.has(id))grantHero(p,id)
     p.version=3
   }
   if(p.version===3){
@@ -268,7 +271,7 @@ function refresh(p,now=Date.now()){
   for(const h of Object.values(p.heroes))if(h.restUntil&&now>=h.restUntil){
     h.fatigue=0;h.restUntil=0
   }
-  if(p.date!==day(now)){p.daily=[];p.date=day(now);p.treasuryWins=0;p.replayGems=0}
+  if(p.date!==day(now)){p.daily=[];p.date=day(now);p.replayGems=0}
   questLog(p)
   const gain=Math.floor((now-p.regen)/300000)
   if(p.energy>=staminaCap)return

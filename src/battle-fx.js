@@ -10,10 +10,9 @@ function battleImage(path){
   }
   return images.get(path)
 }
-const atlas=battleImage('assets/atlas.webp')
-const kaelSword={motion:battleImage('assets/kael-motion.svg'),actions:battleImage('assets/kael-actions.svg')}
 function loadHeroArt(refs){
   const art={motion:battleImage(refs.battle.motion),actions:battleImage(refs.battle.actions),portrait:battleImage(refs.card)}
+  if(refs.battle.wave)art.wave=battleImage(refs.battle.wave)
   if(refs.battle.ultimate)art.ultimate=battleImage(refs.battle.ultimate)
   return art
 }
@@ -232,7 +231,7 @@ function enemyImpact(e,age){
 // Sample the exact ground marker used by combat, including after the target moves.
 function drawBlast(area,f,impact,caster){
   const {x,y,radius,angle,halfAngle}=area
-  const ice=angle===undefined,color=ice?'#79eaff':'#ff692d'
+  const ice=angle===undefined,color=ice?(caster?.quarry?'#ffb954':'#79eaff'):'#ff692d'
   ctx.save();ctx.translate(x,y)
   if(!ice)ctx.rotate(angle)
   ctx.beginPath()
@@ -245,6 +244,9 @@ function drawBlast(area,f,impact,caster){
   ctx.clip()
   if(!impact){
     oval(0,0,radius*(1-f),radius*(1-f),'#fff6d2',3)
+  }else if(caster?.quarry&&!reducedMotion.matches){
+    if(!ice)ctx.translate(130,0)
+    earthsplitter(f,.95)
   }else if(!reducedMotion.matches){
     for(let i=-2;i<=2;i++){
       ctx.save()
@@ -262,6 +264,10 @@ function drawBlast(area,f,impact,caster){
 }
 function drawGround(u,t){
   if(!u.hp)return
+  if(circling(u,t)){
+    const {x,y}=cutPose(u,t-u.since)
+    return oval(x,y,48,10,'#2e1a3366')
+  }
   oval(u.x,u.y,48,10,'#2e1a3366')
   if(u.buff>t||u.originStar>=2&&(u.taunt>t||u.action==='ultimate'&&u.until>t))
     sigil(u.x,u.y,72+5*Math.sin(6*t),u.taunt>t?'#36ceff':u.color,t)
@@ -284,7 +290,7 @@ function drawGround(u,t){
 }
 function heightOf(u){
   const base=u.enemy?[116,144,142,142,172,204][u.sprite]:140
-  const size=u.enemy&&[23,27,33].includes(u.id)?1.24:u.grade==='miniboss'?1.1:1
+  const size=u.quarry?1.35:u.enemy&&[23,27,33].includes(u.id)?1.24:u.grade==='miniboss'?1.1:1
   return base*size*Math.min(1,aspect*1.2)
 }
 function slash(dir,color,f,large){
@@ -310,7 +316,7 @@ function keyframe(u,a,f,moving){
   if(a==='wind')return [row,Math.min(contact-1,Math.floor(f*contact))]
   if(a==='attack')return [row,Math.min(5,contact+Math.floor(f*(6-contact)))]
   if(a==='skill'||a==='ultimate'){
-    const release=(a==='ultimate'||u.skillReferences.active.lineLength)?.54:u.role==='Tank'?.48:.34
+    const release=u.heroDefinitionId==='scarlett'?.31:(a==='ultimate'||u.skillReferences.active.lineLength)?.54:u.role==='Tank'?.48:.34
     const progress=f<release?f/release*contact:contact+(f-release)/(1-release)*(6-contact)
     return [row,Math.min(5,Math.floor(progress))]
   }
@@ -354,6 +360,8 @@ function drawEnemy(u,t,a,f,moving,h,w){
     else if(swing)ctx.rotate(-.065*(1-f)**2)
   }
   if(!still&&u.hit>t)ctx.filter=u.boss?'brightness(1.14)':'brightness(1.55)'
+  else if(u.points===5)ctx.filter='sepia(1) saturate(4) brightness(1.4)'
+  else if(u.quarry)ctx.filter='hue-rotate(145deg) saturate(1.4)'
   else if(u.sheet!==undefined)ctx.filter='hue-rotate(-48deg) saturate(1.3)'
   ctx.drawImage(sheet,cell%4*340,Math.floor(cell/4)*288,340,288,-w/2,-h*276/256,w,h*288/256)
   ctx.restore()
@@ -374,19 +382,21 @@ function drawUnit(u,t){
     return
   }
   const running=.5+.5*Math.cos(u.walk*Math.PI*2/51)
+  if(circling(u,t)){
+    return drawThousandCuts(u,t-u.since,w,h)
+  }
   const wind=a==='wind',attacking=a==='attack'
   const casting=a==='ultimate'||a==='skill'
   const peak=attacking?(1-f)**2:0
-  const lift=moving?running*5:a==='ultimate'&&u.element!=='Gravity'&&!reducedMotion.matches?Math.sin(Math.PI*f)*8*u.originStar:0
+  const lift=moving?running*5:a==='ultimate'&&u.element!=='Gravity'&&u.heroDefinitionId!=='zarek'&&!reducedMotion.matches?Math.sin(Math.PI*f)*8*u.originStar:0
   const lunge=wind?(-7*Math.sin(f*Math.PI)+16*f**5):attacking?16*peak:casting?18*Math.sin(f*Math.PI)**2:0
   const dash=u.ranged?0:lunge
   const dir=u.face
   const {motion,actions}=u.art||{}
-  const prepare=casting&&!u.original&&f<(a==='ultimate'?.32:.19)
+  const compass=a==='skill'&&u.heroDefinitionId==='zarek'
+  const prepare=compass||casting&&!u.original&&f<(a==='ultimate'&&u.heroDefinitionId!=='scarlett'?.32:.19)
   const frame=dead?(f<.16?2:3):parry?1:hit?2:prepare?0:-1
-  const image=frame>=0||!u.original?actions:atlas
-  const stride=image===actions?288:256
-  const row=frame>=0?frame:!u.original?1:moving&&running>.24?1:attacking||casting?2:0
+  const row=frame>=0?frame:1
   ctx.save()
   ctx.translate(u.x+dir*dash,u.y-lift)
   ctx.scale(dir/aspect,1)
@@ -398,7 +408,9 @@ function drawUnit(u,t){
   }
   if(casting||parry)glow(0,-57,99,rgba(u.color,.75))
   if(hit&&!dead)ctx.filter='brightness(1.65)'
-  if(a==='ultimate'&&u.art.ultimate?.naturalWidth&&!reducedMotion.matches){
+  if(a==='ultimate'&&u.skillReferences.ultimate.hymn&&u.art.ultimate?.naturalWidth){
+    drawSiren(u,f,w,h)
+  }else if(a==='ultimate'&&u.art.ultimate?.naturalWidth&&!reducedMotion.matches){
     if(u.element==='Gravity')drawGravitySlam(u,t-u.since,w,h)
     else drawOnslaught(u,t-u.since,w,h)
   }else if(frame<0&&motion.naturalWidth){
@@ -411,12 +423,8 @@ function drawUnit(u,t){
       ctx.globalAlpha=1
     }
     ctx.drawImage(motion,cell*340,track*256,340,256,-w/2,-h*246/256,w,h)
-    if(u.heroDefinitionId==='original-kael'&&kaelSword.motion.naturalWidth)
-      ctx.drawImage(kaelSword.motion,cell*340,track*256,340,256,-w/2,-h*246/256,w,h)
-  }else if(image.naturalWidth){
-    ctx.drawImage(image,u.spriteIndex*340,row*stride,340,stride,-w/2,-h*(stride-10)/256,w,h*stride/256)
-    if(u.heroDefinitionId==='original-kael'&&frame>=0&&kaelSword.actions.naturalWidth)
-      ctx.drawImage(kaelSword.actions,u.spriteIndex*340,row*stride,340,stride,-w/2,-h*(stride-10)/256,w,h*stride/256)
+  }else if(actions.naturalWidth){
+    ctx.drawImage(actions,0,row*288,340,288,-w/2,-h*278/256,w,h*288/256)
   }
   ctx.restore()
   if(dead)return
@@ -426,6 +434,12 @@ function drawUnit(u,t){
       oval(u.x-u.vx*age*.31,u.y-8*age,14*age,5*age,rgba('#fff0cb',.64*(1-age)))
     }
   }
+  if(u.tideUntil>t&&u.tideShield>0){
+    oval(u.x,u.y-58,63,72,'#16cef427')
+    oval(u.x,u.y-58,63,72,'#94fffc',2)
+    sparkle(u.x+45,u.y-108,10,'#eaffff')
+  }
+  if(u.sirenUntil>t)blessingFish(u,t)
   if(u.instinct==='aegis'&&u.barrier>0){
     oval(u.x,u.y-60,62,73,'#ffc83b33')
     oval(u.x,u.y-60,62,73,'#ffdc70',3)
@@ -505,13 +519,16 @@ function drawStatus(u,t,units,panels){
       if(i<u.gravity)oval(px,barY+10,3,3,'#dfabff')
     }
   }
-  let status=''
+  let status=u.escapeAt?'Escape '+Math.ceil(u.escapeAt-t)+'s':u.hunter?'Crystal hunter':''
   if(u.stun>t)status=u.boss?'Break':'Stun'
   else if(u.taunt>t)status='Taunt'
   else if(warning)status=warning.name||'!'
   else if(u.slowUntil>t)status='Slow'
   else if(readyEscort(u,t))status=u.name+' · Guarded'
   else if(u.flanker&&backSlot(u.focus?.slot))status='Flank'
+  else if(u.sirenUntil>t)status='DMG + SPD ↑'
+  else if(u.hasteUntil>t)status='ATK SPD ↑'
+  else if(u.blindUntil>t)status='Blind'
   else if(u.markedUntil>t)status='Marked'
   else if(u.weakenedUntil>t)status='Weaken'
   else if(u.exposedUntil>t)status='DEF ↓'
@@ -522,9 +539,39 @@ function drawStatus(u,t,units,panels){
   if(status)label(status,u.enemy?clamp(x,145,1055):x,statusY,warning?'#ffd485':u.stun>t?'#deb7ff':'#fff9df',warning?21:16)
   else if(u.enemy&&u.grade!=='normal')label(u.name,x,statusY-1,monsterGrades[u.grade].color,17)
 }
+// Barrel offsets in the 340×256 attack cells, relative to the foot pivot.
+function flintlock(u,x,y,targetX,targetY,f,heavy=false,secondShot=false){
+  const dir=targetX>=x?1:-1
+  const height=heightOf(u)
+  const [forward,up]=u.heroDefinitionId==='zarek'?(secondShot?[102,85]:[126,88]):[79,109]
+  const mx=x+dir*Math.min(height*forward/256/aspect,Math.abs(targetX-x)*.8)
+  const my=y-height*up/256
+  const dx=targetX-mx,dy=targetY-my
+  ctx.save()
+  ctx.translate(mx,my)
+  ctx.rotate(Math.atan2(dy,dx))
+  if(!reducedMotion.matches){
+    ctx.globalAlpha=1-f
+    for(let i=0;i<4;i++)oval(6+f*32+i*5,-f*(12+i*8),6+12*f,7+10*f,'#ded9ca66')
+    if(f<.48){
+      glow(9,0,52,'#ff8a19')
+      for(let i=-2;i<=2;i++)streak(0,0,64-16*Math.abs(i),i*11,.18,'#ffca47')
+      streak(0,0,43,0,.22,'#fffde3')
+    }
+    ctx.globalAlpha=1
+  }
+  const r=heavy?12:5
+  ctx.translate(Math.hypot(dx,dy)*f,0)
+  glow(0,0,r*3,'#ff7f11')
+  streak(0,0,-Math.min(45,Math.hypot(dx,dy)*f),0,.11,'#ffbc48')
+  oval(0,0,r,r,'#392933')
+  oval(-r*.3,-r*.35,r*.4,r*.3,'#fff2bb')
+  ctx.restore()
+}
 function projectile(s,t){
   if(!s.travel||t<s.at||!s.v.hp)return
   const f=clamp((t-s.at)/(s.impact-s.at),0,1)
+  if(usesFlintlock(s.u))return flintlock(s.u,s.x,s.y+68,s.v.x,s.v.y-54,f,s.skill,s.hitIndex===1)
   const dx=s.v.x-s.x,dy=s.v.y-54-s.y
   const arc=s.u.role==='Archer'||s.u.sniper?54:16
   const x=s.x+dx*f,y=s.y+dy*f-4*arc*f*(1-f)
@@ -538,6 +585,14 @@ function projectile(s,t){
   }
   ctx.rotate(Math.atan2(dy-4*arc*(1-2*f),dx))
   if(s.u.enemy){enemyProjectile(s.u,f);ctx.restore();return}
+  if(s.u.element==='Water'){
+    glow(0,0,36,'#1fcaff')
+    oval(0,0,12,12,'#1e91de')
+    oval(0,0,12,12,'#acffff',2)
+    oval(3,-4,5,3,'#ffffff')
+    for(let i=1;i<=5;i++)oval(-i*10,6*Math.sin(f*12+i),6-i,6-i,'#84fcff',1.6)
+    ctx.restore();return
+  }
   if(s.skill&&s.u.originStar===3&&s.u.role==='Assassin'){
     glow(0,0,43,'#7746c9')
     ctx.scale(.81,Math.cos(f*16)*.7)
@@ -575,8 +630,47 @@ function projectile(s,t){
 }
 
 
+function roccoFlight(e,age){
+  if(reducedMotion.matches||age<0||age>1)return
+  const a=e.unit,b=e.target,f=Math.sin(Math.PI*age)
+  ctx.save()
+  ctx.translate(a.x+(b.x-a.x)*f,a.y-94+(b.y-a.y)*f-60*f)
+  ctx.scale((b.x<a.x?-1:1)*(age>.5?-1:1)/aspect,1)
+  const flap=Math.sin(age*Math.PI*14)
+  glow(0,0,34,'#ffd67099')
+  oval(-12,3,16,4,'#2c63be')
+  oval(0,0,12,8,'#d72424')
+  oval(9,-6,8,8,'#ff4931')
+  oval(16,-5,4,4,'#ffcc58')
+  oval(11,-8,2,2,'#24111c')
+  ctx.rotate(flap)
+  oval(-9,-3,15,6,'#298be6')
+  oval(-6,-3,10,4,'#ffcf36')
+  ctx.restore()
+}
 function castEffect(e,age){
+  if(e.hymn)return
+  if(e.blessing){
+    if(age<e.duration&&!reducedMotion.matches){
+      const f=age/e.duration,x=e.x+(e.target.x-e.x)*f
+      const y=e.y+(e.target.y-e.y)*f-85-70*Math.sin(f*Math.PI)
+      glow(x,y,46,'#28e5ff')
+      sparkle(x,y,21,'#fffaad')
+    }
+    return
+  }
+  if(e.kind==='skill'&&e.unit.heroDefinitionId==='zarek'){
+    if(age<.42&&!reducedMotion.matches){
+      const x=e.x-e.dir*30/aspect,y=e.y-103
+      const pulse=Math.sin(Math.PI*age/.42)
+      glow(x,y,42*pulse,'#62efbe')
+      sparkle(x,y,23*pulse,'#ffe9a6')
+    }
+    return
+  }
+  if(usesFlintlock(e.unit)||e.area&&e.unit.role==='Tank')return
   const h=e.unit,style=abilityStyle(e),ult=e.kind==='ultimate'
+  if(ult&&h.skillReferences.ultimate.flurry&&!reducedMotion.matches)return
   if(e.gravity&&!reducedMotion.matches)return gravityCast(e,age)
   if(e.barrage&&!reducedMotion.matches){
     if(h.hp)onslaughtEffect(e,age)
@@ -643,6 +737,9 @@ function spellImpact(e,age){
       glow(x,y,27,'#ffeb84')
       ctx.fillStyle='#fffee2';ctx.fillRect(x-3,y-10,6,20);ctx.fillRect(x-10,y-3,20,6)
     }
+  }else if(usesFlintlock(e.source)){
+    glow(0,0,70,'#ff8727')
+    sparkle(0,0,48*(1-f),'#fff7c7')
   }else if(e.source.role==='Archer'){
     const r=54-29*f
     oval(0,0,r,r,e.color,3)
@@ -691,26 +788,29 @@ function finisher(e,f){
 }
 function burst(e,age){
   const style=abilityStyle(e)
-  const f=clamp(age/(e.thrust?.2:e.ult?style.life:.36),0,1)
+  const f=clamp(age/(e.rapidHit?.2:e.ult?style.life:.36),0,1)
   if(f>=1)return
   const heal=e.kind==='heal',parry=e.kind==='parry'
   ctx.save();ctx.translate(e.x,e.y-58);ctx.scale(1/aspect,1)
   ctx.globalAlpha=(1-f)**1.5
-  const radius=e.thrust?49:e.ult?132*style.size:e.skill?93*style.size:parry?93:62
+  const radius=e.rapidHit?49:e.ult?132*style.size:e.skill?93*style.size:parry?93:62
   const halo=e.source?.element==='Gravity'?.36:e.ult&&e.source.element==='Light'?.55:1
-  glow(0,0,radius*halo,e.color)
+  const pistolHit=e.kind==='hit'&&usesFlintlock(e.source)
+  const color=pistolHit?'#ff9036':e.color
+  glow(0,0,radius*halo,color)
   if(e.skill||parry){
     if(style.tier<3||parry)oval(0,0,radius*f,radius*f,'#ffffee',4*(1-f))
-    if(e.ult&&!e.thrust)finisher(e,f)
+    if(e.cut&&!reducedMotion.matches)cutImpact(e,f)
+    else if(e.ult&&!e.rapidHit&&!pistolHit)finisher(e,f)
   }
-  const sparks=reducedMotion.matches?0:e.thrust?6:e.skill||e.ult?style.sparks:7
+  const sparks=reducedMotion.matches?0:e.rapidHit?6:e.skill||e.ult?style.sparks:7
   for(let i=0;i<sparks;i++){
     const angle=i*2.4+e.at
     const r=radius*(.4+(i%4)*.25)
     const dx=Math.sin(angle)*r,dy=Math.cos(angle)*r
     if(heal)oval(dx*.5,dy*.6-f*92,4,4,'#c8ffdc')
     else if(style.tier>=3&&e.skill)oval(dx*f,dy*f-30*f,2,3,i%2?'#fffddb':e.color)
-    else streak(dx*f,dy*f,dx*.55,dy*.55,.06,i%2?'#fffddb':e.color)
+    else streak(dx*f,dy*f,dx*.55,dy*.55,.06,i%2?'#fffddb':color)
   }
   ctx.restore()
 }
@@ -782,12 +882,43 @@ function drawScene(game,canvas,t=game.time,ending){
   }
   ctx.clearRect(0,0,1200,580)
   roomAtmosphere(game.stage.room,t)
-  const units=[...game.allies,...game.foes].sort((a,b)=>a.y-b.y)
+  const depth=u=>circling(u,t)?cutPose(u,t-u.since).y:u.y
+  const units=[...game.allies,...game.foes].sort((a,b)=>depth(a)-depth(b))
   const ult=game.events.findLast(e=>e.kind==='ultimate')
-  const impact=game.events.findLast(e=>!e.thrust&&(e.ult&&e.kind==='hit'||e.heavy||e.kind==='parry'||e.critical))
+  const impact=game.events.findLast(e=>!e.rapidHit&&(e.ult&&e.kind==='hit'||e.heavy||e.kind==='parry'||e.critical))
   ctx.save()
-  if(ult)ultimateField(ult,t-ult.at,game)
+  if(ult&&!ult.hymn)ultimateField(ult,t-ult.at,game)
+  for(const e of game.events)if(e.hymn)drawHymn(e,t-e.at)
   bossField(game,t)
+  const gorath=game.foes[0]
+  if(gorath.rocks)for(const area of gorath.rocks){
+    const progress=clamp(1-(gorath.impactAt-t)/1.4,0,1)
+    drawBlast(area,progress,false,gorath)
+    if(!reducedMotion.matches&&progress>.6){
+      const fall=(progress-.6)/.4
+      ctx.save()
+      ctx.translate(area.x,area.y-390*(1-fall*fall))
+      ctx.scale(2.5/aspect,2.5)
+      ctx.rotate(4*fall)
+      ctx.fillStyle='#544346';ctx.fill(redrockDebris)
+      ctx.strokeStyle='#ffce75';ctx.lineWidth=2;ctx.stroke(redrockDebris)
+      ctx.restore()
+    }
+  }
+  if(game.crystal){
+    const c=game.crystal
+    ctx.save()
+    ctx.translate(c.x,c.y)
+    ctx.scale(1/aspect,1)
+    sigil(0,0,58,'#bc94ff',reducedMotion.matches?0:t)
+    glow(0,-57,86,c.hit>t?'#ff6579':'#a07bff')
+    ctx.fillStyle='#131632';ctx.fillRect(-42,-136,84,10)
+    ctx.fillStyle='#c5a1ff';ctx.fillRect(-40,-134,80*c.hp/c.max,6)
+    ctx.translate(0,-18+(reducedMotion.matches?0:Math.sin(t*3)*5))
+    ctx.filter='hue-rotate(55deg)'
+    crystal(.95)
+    ctx.restore()
+  }
   for(const e of game.events)if(e.kind==='blast'&&t-e.at<.48){
     const f=(t-e.at)/.48
     ctx.save();ctx.globalAlpha=1-f*f;drawBlast(e.area,f,true,e.unit);ctx.restore()
@@ -824,6 +955,7 @@ function drawScene(game,canvas,t=game.time,ending){
       glow(e.healer.x,e.healer.y-62,66,rgba('#68ffcf',1-f))
       glow(e.x,e.y-62,88,rgba('#68ffcf',1-f))
     }
+    if(e.kind==='rocco')roccoFlight(e,t-e.at)
     if(e.kind==='collapse')gravityCollapse(e,t-e.at)
     if(e.kind==='beam')prismBeam(e,t-e.at)
     if(e.kind==='skill'||e.kind==='ultimate')castEffect(e,t-e.at)
@@ -843,17 +975,18 @@ function drawScene(game,canvas,t=game.time,ending){
   const lanes=new Map()
   for(const e of game.events){
     const age=t-e.at
-    if(age>(e.thrust?.55:1)||e.kind==='ultimate')continue
+    if(age>(e.rapidHit?.55:1)||e.kind==='ultimate')continue
     ctx.save()
     ctx.globalAlpha=clamp(1.7-age*2,0,1)
     if(e.kind==='raiseKnight'){
       label(e.unit.name,e.unit.x,e.unit.y-heightOf(e.unit)-14,e.color,18)
     }else if(e.kind==='skill'||e.kind==='parry'||e.kind==='intercept'||e.kind==='evade'){
       label(e.text||'Parry!',clamp(e.x,103,1097),e.y-185-age*33,e.color,23)
-    }else if(e.n&&e.thrust){
-      ctx.globalAlpha=clamp((.55-age)*6,0,1)
-      label(e.n+(e.critical?'!':''),clamp(e.x+(e.thrust%2?42:-42),42,1158),
-        e.y-85-age*190,e.critical?'#ffdf70':'#ffe3f5',e.critical?31:25)
+    }else if(e.n&&e.rapidHit){
+      ctx.globalAlpha=clamp(((e.cut?.36:.55)-age)*7,0,1)
+      const offset=e.cut?74:42
+      label(e.n+(e.critical?'!':''),clamp(e.x+(e.rapidHit%2?offset:-offset),42,1158),
+        e.y-85-age*(e.cut?240:190),e.critical?'#ffdf70':'#ffe3f5',e.critical?31:25)
     }else if(e.n){
       const lane=lanes.get(e.unit)||0
       lanes.set(e.unit,lane+1)

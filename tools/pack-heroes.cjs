@@ -6,11 +6,11 @@ const root=path.resolve(__dirname,'../assets')
 
 // JPEG ringing around a black matte must not join adjacent weapons or erase
 // the ink inside a sprite. Label connected silhouettes before assigning cells.
-function silhouettes(rgb,width,height){
+function silhouettes(rgb,width,height,threshold=20){
   const n=width*height,labels=new Int32Array(n),queue=new Int32Array(n)
   for(let i=0;i<n;i++){
     const j=3*i
-    if(Math.max(rgb[j],rgb[j+1],rgb[j+2])>20)labels[i]=-1
+    if(Math.max(rgb[j],rgb[j+1],rgb[j+2])>threshold)labels[i]=-1
   }
   const parts=[]
   for(let start=0;start<n;start++){
@@ -37,8 +37,8 @@ function silhouettes(rgb,width,height){
 
 // Assign whole components by their center. The actual bounds can
 // cross the grid (e.g. Rovan's sword), so never cut at a fixed column edge.
-function assignFrames(rgb,width,height,columns,rows){
-  const {labels,parts}=silhouettes(rgb,width,height)
+function assignFrames(rgb,width,height,columns,rows,blackPng=false){
+  const {labels,parts}=silhouettes(rgb,width,height,blackPng?11:20)
   const frames=Array.from({length:columns*rows},()=>({left:width,top:height,right:0,bottom:0}))
   const owners=new Uint8Array(parts.length+1)
   for(const part of parts){
@@ -55,7 +55,8 @@ function assignFrames(rgb,width,height,columns,rows){
   }
   return frames.map(({left,top,right,bottom},index)=>{
     const w=right-left+1,h=bottom-top+1
-    if(w<200||h<200)throw Error('Empty or incomplete frame '+index)
+    const min=blackPng?Math.min(width/columns,height/rows)*.38:200
+    if(w<min||h<min)throw Error('Empty or incomplete frame '+index)
     const pixels=Buffer.alloc(w*h*4)
     const weights=new Uint32Array(w)
     let total=0
@@ -65,6 +66,26 @@ function assignFrames(rgb,width,height,columns,rows){
       for(let c=0;c<3;c++)pixels[offset+c]=rgb[pos*3+c]
       pixels[offset+3]=255
       if(y>h*.57&&y<h*.80){weights[x]++;total++}
+    }
+    if(blackPng){
+      // Only remove matte connected to the edge. Black ink inside the
+      // silhouette (especially hats and hair) belongs to the character.
+      const queue=[]
+      function visit(i){
+        if(pixels[i*4+3])return
+        pixels[i*4+3]=1
+        queue.push(i)
+      }
+      for(let x=0;x<w;x++){visit(x);visit((h-1)*w+x)}
+      for(let y=0;y<h;y++){visit(y*w);visit(y*w+w-1)}
+      for(let k=0;k<queue.length;k++){
+        const i=queue[k]
+        if(i%w)visit(i-1)
+        if(i%w<w-1)visit(i+1)
+        if(i>=w)visit(i-w)
+        if(i<w*(h-1))visit(i+w)
+      }
+      for(let i=3;i<pixels.length;i+=4)pixels[i]=pixels[i]===1?0:255
     }
     // Restore very dark interior linework surrounded by color. Keep the
     // exterior transparent even on heavily compressed source sheets.
@@ -161,6 +182,15 @@ async function packOnslaught(file){
 }
 
 async function build(){
+  if(['--blackwake','--black-grid'].includes(process.argv[2])){
+    const [id,source]=process.argv.slice(3)
+    if(!['drazek','scarlett','boran','finn','renji'].includes(id))throw Error('Unknown hero')
+    const dest=path.join(root,'heroes',id)
+    const {data,info}=await sharp(source).removeAlpha().raw().toBuffer({resolveWithObject:true})
+    const frames=assignFrames(data,info.width,info.height,4,4,true)
+    await packFrames(frames.slice(0,12),path.join(dest,'motion.webp'),false)
+    return packFrames(frames.slice(12),path.join(dest,'actions.webp'),true)
+  }
   if(process.argv[2]==='--alsar'){
     const dest=path.join(root,'heroes/alsar')
     fs.mkdirSync(dest,{recursive:true})

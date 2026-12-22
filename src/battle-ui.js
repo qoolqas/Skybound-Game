@@ -68,7 +68,7 @@ function startBattle(){
         ${game.allies.slice(0,3).map((_,i)=>`<div class="rankLine"><b>${i+1}</b><strong></strong><span></span><em></em></div>`).join('')}
       </div>
     </div>
-    ${stage.boss?'<div class="boss"><span></span>'+bar(100)+'<small id="breakText"></small><i class="meter balanceBar"><b></b></i></div>':''}`
+    ${stage.boss||stage.dungeon===0?'<div class="boss"><span></span>'+bar(100)+'<small id="breakText"></small><i class="meter balanceBar"><b></b></i></div>':''}`
   $('[data-do="pause"]').ariaLabel='Pause and inspect battle'
   game.hudPanels=[...document.querySelectorAll('#battleHUD .boss,#battleHUD .battleTools,#battleHUD .objective')]
   controls.clear()
@@ -121,7 +121,7 @@ function loop(now){
         hitStopUntil=now+55
         impactUntil=now+225
       }
-      else if(e.kind==='parry'||e.heavy||e.ult&&e.kind==='hit'&&!e.thrust)impactUntil=now+(e.ult?18*abilityStyle(e).tier:54)
+      else if(e.kind==='parry'||e.heavy||e.ult&&e.kind==='hit'&&!e.rapidHit)impactUntil=now+(e.ult?18*abilityStyle(e).tier:54)
     }
     playEffect(e)
   }
@@ -175,7 +175,7 @@ function updateCommands(){
     const approaching=h.hp&&!game.inReach(h)
     c.skill.disabled=approaching||h.stun>t||!h.hp||h.mp<h.cost||h.cd>t||h.busy>t
     c.skill.style.setProperty('--cd',Math.max(0,h.cd-t)/h.cooldown*100+'%')
-    setText(c.price,!h.hp?'KO':approaching?'Closing':h.cd>t?(h.cd-t).toFixed(1)+'s':h.cost+' MP')
+    setText(c.price,!h.hp?'KO':approaching?(h.skillReferences.active.blessing?'No ally':'Closing'):h.cd>t?(h.cd-t).toFixed(1)+'s':h.cost+' MP')
     const gauge=Math.floor(100*h.energy/h.energyCost)
     c.ult.disabled=!game.inReach(h,true)||stage.type==='Sealed'||h.stun>t||!h.hp||gauge<100||h.busy>t
     c.ult.style.setProperty('--energy',gauge+'%')
@@ -188,7 +188,14 @@ function updateCommands(){
     Survival:stage.swarm&&game.nextWave<stage.duration&&game.nextWave-t<=2?'Reinforcements · '+Math.ceil(game.nextWave-t)+'s':'Hold the line', 'Elite Hunt':'Defeat all elite guards', 'Boss Battle':game.foes[0].name,
     Silence:'Defeat the healer',Sealed:'Ultimates disabled',Blitz:'Clear before time runs out'
   }
-  setText($('#progress'),(goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+p[stage.potion]:''))
+  setText($('#progress'),(stage.dungeon>=0?dailyPerformance(game).text:goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+p[stage.potion]:''))
+  if(stage.dungeon===0){
+    const b=game.foes[0]
+    setText($('.boss span'),'Gorath · '+fmt(b.hp)+' HP · '+game.breaks+' breaks'+(b.rage?' · Rage':''))
+    setText($('#breakText'),b.stagger?'Armor '+Math.ceil(b.stagger)+'%':b.stun>t?'Break +25%':'Armor returns in '+Math.ceil(b.restoreAt-t)+'s')
+    $('.balanceBar b').style.width=b.stagger+'%'
+    $('.boss b').style.width=b.hp/b.max*100+'%'
+  }
   if(stage.boss){
     const boss=game.foes[0]
     const left=boss.nextPulse-t
@@ -213,7 +220,7 @@ function decidingHit(battle,won){
   // A timeout can coincide with an unrelated KO on the same tick.
   if(!won&&battle.stage.type!=='Defense'&&battle.allies.some(h=>h.hp))return
   const {type,boss,huntId}=battle.stage
-  if(won&&type==='Survival')return
+  if(won&&['Survival','Monster Rush','Crystal Defense'].includes(type))return
   return battle.events.findLast(e=>{
     if(e.kind!=='hit'||e.at!==battle.time||e.unit.hp||e.unit.enemy!==won)return false
     if(!won)return true
@@ -248,7 +255,7 @@ function finish(now=performance.now()){
   strip.className='finalBlow'+(won?'':' loss')
   strip.setAttribute('role','status')
   const title=document.createElement('b'),detail=document.createElement('span')
-  title.textContent=hit?(won?'Final blow':'Knocked out'):won?'Objective complete':'Time up'
+  title.textContent=hit?(won?'Final blow':'Knocked out'):won?'Objective complete':game.crystal?.hp===0?'Crystal destroyed':'Time up'
   if(hit){
     const attack=hit.pulse?pulseName(hit.source):hit.dot?'Damage over time':hit.counter?'Counter':
       hit.ult?hit.source.ult:hit.attackName||(hit.skill?hit.source.skill:'Attack')
@@ -289,12 +296,14 @@ function showResult(won,drop){
     ${game.newQuests?.length?'<small>✦ Quests completed · '+game.newQuests.map(q=>q.name).join(' · ')+'</small>':''}
     ${game.goalChanges?.length?'<small>★ Tracked goals<br>'+game.goalChanges.join('<br>')+'</small>':''}
     ${won?'<div>'+rich(stage.loot)+'</div><b>+25 Adventurer XP · +'+progression.victoryExp(stage,p)+' EXP per party hero below cap</b>':defeatPanel()}
+    ${stage.dungeon>=0?'<p>'+dailyPerformance(game).text+(won&&Object.keys(stage.extra).length?' · Included bonus '+rich(stage.extra):'')+'</p>':''}
     ${drop?itemText(drop):''}
     ${won&&stage.accessory?'<h3>Rare drop · '+accessoryChance(stage.floor)+'% pool</h3>'+itemText(stage.accessory):''}
     ${recap()}
     ${stage.dungeon<0?'<small>Tower fatigue +'+towerFatigueCost+' · '+game.allies.map(h=>h.name+' '+p.heroes[h.id].fatigue+'/100').join(' · ')+'</small>':''}
     ${stage.potion?'<p>'+potions[stage.potion].name+' · Used '+game.allies.reduce((n,h)=>n+h.drinks,0)+' · Left '+p[stage.potion]+'</p>':''}
     ${won&&stage.dungeon>=0?action('Repeat · '+stage.cost+' stamina','repeatDaily',p.energy<stage.cost):''}
+    ${won&&stage.dungeon<0?action('Repeat Floor '+stage.floor,'repeatFloor'):''}
     <div class="between">${btn('Home','retreat','sub')}${action(!won?'Try again':stage.dungeon>=0?'Dungeons':stage.floor===lastFloor?'Tower cleared':'Next floor','next')}</div>`)
   if(!won)modal.classList.add('defeatView')
   tutorial.result()

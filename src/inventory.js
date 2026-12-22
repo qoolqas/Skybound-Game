@@ -71,7 +71,7 @@ function stockPanel(k){
     uses.push(link(set.name+' gear','stockForge '+(set.tier-1)))
   }
   if(materialKeys.includes(k)&&!set){
-    sources.push(link('Material dungeon','supply 0'),floor(k==='shards'?5:k==='tomes'?3:1))
+    sources.push(k==='tomes'||k==='shards'?link('Arcane Library','supply 2'):link('Ancient Quarry','supply 0'),floor(k==='shards'?5:k==='tomes'?3:1))
     if(['ore','stone'].includes(k))sources.push(link('Arcane Mine',shop(4,'mine')))
     if(k==='ore')sources.push(link('Market','site 7'))
   }

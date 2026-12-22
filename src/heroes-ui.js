@@ -15,19 +15,19 @@ function card(id,command,cls='',subtitle=heroFor(id).specialty){
     <span><b>${copyName(id)}</b><em class="specialty">${subtitle}</em><small>${v?v.mine?'Mining':h.class+' · Lv. '+v.level:'Summon'}</small></span>`,command,'card '+cls+(h.originStar===4?' elite':'')+(v?'':' locked'))
 }
 let collectionFilter='all',ownedOnly=false,collectionScroll=0
+const heroOrder=(a,b)=>heroFor(b).originStar-heroFor(a).originStar||catalog.indexOf(heroFor(a))-catalog.indexOf(heroFor(b))
 function collection(){
   const ids=ownedIds()
   const unlocked=new Set(ids.map(id=>heroFor(id)))
   if(!ownedOnly)catalog.forEach((h,index)=>{if(!unlocked.has(h))ids.push(-index-1)})
-  ids.sort((a,b)=>heroFor(b).originStar-heroFor(a).originStar||catalog.indexOf(heroFor(a))-catalog.indexOf(heroFor(b)))
+  ids.sort(heroOrder)
   const visible=ids.filter(id=>{
     const h=heroFor(id)
     if(collectionFilter==='all')return true
-    if(h.original)return collectionFilter==='original'
-    return h.originStar===({common:1,mercenary:2,elite:4})[collectionFilter]
+    return h.originStar===({common:1,mercenary:2,original:3,elite:4})[collectionFilter]
   })
   const total=new Set(Object.values(p.heroes).map(h=>h.heroDefinitionId)).size
-  const filters=[['all','All'],['common','1★ Common Folk'],['mercenary','2★ Mercenaries'],['original','3★ Originals'],['elite','4★ Elite']]
+  const filters=[['all','All'],['common','1★ Common Folk'],['mercenary','2★ Mercenaries'],['original','3★ Veterans'],['elite','4★ Elite']]
   panel('Heroes',`<div class="between library"><div class="cluster">${filters.map(([value,text])=>btn(text,'filter '+value,'sub '+(collectionFilter===value?'active':''))).join('')}</div>
     <button class="sub ${ownedOnly?'active':''}" data-do="ownedOnly" aria-pressed="${ownedOnly}">${ownedOnly?'☑':'☐'} Owned only</button>
     ${btn("Summon","summon","link")}<small>${total} / ${Object.keys(definitions).length} heroes</small></div>
@@ -50,18 +50,16 @@ function preview(id,mode='card'){
   }
   const poses=mode==='actions',row=battle.column*2+Number(mode==='attack')
   const sheet=poses?battle.actions:battle.motion
-  const weapon=h.id==='original-kael'?'url('+kaelSword[poses?'actions':'motion'].src+'),':''
-  const columns=h.original?6:1
   const preview=mode==='card'?
     `<img class="preview" src="${refs.preview}" alt="${h.name} · ${h.title}">`:
     `<div class="spriteStage">
       <div class="spriteSample ${poses?'poseCycle':'motionCycle'}" role="img" aria-label="${h.name} · ${tabs[mode]}"
-        style="background-image:${weapon}url(${sheet});--size:${poses?columns*100:600}% ${poses?400:columns*200}%;
-        --offset:${poses?battle.column*20:row*100/(columns*2-1)}%;--cycle:${mode==='run'?'.6s':'1.2s'}"></div>
+        style="background-image:url(${sheet});--size:${poses?'100% 400%':'600% 200%'};
+        --offset:${poses?0:row*100}%;--cycle:${mode==='run'?'.6s':'1.2s'}"></div>
     </div>`
   panel(h.name,`<div class="center artTabs">${controls}</div>${preview}`,'hero '+id)
 }
-function statTable(h,v,s){
+function statTable(h,v,s,compact=false){
   const basic=derivedStats(h,v)
   const primary=h.skillReferences.active.scaling
   const names={physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing'}
@@ -82,6 +80,7 @@ function statTable(h,v,s){
       <div>${title}<div><b>${number(s[key])}${percent?'%':''}</b>
       ${added>0?'<em>+'+number(added)+(percent?' pts':'')+'</em>':''}</div></div></div>`
   }).join('')
+  if(compact)return '<section class="statPanel">'+heading('Battle stats','Power '+fmt(s.power))+'<div class="statTiles">'+tiles+'</div></section>'
   const group=(title,entries)=>'<h4>'+title+'</h4><dl>'+entries.map(([label,key,suffix=''])=>
     '<div><dt>'+label+'</dt><dd>'+number(s[key])+suffix+'</dd></div>').join('')+'</dl>'
   return `<section class="statPanel">
@@ -128,8 +127,9 @@ function detail(id){
     const level=v?.skillLevels[key]||1
     const cost=v&&trainingCost(v,key)
     const passive=key==='passive',ability=passive?h.passiveReference:h.skillReferences[key]
-    const wall=key==='ultimate'&&h.class==='Tank'
+    const wall=key==='ultimate'&&ability.scaling==='shieldStrength'
     const value=n=>{
+      if(ability.blessing)return +(100*blessingDamage(ability,n)).toFixed(1)+'%'
       if(passive)return passivePower(h,n)+'%'
       if(wall)return +(7+.3*(n-1)).toFixed(1)+'s'
       const factor=f=>+(f*skillLevelMultiplier(n)+1e-9).toFixed(3)
@@ -137,10 +137,10 @@ function detail(id){
       if(b)return b.count+' × '+factor(b.factor)+' + '+factor(ability.factor-b.count*b.factor)+'×'
       return factor(ability.factor)+'×'
     }
-    const unit=passive?'':wall?'Shield duration':({physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing power'})[ability.scaling]
-    const label=key==='active'?'Active · '+kit.cost+' MP · '+kit.cooldown+'s':passive?'Passive':'Ultimate · '+(ability.energyCost??100)+' Energy'
+    const unit=passive?'':ability.blessing?'Damage bonus':wall?'Shield duration':({physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing power'})[ability.scaling]
+    const label=key==='active'?'Active · '+(ability.cost??kit.cost)+' MP · '+(ability.cooldown??kit.cooldown)+'s':passive?'Passive':'Ultimate · '+(ability.energyCost??100)+' Energy'
     const bonus=passive?Object.entries(ability.bonus).map(([stat,n])=>'+'+n+' '+stat.replace(/([A-Z])/g,' $1').toUpperCase()).join(' · '):''
-    const desc=passive?instincts[h.instinct][0]:wall?ability.description.replace('7s',value(level)):ability.description
+    const desc=passive?instincts[h.instinct][0]:ability.blessing?ability.description.replace('15%',value(level)):wall?ability.description.replace('7s',value(level)):ability.description
     const locked=cost&&v.level<cost.heroLevel
     return `<section class="talent ${key}">
       <div class="between"><small>${label}</small><small>Lv. ${level} / 15</small></div>
@@ -194,13 +194,16 @@ function resonancePanel(id){
 async function previewAbility(hero,ultimate,surface){
   const sample=seed()
   sample.heroes[0]=createInstance(hero.id,0)
-  const protective=['Tank','Support'].includes(hero.class)
+  const slam=ultimate&&hero.class==='Tank'&&hero.skillReferences.ultimate.scope==='area'
+  const protective=!slam&&['Tank','Support'].includes(hero.class)
   if(protective&&!sample.heroes[1])sample.heroes[1]=createInstance('dain',1)
   sample.parties[0]=[0,protective?1:null,null,null,null,null]
   const gravity=hero.element==='Gravity'
-  const scene=new Battle(sample,{...stageFor(sample,1),ids:protective?[4]:gravity?[1,2,0]:[4,1,2]})
+  const hymn=ultimate&&hero.skillReferences.ultimate.hymn
+  const scene=new Battle(sample,{...stageFor(sample,1),ids:hymn?[4,1,2]:protective?[4]:gravity?[1,2,0]:[4,1,2]})
   const caster=scene.allies[0]
   const barrage=ultimate&&caster.skillReferences.ultimate.barrage
+  if(caster.skillReferences.ultimate.flurry)caster.order=scene.foes[0]
   caster.x=caster.homeX=caster.ranged?335:440
   caster.y=caster.homeY=407
   caster.energy=caster.energyCost
@@ -208,17 +211,20 @@ async function previewAbility(hero,ultimate,surface){
     const ally=scene.allies[1]
     ally.x=ally.homeX=220;ally.y=ally.homeY=460
   }
-  const images=[atlas,...scene.foes.map(enemyArt)]
+  const images=scene.foes.map(enemyArt)
   for(const ally of scene.allies){
     ally.art=loadHeroArt(ally.assetReferences)
     images.push(...Object.values(ally.art))
     if(hero.class==='Support')ally.hp=Math.round(ally.max*.35)
   }
   scene.foes.forEach((m,i)=>{
-    // Keep the practice target alive through all eight thrusts and the finisher.
-    if(barrage||gravity)m.hp=m.max=900
+    // Keep the practice target alive for the full combo.
+    if(barrage||gravity||ultimate&&caster.skillReferences.ultimate.flurry)m.hp=m.max=900
     m.x=m.homeX=(caster.ranged?725:caster.skillReferences.active.melee?440+caster.reach:610)+i*135
     m.y=m.homeY=caster.skillReferences.active.lineLength?[407,385,430][i]:[412,339,467][i]
+    if(m===caster.order)m.y=m.homeY=caster.y
+    if(hymn)m.x=m.homeX=[545,730,910][i]
+    if(slam)m.x=m.homeX=535+i*45
     if(gravity){
       m.x=m.homeX=ultimate?[570,790,965][i]:[565,650,681][i]
       // Demonstrate consuming stacks and the passive burst in the sandbox only.
@@ -227,11 +233,11 @@ async function previewAbility(hero,ultimate,surface){
   })
   for(const u of [...scene.allies,...scene.foes]){u.next=Infinity;u.speed=0}
   await Promise.allSettled(images.map(img=>img.decode()))
-  const end=barrage?caster.skillReferences.ultimate.duration+.9:2.2
+  const end=hymn?caster.skillReferences.ultimate.duration+hymn.ticks+.9:barrage?caster.skillReferences.ultimate.duration+.9:2.2
   let last=performance.now(),cast=false,holdUntil=0
   function render(now){
     if(!surface.isConnected||!modal.open)return
-    if(now>=holdUntil)scene.step(clamp((now-last)/1000,0,.08)*(barrage?.83:ultimate?.53:.72))
+    if(now>=holdUntil)scene.step(clamp((now-last)/1000,0,.08)*(hymn?1:barrage?.83:ultimate?.53:.72))
     last=now
     if(!cast&&scene.time>.14)cast=scene.use(0,ultimate)
     for(const e of scene.events)if(!e.played){

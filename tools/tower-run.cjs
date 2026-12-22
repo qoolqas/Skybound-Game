@@ -3,14 +3,11 @@
 const fs=require('node:fs')
 const source=name=>fs.readFileSync(__dirname+'/../src/'+name+'.js','utf8')
 const code=['originals','roster','characters','tower','economy','model','quests','combat'].map(source).join('\n')
-// Use the same quest predicates and rewards as the live menu.
-const menu=source('app')
-const gift=menu.match(/case 'gift'.*?reward\(p,({gold:\d+,gems:\d+})/)[1]
-const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,prepared,doubleGems){\nconst gift='+gift+'\n'+String.raw`
+const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,prepared,doubleGems){\n'+String.raw`
   const p=seed(),rows=[]
   const saveForWeapons=prepared&&style!=='cheap'
   p.autoBattle=true
-  if(mail){reward(p,gift);p.mail=true}
+  if(mail){reward(p,welcomeGift);p.mail=true}
   // Independent streams keep summon rolls paired when farming routes diverge.
   function rng(x){return ()=>((x=(Math.imul(1664525,x)+1013904223)>>>0)/4294967296)}
   const pull=rng(seedId*7919),daily=rng(seedId*3571),lootRoll=rng(seedId*6311)
@@ -110,10 +107,9 @@ const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,
     refresh(p,now)
     if(s.dungeon<0&&exhausted(p,now)){now+=towerRestMs;rests++;refresh(p,now)}
     if(s.dungeon>=0){
-      if(p.energy===120)p.regen=now
+      if(p.energy===staminaCap)p.regen=now
       if(!pay(p,{energy:s.cost}))throw Error('stamina')
       countActivity(p,{stamina:s.cost})
-      p.lastDailyEncounter=s.encounter
     }
     if(prepared&&s.boss){
       const key=p.city[3]>=3?'full':p.city[3]===2?'half':'less'
@@ -179,7 +175,7 @@ const run=new Function(code+'\nreturn function campaign(seedId,style,craft,mail,
       const milestone=Math.floor(p.clear/10)*10
       const replay=milestone&&row.loss%3===1?milestone:p.clear
       const s=row.loss%3===2&&p.energy>=dailyCost?
-        stageFor(p,1,Math.floor(row.loss/3)%2,dailyTier(p),daily):stageFor(p,replay)
+        stageFor(p,1,Math.floor(row.loss/3)%3,dailyTier(p)):stageFor(p,replay)
       const farm=fight(s)
       if(farm.result==='Victory')row.farm++
       prepare()

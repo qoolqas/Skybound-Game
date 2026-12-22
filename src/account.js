@@ -118,7 +118,7 @@ const SpireAccount=(()=>{
         display()
         return false
       }
-      const next=JSON.stringify(snapshot)
+      const next=JSON.stringify({...snapshot,hall:hallParty(snapshot)})
       if(next!==raw){
         const previous=raw
         raw=next
@@ -130,7 +130,29 @@ const SpireAccount=(()=>{
     window.addEventListener('beforeunload',event=>{
       if(pending){event.preventDefault();event.returnValue=true}
     })
-    cloud={handle,status,async flush(){
+    cloud={handle,status,async claim(ids,state){
+      if(!saveStore.write(state)||!await this.flush()||conflict)throw Error(status())
+      const expected=revision
+      try{
+        const {data,error}=await client.rpc('spire_claim',{ids,expected,player:user})
+          .abortSignal(AbortSignal.timeout(20000))
+        if(error||pending||running||revision!==expected||localStorage.getItem(slot)!==null||
+          data.revision!==expected+Number(data.taken.length>0))throw Error()
+        const committed=JSON.parse(raw)
+        for(const [k,n] of Object.entries(data.rewards)){
+          committed[k]=(committed[k]??0)+n
+          state[k]=(state[k]??0)+n
+        }
+        revision=data.revision
+        raw=JSON.stringify(committed)
+        return data
+      }catch{
+        // A lost response can mean a committed claim. Never upload the stale snapshot.
+        conflict=true
+        display()
+        throw Error('Claim uncertain. Reload to check your cloud save.')
+      }
+    },async flush(){
       clearTimeout(timer)
       while(pending&&!conflict){
         await sync()
@@ -212,6 +234,31 @@ const SpireAccount=(()=>{
   return {
     get online(){return !!cloud},
     get username(){return cloud?.handle},
+    async ranking(category,batch,profile=null){
+      const signal=AbortSignal.timeout(15000)
+      const args={category,batch,profile}
+      if(!cloud){
+        if(!configured)throw Error('Online only')
+        const res=await fetch(url+'/rest/v1/rpc/spire_ranking',{method:'POST',signal,
+          headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(args)})
+        if(!res.ok)throw Error('Unavailable')
+        return res.json()
+      }
+      const {data,error}=await client.rpc('spire_ranking',args).abortSignal(signal)
+      if(error)throw error
+      return data
+    },
+    async photo(mode,avatar_data=null,thumb_data=null){
+      const {data,error}=await client.rpc('spire_photo',{mode,avatar_data,thumb_data}).abortSignal(AbortSignal.timeout(20000))
+      if(error)throw error
+      return data
+    },
+    async inbox(){
+      const {data,error}=await client.rpc('spire_inbox').abortSignal(AbortSignal.timeout(12000))
+      if(error)throw error
+      return data
+    },
+    claim:(ids,state)=>cloud.claim(ids,state),
     status:()=>cloud?cloud.status():'Guest progress saves locally in this browser.',
     async leave(){
       if(cloud){

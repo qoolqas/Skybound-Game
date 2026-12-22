@@ -16,7 +16,7 @@ const bossRooms={
   10:{art:'assets/winter-throne.webp',particles:'snow',color:'#e8fcff'},
   15:{art:'assets/cinder-altar.webp',particles:'embers',color:'#ffaf48'}
 }
-const arenaArt=stage=>stage.room?.art??stage.theme.art
+const arenaArt=stage=>stage.art??stage.room?.art??stage.theme.art
 // Grade controls encounter rules and UI. Sprite controls display size only.
 const monsterGrades={
   normal:{label:'Normal',color:'#c1d1df',rank:0,hp:1,atk:1,def:0},
@@ -116,7 +116,7 @@ const floors = [
 ]
 const lastFloor=floors.length
 const nextFloor=p=>Math.min(p.clear+1,lastFloor)
-const dailyTier=p=>Math.min(4,1+Math.floor(p.clear/10))
+const dailyTier=p=>Math.min(6,1+Math.floor(p.clear/10))
 // Keep the original gems save key. Regional rewards follow the floor being played,
 // while repeatable quests follow the highest completed chapter.
 const diamondRewards={
@@ -125,7 +125,7 @@ const diamondRewards={
   bossQuest:[0,250,400,700,1200,2040],
   chest:[50,100,160,270,440,700],
   daily:[30,45,65,95,140,210,300],
-  treasury:[1,1.5,2,2.5,3.5,5,7],
+  treasury:[[25,40],[38,60],[50,80],[63,100],[88,140],[125,200],[175,280]],
   achievement:[100,200,400,800]
 }
 const clearedChapters=p=>Math.min(chapters.length,Math.floor(p.clear/10))
@@ -137,37 +137,86 @@ const towerRewards={
   ore:[1,1,2,3,4,5]
 }
 const dailyCost=20
+// Stable indices preserve saved daily completions and inventory shortcuts.
 const dungeons=[
-  {name:'Material',icon:'ore',description:'Craft, build and train skills.',
-    ranges:{ore:[10,16],stone:[7,12],tomes:[4,7],shards:[2,4],herbs:[4,7]}},
-  {name:'Treasury',icon:'gold',description:'Fund your city and summon heroes.',
-    ranges:{gold:[1500,2300],gems:[20,32]}}
+  {name:'Ancient Quarry',icon:'ore',art:'assets/quarry.webp',type:'Boss Hunt',duration:90,
+    description:'Break mineral armor · up to +30% Ore and Stone',
+    hint:'Defeat Gorath in 90s. Watch for falling rocks and a frontal slam. Armor absorbs 40% damage. Break it to stun him for 4s (+25% damage). Armor returns after 12s. Each break adds 10% Ore and Stone, up to 30%. Win within 30s for the full bonus.'},
+  {name:'Goblin Treasury',icon:'gold',art:'assets/treasury.webp',type:'Monster Rush',duration:60,
+    description:'Survive with 10 points · up to +40% Gold',
+    hint:'Survive 60s with 10 points. Elites give 2, fleeing Thieves 3, Golden Goblin 5 at 30s and Goblin King 10 at 45s. Others give 1. Every 10 points beyond 10 adds 10% Gold (max 40%). Diamonds on every win.'},
+  {name:'Arcane Library',icon:'tomes',art:'assets/library.webp',type:'Crystal Defense',duration:60,
+    description:'Defend the crystal · up to +30% Tomes and +15% Shards',
+    hint:'Keep the crystal and a hero alive for 60s. Waves at 0, 20 and 40s. Intercept or taunt crystal hunters. Preserve 40/60/80% HP for +10/20/30% Tomes and half that bonus in Shards.'}
 ]
-// Each encounter has its own enemy lineup per tier. No bosses or boss materials.
-const dailyEncounters=[
-  ['Vanguard','Elimination','Defeat every enemy.',[[0,1,2],[6,8,7],[11,12,14],[13,11,12,14]]],
-  ['Supply Run','Retrieval','Defeat two enemies to recover their supplies.',[[1,0,1],[8,6,6,8],[14,11,12,11],[13,14,12,14]]],
-  ['Ambush','Blitz','Defeat the ambush within 45 seconds.',[[2,0,2],[6,7,6],[14,12,11],[11,13,14,11]]],
-  ['Night Watch','Elimination','Stop the flankers and clear the area.',[[3,0],[8,8,6],[14,14,11],[14,13,11,14]]]
-]
+// Tier, region, and the Tower combat curve are linked, independently of loot.
+const dailyFloors=[1,8,18,28,38,48]
+const dailyRegions=[[1,3,2,26],[28,32,29,31],[32,34,36,35],[6,8,6,7],[11,14,12,13],[37,38,2,16]]
+const dailyGold=[[1500,2300],[2250,3450],[3000,4600],[3750,5750],[6000,9000],[9000,13500],[12000,18000]]
+const dailyExp=(tier,p)=>[60,120,200,350,650,1000,1200][dailyRewardIndex(tier,p)]
+function dailyRewardIndex(tier,p){
+  return tier===6&&p?.clear>=60?6:tier-1
+}
 function dailyRanges(dungeon,tier,p){
-  const scale=1+(tier-1)*.5
-  // Only the highest dungeon tier benefits from F40, F50 and F60.
-  const treasury=tier===4&&p?Math.max(3,clearedChapters(p)):tier-1
-  return Object.fromEntries(Object.entries(dungeons[dungeon].ranges).filter(([key])=>key!=='gems'||!(p?.treasuryWins>=3)).map(([key,range])=>
-    [key,range.map(n=>Math.round(n*(key==='gems'?diamondRewards.treasury[treasury]:scale)))]))
+  const index=dailyRewardIndex(tier,p)
+  if(dungeon===1)return {gold:dailyGold[index],gems:diamondRewards.treasury[index]}
+  const base={ore:[10,16],stone:[7,12],tomes:[4,7],shards:[2,4],herbs:[4,7]}
+  const ranges={}
+  for(const [key,range] of Object.entries(base)){
+    ranges[key]=range.map(n=>{
+      const amount=Math.round(n*(tier+1)/2)
+      if(key==='herbs')return amount
+      const extra=Math.round(amount/2)
+      return amount+((dungeon===0)===(key==='ore'||key==='stone')?extra:-extra)
+    })
+  }
+  return ranges
 }
-function dailyStage(p,dungeon,tier,random){
+function dailyStage(p,dungeon,tier){
   if(!dungeons[dungeon]||!Number.isInteger(tier)||tier<1||tier>dailyTier(p))throw RangeError('Unavailable daily')
-  const pool=dailyEncounters.filter(([name])=>name!==p.lastDailyEncounter)
-  const [encounter,type,hint,teams]=pool[Math.floor(random()*pool.length)]
-  const floor=[1,11,21,30][tier-1],chapter=[0,3,4,4][tier-1]
-  return {floor,dungeon,tier,chapter,theme:chapters[chapter],boss:false,first:false,drop:null,
-    name:dungeons[dungeon].name,encounter,type,hint,ids:teams[tier-1],duration:type==='Blitz'?45:120,
-    quota:2,cost:dailyCost,ranges:dailyRanges(dungeon,tier,p)}
+  const chapter=tier-1,[soldier,runner,caster,guard]=dailyRegions[chapter]
+  const waves=[
+    [[4]],
+    [[1,1,25,soldier],[24,runner,guard,39,23]],
+    [[soldier,runner,24],[runner,caster,24,25],[guard,soldier,24,25,39]]
+  ][dungeon]
+  const config=dungeons[dungeon]
+  return {...config,floor:dailyFloors[chapter],dungeon,tier,chapter,theme:chapters[chapter],boss:false,
+    first:false,drop:null,encounter:config.type,ids:waves[0],waves,reinforcements:waves.slice(1).flat(),
+    cost:dailyCost,ranges:dailyRanges(dungeon,tier,p)}
 }
-function stageFor(p,floor=nextFloor(p),dungeon=-1,tier=dailyTier(p),random=Math.random){
-  if(dungeon>=0)return dailyStage(p,dungeon,tier,random)
+function dailyMonster(id,s){
+  const m=monsters[id]
+  if(s.dungeon===0)return {...m,name:'Gorath',grade:'boss',hp:620,atk:65}
+  if(s.dungeon===1){
+    if(id===23)return {...m,name:'Goblin King',family:1,grade:'miniboss',points:10}
+    if(id===39)return {...m,name:'Golden Goblin',family:1,points:5}
+    if(id===24)return {...m,name:'Goblin Thief',points:3}
+    if(id===1)return {...m,name:'Treasure Goblin'}
+  }
+  if(s.dungeon===2){
+    if(id===24)return {...m,name:'Arcane Devourer',hunter:true}
+    if(id===25)return {...m,name:'Dark Sorcerer',hunter:true}
+    if(id===39)return {...m,name:'Void Sentinel',family:16,sentinel:true}
+  }
+  return m
+}
+function dailyPerformance(b){
+  const s=b.stage
+  if(s.dungeon===0){
+    const bonus=b.time<=30&&b.result==='Victory'?30:Math.min(30,b.breaks*10)
+    return {text:b.breaks+' breaks · +'+bonus+'%',rates:{ore:bonus,stone:bonus}}
+  }
+  if(s.dungeon===1){
+    const bonus=Math.max(0,Math.min(4,Math.floor(b.points/10)-1))*10
+    return {text:(b.points<10?b.points+'/10':b.points)+' pts · Gold +'+bonus+'%',rates:{gold:bonus}}
+  }
+  const hp=Math.floor(100*b.crystal.hp/b.crystal.max)
+  const bonus=hp>=80?30:hp>=60?20:hp>=40?10:0
+  return {text:'Wave '+b.waveIndex+'/3 · Crystal '+hp+'% · +'+bonus+'%',rates:{tomes:bonus,shards:bonus/2}}
+}
+function stageFor(p,floor=nextFloor(p),dungeon=-1,tier=dailyTier(p)){
+  if(dungeon>=0)return dailyStage(p,dungeon,tier)
   if(!floors[floor-1])throw RangeError('Unknown floor')
   const [name,type,ids,hint,reinforcements]=floors[floor-1]
   const chapter=Math.floor((floor-1)/10),theme=chapters[chapter]
@@ -201,10 +250,12 @@ function complete(p,stage,random=Math.random){
   if(stage.dungeon>=0){
     stage.loot=Object.fromEntries(Object.entries(stage.ranges).map(([key,[lo,hi]])=>
       [key,lo+Math.floor(random()*(hi-lo+1))]))
-  }
-  if(stage.dungeon===1){
-    if(p.treasuryWins>=3)delete stage.loot.gems
-    p.treasuryWins=(p.treasuryWins||0)+1
+    stage.extra={}
+    for(const [key,rate] of Object.entries(stage.performance?.rates||{})){
+      const bonus=Math.round(stage.loot[key]*rate/100)
+      if(bonus)stage.extra[key]=bonus
+      stage.loot[key]+=bonus
+    }
   }else if(stage.dungeon<0&&!stage.first&&stage.loot.gems){
     if(p.replayGems>=5)delete stage.loot.gems
     else p.replayGems=(p.replayGems||0)+1

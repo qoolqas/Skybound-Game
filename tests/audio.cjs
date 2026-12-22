@@ -16,7 +16,7 @@ const fs=require('node:fs')
     scenes.push('deploy')
     for(const scene of scenes){
       const {peak,rms,clip}=await page.evaluate(async({scene,rate,record})=>{
-        const duration=scene==='deploy'?1:scene==='effects'?9:6
+        const duration=scene==='deploy'?1:scene==='effects'?12:6
         const ac=new OfflineAudioContext(2,rate*duration,rate)
         const mixer=createMixer(ac)
         mixer.music.gain.value=p.musicVolume/100
@@ -30,6 +30,7 @@ const fs=require('node:fs')
             playCue(mixer.fx,i+.43,'hit',{source:unit,x:740,ult:true})
           })
           playCue(mixer.fx,8,'parry',{x:500})
+          playCue(mixer.fx,9,'ultimate',{unit:definitions.nerissa,x:300})
         }else{
           const score=scoreFor(scene)
           const band=mixer.band(mixer.music)

@@ -11,31 +11,31 @@ test('Original stars, reserved Ren slot and stable summon pools',()=>{
   assert.equal(p.gems,0)
   assert.equal(Object.keys(p.heroes).length,2)
   assert.deepEqual(originalDefinitions.map(h=>h.originStar),[3,3,3,3,3,3])
-  assert.deepEqual([1,2,3,4].map(s=>poolFor(p,s).length),[11,8,6,4])
-  assert.equal(summon(p,1,()=>.99).length,0)
+  assert.deepEqual([1,2,3,4].map(s=>poolFor(p,s).length),[12,11,8,5])
+  assert.equal(summon(p,1,()=>.88).length,0)
   p.gems=100
-  assert.equal(summon(p,1,()=>.99)[0].id,7)
+  assert.equal(summon(p,1,()=>.88)[0].id,7)
   assert.equal(p.fragments.fenna,1)
   assert.equal(p.nextInstanceId,8)
   complete(p,stageFor(p,2),()=>.9)
   assert.equal(p.heroes[5],undefined)
-  assert.equal(poolFor(p,3).length,6)
+  assert.equal(poolFor(p,3).length,8)
   assert.equal(stageFor(p,1,1,1).cost,20)
   assert.equal(stageFor(p,1,0,1).cost,20)
 })
 test('Summon partitions every 0.01% interval and preserves 4★ on the guaranteed pull',()=>{
-  const p=seed(),counts=[0,0,0,0],elites={elian:0,arthur:0,savyra:0,alsar:0}
+  const p=seed(),counts=[0,0,0,0],elites={elian:0,arthur:0,savyra:0,alsar:0,nerissa:0}
   p.gems=1000100
   for(let i=0;i<10000;i++){
     p.eliteMisses=0
     p.pityRemaining=10 // Sample the base distribution independently of the guarantee.
-    const rolls=[i/10000,(i%4)/4]
+    const rolls=[i/10000,(i%5)/5]
     const [item]=summon(p,1,()=>rolls.shift())
     counts[item.star-1]++
     if(item.star===4)elites[p.heroes[item.id].heroDefinitionId]++
   }
   assert.deepEqual(counts,[6900,2500,500,100])
-  assert.deepEqual(elites,{elian:25,arthur:25,savyra:25,alsar:25})
+  assert.deepEqual(elites,{elian:20,arthur:20,savyra:20,alsar:20,nerissa:20})
   p.pityRemaining=1
   const [elite]=summon(p,1,()=>0)
   assert.equal(elite.star,4)
@@ -50,7 +50,7 @@ test('Summon partitions every 0.01% interval and preserves 4★ on the guarantee
 test('Guarantees survive reload, charge only valid pulls and convert R5 overflow',()=>{
   let p=seed()
   p.gems=1000
-  const pull=()=>summon(p,10,()=>.99).map(x=>x.star)
+  const pull=()=>summon(p,10,()=>.88).map(x=>x.star)
   assert.deepEqual(pull(),[1,1,1,1,1,1,1,1,1,3])
   assert.equal(p.gems,0)
   assert.deepEqual(pull(),[])
@@ -61,7 +61,7 @@ test('Guarantees survive reload, charge only valid pulls and convert R5 overflow
   assert.equal(p.pityRemaining,10)
   assert.equal(p.fragments.fenna,9)
   const before=p.nextInstanceId,shards=p.shards
-  assert.equal(summon(p,1,()=>.99)[0].label,'+3 shards')
+  assert.equal(summon(p,1,()=>.88)[0].label,'+3 shards')
   assert.equal(p.nextInstanceId,before)
   assert.equal(p.shards,shards+3)
 })
@@ -232,7 +232,7 @@ test('All 60 floors can be cleared by a developed party without paid pulls',()=>
   assert.equal(themes.size,6)
   assert.equal(enemies.size,41) // Hollow Knight is summoned, never in an initial formation.
   assert.equal(nextFloor(p),60)
-  assert.equal(dailyTier(p),4)
+  assert.equal(dailyTier(p),6)
   assert.throws(()=>stageFor(p,61),RangeError)
 })
 test('Late Tower training and supplies reward fresh clears and boss replays without inflating regular loot',()=>{
@@ -567,7 +567,7 @@ test('Starter progression on auto without gear or potions',()=>{
   p.autoBattle=true
   const run=s=>{const b=new Battle(p,s);b.step(123);return b.result}
   for(let i=1;i<=3;i++)assert.equal(run(stageFor(p,i)),'Victory')
-  for(let i=0;i<4;i++)assert.equal(run(stageFor(p,1,0,1,()=>i/4)),'Victory')
+  for(let i=0;i<3;i++)assert.equal(run(stageFor(p,1,i,1)),'Victory')
 })
 test('Floor 10 without a healer clears at Lv.7 with half potions',()=>{
   const p=seed()
@@ -615,35 +615,86 @@ test('A Tower victory with a KO and a retreat each add only 10, including on old
   assert.equal(p.heroes[7].fatigue,20)
   assert.equal(p.heroes[7].restUntil,now+360500)
 })
-test('Daily encounters vary, tiers are capped and only wins roll the advertised reward ranges',()=>{
+test('Daily tiers follow region unlocks and grant advertised base rewards',()=>{
   const p=seed()
-  assert.throws(()=>stageFor(p,1,2),/Unavailable/)
+  assert.throws(()=>stageFor(p,1,3),/Unavailable/)
   assert.throws(()=>stageFor(p,1,0,2),/Unavailable/)
-  for(const tier of [1,2,3,4]){
+  const previous=[0,0,0]
+  for(let tier=1;tier<=6;tier++){
     p.clear=(tier-1)*10
-    for(const dungeon of [0,1]){
-      const all=new Set()
-      for(let k=0;k<4;k++){
-        p.treasuryWins=0
-        const s=stageFor(p,1,dungeon,tier,()=>k/4)
-        all.add(s.encounter)
-        assert.equal(s.loot,undefined)
-        assert.equal(s.tier,tier)
-        assert.equal(s.cost,20)
-        assert.equal(s.boss,false)
-        assert.deepEqual(Object.keys(s.ranges),dungeon?['gold','gems']:['ore','stone','tomes','shards','herbs'])
-        for(const i of [0,1]){
-          complete(p,s,()=>i*.99999)
-          for(const [key,n] of Object.entries(s.loot))assert.equal(n,s.ranges[key][i])
-          assert.equal(p.clear,(tier-1)*10)
-        }
-        p.lastDailyEncounter=s.encounter
-        assert.notEqual(stageFor(p,1,dungeon,tier,()=>k/4).encounter,s.encounter)
-        delete p.lastDailyEncounter
+    for(const dungeon of [0,1,2]){
+      const s=stageFor(p,1,dungeon,tier)
+      assert.equal(s.tier,tier)
+      assert.equal(s.chapter,tier-1)
+      assert.equal(s.cost,20)
+      assert.ok(existsSync(s.art))
+      const b=new Battle(p,s)
+      assert.ok(b.foes[0].hp>previous[dungeon])
+      previous[dungeon]=b.foes[0].hp
+      assert.deepEqual(Object.keys(s.ranges),dungeon===1?['gold','gems']:['ore','stone','tomes','shards','herbs'])
+      for(const i of [0,1]){
+        complete(p,s,()=>i*.99999)
+        for(const [key,n] of Object.entries(s.loot))assert.equal(n,s.ranges[key][i])
+        assert.equal(p.clear,(tier-1)*10)
       }
-      assert.equal(all.size,4)
     }
   }
+})
+test('Daily performance affects only featured materials and gold',()=>{
+  const p=seed()
+  p.autoBattle=true
+  for(const dungeon of [0,1,2]){
+    const s=stageFor(p,1,dungeon),b=new Battle(p,s)
+    b.step(95)
+    assert.equal(b.result,'Victory')
+    complete(p,s,()=>0)
+    for(const [key,n] of Object.entries(s.loot))
+      assert.equal(n,s.ranges[key][0]+(s.extra[key]||0))
+    if(!dungeon)assert.ok(b.breaks&&s.extra.ore&&s.extra.stone)
+    if(dungeon===1)assert.ok(b.points>=10&&b.king&&s.extra.gold&&!s.extra.gems)
+    if(dungeon===2)assert.ok(b.waveIndex===3&&b.crystal.hp&&s.extra.tomes)
+  }
+  const defense=new Battle(p,stageFor(p,1,2))
+  defense.crystal.hp=0;defense.check()
+  assert.equal(defense.result,'Defeat')
+  const rush=new Battle(p,stageFor(p,1,1))
+  rush.time=60;rush.check()
+  assert.equal(rush.result,'Defeat')
+})
+
+test('Quarry armor, treasure milestones and crystal damage follow their own rules',()=>{
+  const p=seed()
+  const quarry=new Battle(p,stageFor(p,1,0))
+  const boss=quarry.foes[0]
+  boss.stagger=1
+  quarry.damage(quarry.allies[0],boss,10,{})
+  assert.equal(boss.stun,4)
+  assert.equal(boss.stagger,0)
+  quarry.quarryTick(boss,11.9)
+  assert.equal(boss.stagger,0)
+  quarry.quarryTick(boss,12)
+  assert.equal(boss.stagger,100)
+
+  for(const [points,rate] of [[10,0],[20,10],[49,30],[50,40],[90,40]]){
+    const s=stageFor(p,1,1),rush=new Battle(p,s)
+    rush.points=points
+    rush.time=60
+    rush.check()
+    assert.equal(rush.result,'Victory')
+    complete(p,s,()=>0)
+    assert.equal(s.loot.gold,1500+15*rate)
+    assert.equal(s.loot.gems,25)
+  }
+  const library=new Battle(p,stageFor(p,1,2))
+  library.time=20
+  library.check()
+  library.planDefense()
+  const caster=library.foes.find(m=>m.name==='Dark Sorcerer')
+  assert.equal(caster.focus,library.crystal)
+  library.damage(caster,library.crystal,library.crystal.max,{})
+  library.check()
+  assert.equal(library.result,'Defeat')
+  assert.ok(library.allies.every(h=>h.hp))
 })
 
 test('Mining survives reload, locks only its assigned party, pays once and allows early recall',()=>{
@@ -761,17 +812,17 @@ test('First clear grants chapter gems on all 60 floors, including milestones',()
   assert.equal(decodeSave(JSON.stringify(p)).tonic,0)
 })
 
-test('Treasury and replay gem bonuses stop without removing rewards and reset by day',()=>{
+test('Treasury always pays Diamonds while Tower replay limits reset by day',()=>{
   const p=seed()
   p.clear=10
   for(let i=0;i<3;i++)complete(p,stageFor(p,1,1),()=>0)
   for(let i=0;i<5;i++)complete(p,stageFor(p,5))
-  assert.equal(p.gems,140)
+  assert.equal(p.gems,164)
   const gold=p.gold
-  complete(p,stageFor(p,1,1))
+  complete(p,stageFor(p,1,1),()=>0)
   complete(p,stageFor(p,10))
   assert.ok(p.gold>gold)
-  assert.equal(p.gems,140)
+  assert.equal(p.gems,202)
   assert.ok(stageFor(p,11).loot.gems)
   refresh(p,p.regen+86400000)
   assert.ok(stageFor(p,1,1).ranges.gems)

@@ -42,8 +42,8 @@ const skyStory=(()=>{
       'Daily tier 2 is ready. Upgrade Town Hall to level 2 before opening West Gardens.',
       'Daily tier 3 is ready. With Town Hall level 2 you can open East Heights and build the Hero Lodge.',
       'Daily tier 4 is ready. Upgrade Town Hall to level 3 for the Market in the west and the Airship Dock in the east.',
-      'Check the Treasury and your Daily and Weekly quests. They now pay more Diamonds.',
-      'Our Treasury runs and repeatable quests pay even more Diamonds now.',
+      'Daily tier 5 is ready. Check the Treasury and your Daily and Weekly quests. They now pay more Diamonds.',
+      'Daily tier 6 is ready. Our Treasury runs and repeatable quests pay even more Diamonds now.',
       'We can upgrade Town Hall to level 4. The Treasury and repeatable quests are at their highest rewards.'
     ]
     return [['Lumi','curious',first],['Lumi',id===7?'happy':'map',second],['Lumi','book',unlocks[id-2]]]

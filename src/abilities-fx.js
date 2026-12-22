@@ -155,6 +155,54 @@ function veteranCharge(h,f){
   }
   ctx.restore()
 }
+// Trace the orbit in screen space. The simulation keeps Renji's melee
+// position for collision, incoming attacks and his return to formation.
+function circling(u,t){
+  return u.action==='ultimate'&&u.until>t&&u.skillReferences?.ultimate.flurry&&
+    u.target?.hp&&u.art?.motion.naturalWidth&&!reducedMotion.matches
+}
+function cutPose(u,t){
+  const {delay,interval,hits,duration}=u.skillReferences.ultimate
+  const last=delay+(hits-1)*interval
+  const v=u.target
+  const beat=clamp((t-delay)/interval,0,hits-1)
+  const angle=beat*4*Math.PI/(hits-1)
+  const dx=-u.face*Math.cos(angle),depth=Math.sin(angle)
+  const travel=clamp(Math.min(t/delay,(duration-t)/(duration-last)),0,1)
+  const x=v.x+dx*86/aspect,y=v.y+depth*39
+  const cell=t<delay*.6?1:t<delay?2:t>last+.10?5:beat%1>.62?2:Math.round(beat)%2?4:3
+  return {x:u.x+(x-u.x)*travel,y:u.y+(y-u.y)*travel,dir:dx>0?-1:1,cell}
+}
+function drawThousandCuts(u,age,w,h){
+  for(let i=3;i>=0;i--){
+    const t=age-i*.032
+    if(t<0)continue
+    const {x,y,dir,cell}=cutPose(u,t)
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.scale(dir/aspect,1)
+    ctx.globalAlpha=i?(4-i)*.10:1
+    if(i)ctx.filter='sepia(1) saturate(5) hue-rotate(320deg)'
+    ctx.drawImage(u.art.motion,cell*340,256,340,256,-w/2,-h*246/256,w,h)
+    ctx.restore()
+  }
+}
+function cutImpact(e,f){
+  const h=heightOf(e.unit),final=!e.rapidHit
+  const y=final?.47:[.72,.32,.57,.21,.65,.40,.53][e.cut-1]
+  ctx.translate(0,58-h*y)
+  const reach=(final?1.04:.76)*h*(.68+.45*Math.min(1,f*4))
+  for(const angle of final?[-.68,.68]:[(e.cut%2?1:-1)*(.21+e.cut*.074)]){
+    ctx.save()
+    ctx.rotate(angle)
+    for(const sign of [-1,1]){
+      streak(0,0,sign*reach,0,.075,e.color)
+      streak(0,0,sign*reach,0,.026,'#fffae8')
+    }
+    ctx.restore()
+  }
+  sparkle(0,0,(final?43:20)*(1-f),'#ffda95')
+}
 function heroImpact(e,f){
   const {role,element,color}=e.source
   const light=element==='Light'
@@ -208,6 +256,13 @@ function heroImpact(e,f){
     for(let i=0;i<7;i++){
       const a=i*2.4
       comet(Math.cos(a)*89*f,Math.sin(a)*70*f,a-Math.PI/2,45,'#76eaff')
+    }
+  }else if(element==='Water'){
+    oval(0,51,33+41*f,9+11*f,'#87fffc',3)
+    for(let i=0;i<7;i++){
+      const x=60*Math.sin(i*8.3+f),y=47-f*(66+10*i)
+      oval(x,y,5,5,'#cdffff',1.8)
+      if(i%2===0)sparkle(x,y,12,'#82ffde')
     }
   }else{
     if(role==='Support'){
@@ -510,6 +565,78 @@ function lightField(e,age,f){
     }
   }
 }
+function drawSiren(u,f,w,h){
+  const still=reducedMotion.matches
+  const cell=still?8:Math.min(15,Math.floor(f*16))
+  ctx.drawImage(u.art.ultimate,cell%4*340,Math.floor(cell/4)*256,340,256,-w/2,-h*246/256,w,h)
+  if(still)return
+  for(let i=0;i<3;i++){
+    const phase=(f*2+i/3)%1
+    const x=w*(.16+.19*phase),y=-h*(.64+.45*phase)+Math.sin(phase*7)*7
+    ctx.globalAlpha=Math.sin(phase*Math.PI)
+    glow(x,y,20,'#36cfff')
+    oval(x,y,5,3.5,'#fff6ad')
+    ctx.fillStyle='#fff6ad'
+    ctx.fillRect(x+3,y-16,2.5,16)
+    ctx.fillRect(x+3,y-16,8,4)
+  }
+}
+function blessingFish(u,t){
+  const phase=reducedMotion.matches?.5:t*3
+  for(const dir of [-1,1]){
+    ctx.save()
+    ctx.translate(u.x+dir*59*Math.cos(phase),u.y-30+dir*22*Math.sin(phase))
+    ctx.scale((Math.sin(phase)>0?-dir:dir)/aspect,1)
+    const color=dir===1?'#83fffd':'#ffea92'
+    glow(0,0,19,color)
+    oval(0,0,9,4.5,color)
+    ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-14,-6);ctx.lineTo(-14,6);ctx.fill()
+    oval(5,-1,1,1,'#187599')
+    ctx.restore()
+  }
+}
+function drawHymn(e,age){
+  const u=e.unit,ability=u.skillReferences.ultimate
+  if(!u.hp||age<0)return
+  const still=reducedMotion.matches
+  const front=waveFront(age,ability)
+  const fade=clamp((e.duration+.4-age)/.4,0,1)
+  ctx.save()
+  ctx.globalAlpha=fade
+  if(!still){
+    ctx.fillStyle=rgba('#041d54',.44*Math.min(1,age*3))
+    ctx.fillRect(0,0,1200,580)
+    glow(u.x,u.y-82,175,'#0d99da')
+    for(let i=0;i<3;i++){
+      const f=(age*1.3+i/3)%1
+      oval(u.x,u.y,42+86*f,11+21*f,rgba('#93fff9',1-f),3)
+    }
+  }
+  if(front>0){
+    const wash=ctx.createLinearGradient(0,204,0,570)
+    wash.addColorStop(0,'#088ecc00');wash.addColorStop(.65,'#20bce860');wash.addColorStop(1,'#46ffff00')
+    ctx.fillStyle=wash
+    // Feather the wash into the foam instead of leaving a vertical seam.
+    const span=Math.min(180,front)
+    for(let i=0;i<12;i++){
+      ctx.globalAlpha=fade*(1-i/12)
+      ctx.fillRect(front-span+i*span/12,204,span/12+1,366)
+    }
+    ctx.globalAlpha=fade
+    ctx.fillRect(0,204,front-span,366)
+    if(!still&&u.art.wave.naturalWidth){
+      // The leading edge follows the same clock as the collision front.
+      const x=front+Math.max(0,age-e.duration)*1200
+      ctx.drawImage(u.art.wave,x-606,130+7*Math.sin(15*age),660,486)
+      for(let i=0;i<30;i++){
+        const p=(age*1.8+i*.618)%1
+        const y=490-((i*89)%230)-100*p
+        oval(x-((i*167)%530),y,2+i%5,2+i%5,rgba('#bdffff',1-p),1.8)
+      }
+    }
+  }
+  ctx.restore()
+}
 function ultimateField(e,age,game){
   const h=e.unit,c=h.color,{tier,shade}=abilityStyle(e)
   const f=age/(e.barrage||e.gravity?e.duration:[0,.55,.82,1.13,1.13][tier])
@@ -519,7 +646,38 @@ function ultimateField(e,age,game){
   ctx.fillStyle=rgba('#080e32',pulse*shade)
   ctx.fillRect(0,0,1200,580)
   ctx.globalAlpha=Math.min(1,pulse*1.8)
-  if(e.gravity){
+  if(h.skillReferences.ultimate.flurry){
+    if(e.target.hp&&h.hp){
+      ctx.translate(e.target.x,e.target.y-32)
+      ctx.scale(1/aspect,.42)
+      for(const a of [0,Math.PI])steelArc(96,a+f*12,a+f*12+2.2,c,5)
+    }
+  }else if(e.area&&!e.gravity&&h.element!=='Light'){
+    const {x,y,radius}=e.area
+    const {hits,interval=0}=h.skillReferences.ultimate
+    const anchor=h.role==='Tank'
+    const color=anchor?'#89edff':'#ffb342'
+    oval(x,y,radius,radius*.52,rgba(color,.12))
+    oval(x,y,radius,radius*.52,color,2)
+    for(let i=0;i<hits;i++){
+      const dt=age-.4-i*interval
+      const dx=hits===1?0:Math.sin(i*4)*radius*.52
+      const dy=hits===1?0:Math.cos(i*4)*radius*.23
+      if(dt<0&&h.heroDefinitionId==='scarlett'){
+        if(age>=.23)flintlock(h,e.x,e.y,x,y-30,(age-.23)/.17,true)
+      }else if(dt<0&&dt>-.3&&!anchor){
+        const bx=x+dx+dt*500,by=y+dy+dt*940
+        glow(bx,by,34,'#ff792b')
+        oval(bx,by,11,11,'#272139')
+        oval(bx-3,by-4,4,3,'#ffe7ac')
+      }else if(dt>=0&&dt<.36){
+        const p=dt/.36
+        glow(x+dx,y+dy,85+p*50,rgba(color,1-p))
+        oval(x+dx,y+dy,radius*p,radius*p*.5,rgba(color,1-p),7-5*p)
+        if(!anchor)sparkle(x+dx,y+dy,50*(1-p),'#fff3cc')
+      }
+    }
+  }else if(e.gravity){
     const {x,y,radius}=e.gravity.center
     oval(x,y,radius,radius,'#5520bb42')
     oval(x,y,radius,radius,'#c68aff',2)
