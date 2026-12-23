@@ -282,11 +282,11 @@ function heroImpact(e,f){
 function prismBeam(e,age){
   const f=age/(e.skillBeam?.32:.19)
   if(f>=1)return
-  const dx=e.target.x-e.x,dy=e.target.y-e.y
-  const reach=Math.hypot(dx,dy),start=Math.min(38/aspect,reach*.4)
+  const dx=(e.target.x-e.x)*aspect,dy=e.target.y-e.y
+  const reach=Math.hypot(dx,dy),start=Math.min(38,reach*.4)
   const power=(e.skillBeam?1.6:1)*(1-f*f)
   ctx.save()
-  ctx.translate(e.x,e.y-62)
+  effectOrigin(e.x,e.y-62)
   ctx.rotate(Math.atan2(dy,dx))
   ctx.globalAlpha=1-f*f
   ctx.lineCap='round'
@@ -308,7 +308,7 @@ function prismBeam(e,age){
   ctx.restore()
 }
 function heavens(x,y,f){
-  ctx.save();ctx.translate(x,y)
+  ctx.save();effectOrigin(x,y)
   const w=32+14*Math.sin(f*Math.PI)
   const g=ctx.createLinearGradient(-w,0,w,0)
   for(const [p,c] of [[0,'#77cfff00'],[.19,'#8ceaffaa'],[.38,'#ffd655'],[.5,'#fffef2'],[.62,'#ffd655'],[.81,'#8ceaffaa'],[1,'#77cfff00']])g.addColorStop(p,c)
@@ -495,9 +495,9 @@ function onslaughtEffect(e,age,events){
     const t=n-i,reach=clamp(t*2.2,0,1),fade=clamp((2.55-t)/2,0,1)
     const offset=[0,28,-36,-15,36,-26,12,-6][i]
     const x=h.x+e.dir*46/aspect,y=h.y-ultimateLift(h,age/e.duration)-48
-    const dx=target.x-x,dy=target.y-64+offset-y
+    const dx=(target.x-x)*aspect,dy=target.y-64+offset-y
     const length=(Math.hypot(dx,dy)+35)*reach
-    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx))
+    ctx.save();effectOrigin(x,y);ctx.rotate(Math.atan2(dy,dx))
     ctx.globalAlpha=fade*fade
     const c=i%2?'#ffbd59':'#ff66ce'
     streak(length,0,-length,0,.066,c)
@@ -606,7 +606,7 @@ function gravityCast(e,age){
     steelArc(r,-arc.halfAngle,-arc.halfAngle+2*arc.halfAngle*sweep,'#a14cff',18)
     steelArc(r+3,-arc.halfAngle,-arc.halfAngle+2*arc.halfAngle*sweep,'#f7cfff',4)
   }else if(impact){
-    ctx.translate(center.x,center.y)
+    effectOrigin(center.x,center.y)
     const r=center.radius*Math.sqrt(impact)
     oval(0,0,r,r,'#cd99ff',5*(1-impact))
     glow(0,-44,150*(1-impact),'#f4cfff99')
@@ -650,11 +650,9 @@ function lightField(e,age,f){
   if(e.area){
     const {x,y,radius:r}=e.area
     const land=clamp((age-.4)/.62,0,1)
-    ctx.translate(x,y)
-    // Only this rim uses arena coordinates, matching the actual impact radius.
+    effectOrigin(x,y)
     oval(0,0,r,r,'#ff9d1422')
     oval(0,0,r,r,'#ffda74',2)
-    ctx.scale(1/aspect,1)
     ctx.translate(0,-405*Math.max(0,1-age/.4)**2)
     glow(0,-125,166,'#ffb425')
     ctx.save();ctx.translate(0,-173);wings(f,.92);ctx.restore()
@@ -781,8 +779,8 @@ function drawHymn(e,age){
   ctx.globalAlpha=fade
   if(!still){
     ctx.fillStyle=rgba('#041d54',.44*Math.min(1,age*3))
-    ctx.fillRect(0,0,1200,580)
-    glow(u.x,u.y-82,175,'#0d99da')
+    shadeArena()
+    arenaGlow(u.x,u.y-82,175,'#0d99da')
     for(let i=0;i<3;i++){
       const f=(age*1.3+i/3)%1
       oval(u.x,u.y,42+86*f,11+21*f,rgba('#93fff9',1-f),3)
@@ -811,7 +809,7 @@ function ultimateField(e,age,game){
   const pulse=Math.sin(f*Math.PI)
   ctx.save()
   ctx.fillStyle=rgba('#080e32',pulse*shade)
-  ctx.fillRect(0,0,1200,580)
+  shadeArena()
   ctx.globalAlpha=Math.min(1,pulse*1.8)
   if(h.skillReferences.ultimate.flurry){
     if(e.target.hp&&h.hp){
@@ -834,21 +832,24 @@ function ultimateField(e,age,game){
         if(age>=.23)flintlock(h,e.x,e.y,x,y-30,(age-.23)/.17,true)
       }else if(dt<0&&dt>-.3&&!anchor){
         const bx=x+dx+dt*500,by=y+dy+dt*940
-        glow(bx,by,34,'#ff792b')
-        oval(bx,by,11,11,'#272139')
-        oval(bx-3,by-4,4,3,'#ffe7ac')
+        ctx.save();effectOrigin(bx,by)
+        glow(0,0,34,'#ff792b')
+        oval(0,0,11,11,'#272139')
+        oval(-3,-4,4,3,'#ffe7ac')
+        ctx.restore()
       }else if(dt>=0&&dt<.36){
         const p=dt/.36
-        glow(x+dx,y+dy,85+p*50,rgba(color,1-p))
+        arenaGlow(x+dx,y+dy,85+p*50,rgba(color,1-p))
         oval(x+dx,y+dy,radius*p,radius*p*.5,rgba(color,1-p),7-5*p)
         if(!anchor)sparkle(x+dx,y+dy,50*(1-p),'#fff3cc')
       }
     }
   }else if(e.gravity){
     const {x,y,radius}=e.gravity.center
-    oval(x,y,radius,radius,'#5520bb42')
-    oval(x,y,radius,radius,'#c68aff',2)
-    sigil(x,y,radius,'#b67cff',age*2)
+    effectOrigin(x,y)
+    oval(0,0,radius,radius,'#5520bb42')
+    oval(0,0,radius,radius,'#c68aff',2)
+    sigil(0,0,radius,'#b67cff',age*2)
   }else if(e.barrage){
     diamondRing(e,age)
   }else if(h.element==='Light'){
@@ -859,7 +860,7 @@ function ultimateField(e,age,game){
       if(tier===1)oval(a.x,a.y,r,r*.28,c,2)
       else{
         sigil(a.x,a.y,r,c,f*2)
-        glow(a.x,a.y-53,r,rgba(c,pulse*.5))
+        arenaGlow(a.x,a.y-53,r,rgba(c,pulse*.5))
       }
       if(tier===3){
         ctx.save();ctx.translate(a.x,a.y-74-16*pulse);ctx.scale(1/aspect,1)
@@ -871,15 +872,16 @@ function ultimateField(e,age,game){
   }else if(tier<3&&h.skillReferences.ultimate.scope==='single'&&e.target){
     const {x,y}=e.target
     const r=58-25*pulse
-    oval(x,y-60,r,r,c,2)
-    for(const sign of [-1,1])streak(x+sign*(r+12),y-60,-sign*18,0,.12,'#fff5b4')
+    effectOrigin(x,y-60)
+    oval(0,0,r,r,c,2)
+    for(const sign of [-1,1])streak(sign*(r+12),0,-sign*18,0,.12,'#fff5b4')
   }else if(tier===3){
     const foes=living(game.foes)
     if(h.role==='Mage'){
       // Eclipse above the enemy line, followed by individual columns of light.
       const center=foes.length?foes.reduce((sum,m)=>sum+m.x,0)/foes.length:900
       const x=clamp(center,935,1050),y=119,r=22+50*pulse
-      ctx.save();ctx.translate(x,y)
+      ctx.save();effectOrigin(x,y)
       glow(0,0,r*2.2,'#a570ef')
       for(let i=0;i<16;i++){
         const a=i*Math.PI/8+f*.48
@@ -897,7 +899,9 @@ function ultimateField(e,age,game){
       ctx.restore()
       for(const [i,m] of e.targets.entries()){
         const drop=clamp((age-.1-i*.06)/.3,0,1)
-        comet(x+(m.x-x)*drop,119+(m.y-172)*drop,Math.atan2(x-m.x,m.y-172),165,'#c372ff')
+        ctx.save();effectOrigin(x+(m.x-x)*drop,119+(m.y-172)*drop)
+        comet(0,0,Math.atan2((x-m.x)*aspect,m.y-172),165,'#c372ff')
+        ctx.restore()
       }
     }else if(h.role==='Archer'){
       for(const [i,m] of e.targets.entries()){
@@ -905,7 +909,7 @@ function ultimateField(e,age,game){
           const flight=clamp(Math.hypot(e.x-m.x,e.y-m.y)/1120,.14,.62)
           const k=clamp((age-.06*i-.04*Math.abs(j))/(.4+flight),0,1)
           if(k<=0||k>=1)continue
-          ctx.save();ctx.translate(m.x-166*(1-k)+j*31,(m.y-42)*k)
+          ctx.save();effectOrigin(m.x-166*(1-k)+j*31,(m.y-42)*k)
           ctx.rotate(-.42)
           comet(0,-20,0,180,'#4dffad')
           ctx.fillStyle='#e1ffb8'

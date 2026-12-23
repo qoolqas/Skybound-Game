@@ -1,10 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102244">
 <title>Skybound Spire</title>
+<meta name="description" content="Summon heroes, build your party, and climb the tower in this free browser RPG.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skybound-spire.pages.dev/">
+<meta property="og:title" content="Skybound Spire">
+<meta property="og:description" content="Summon heroes, build your party, and climb the tower in this free browser RPG.">
+<meta property="og:image" content="https://skybound-spire.pages.dev/assets/skybound-spire.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Alden, Lumi, and Nerissa beneath the Skybound Spire logo among floating islands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Skybound Spire">
+<meta name="twitter:description" content="Summon heroes, build your party, and climb the tower in this free browser RPG.">
+<meta name="twitter:image" content="https://skybound-spire.pages.dev/assets/skybound-spire.jpg">
+<meta name="twitter:image:alt" content="Alden, Lumi, and Nerissa beneath the Skybound Spire logo among floating islands.">
+<meta name="game-version" content="1.0.4">
 <link rel="icon" href="assets/i4.webp">
 <link rel="preload" as="image" href="assets/spire.webp">
 <link rel="stylesheet" href="style.css">
@@ -16,8 +32,9 @@
 <link rel="stylesheet" href="tutorial.css">
 <link rel="stylesheet" href="welcome.css">
 <link rel="stylesheet" href="hall.css">
+<link rel="stylesheet" href="events.css">
 </head>
-<body class="landing">
+<body class="landing preparing">
 <section id="welcome" aria-labelledby="brand">
   <div class="portal">
     <svg viewBox="0 0 200 52" aria-hidden="true"><g fill="currentColor">
@@ -27,6 +44,13 @@
     </g><path fill="#1575ad" d="M100 12L107 25L100 40L93 25Z"/><path fill="#aaffff" d="M100 12V40L93 25Z"/></svg>
     <h1 id="brand">Skybound <span>Spire</span></h1>
     <div class="filigree" aria-hidden="true">◆</div>
+    <div id="preparation">
+      <img src="assets/lumi/book.webp" alt="">
+      <div><span id="loadStatus" role="status">Preparing your adventure…</span> <b id="loadPercent">0%</b></div>
+      <progress id="loadProgress" max="100" value="0" aria-labelledby="loadStatus"></progress>
+      <button id="retryAssets" class="sun" hidden>Retry</button>
+      <button id="skipAssets" class="plain" hidden>Continue anyway</button>
+    </div>
     <div id="choices">
       <button class="sun" id="login">Log in</button>
       <button id="register">Create account</button>
@@ -84,7 +108,7 @@
 <section id="town" hidden aria-label="Floating City">
   <div id="mapView">
     <div id="map">
-      <img src="assets/districts.webp" alt="Floating City" draggable="false">
+      <img src="assets/districts.webp" loading="lazy" alt="Floating City" draggable="false">
       <div class="country west"><div></div></div><div class="country east"><div></div></div>
       <div class="capital" aria-hidden="true"><div id="oldTown"></div></div>
       <div id="outskirts"></div>
@@ -99,7 +123,7 @@
   <div id="cityGoals" hidden></div>
   <aside id="lumi" aria-label="Lumi, your sky guide">
     <button id="lumiFox" aria-label="Talk to Lumi" aria-expanded="false" title="Tap to chat · Hold for guide · Drag to move">
-      <img src="assets/lumi/map.webp" alt="" draggable="false"><span>Lumi ✦</span>
+      <img src="assets/lumi/map.webp" loading="lazy" alt="" draggable="false"><span>Lumi ✦</span>
     </button>
     <div id="lumiSpeech" hidden>
       <p aria-live="polite"></p>
@@ -117,12 +141,15 @@
   </div>
 </section>
 <section id="arena" hidden>
+  <div id="battleBounds" aria-hidden="true"></div>
   <canvas id="field" width="1200" height="580" aria-label="Battlefield"></canvas>
   <div id="battleHUD"></div>
   <div id="commands"></div>
 </section>
 <dialog id="modal"></dialog>
 <div id="toast" popover="manual" role="status"></div>
+<script src="src/indonesian.js"></script>
+<script src="src/locale.js"></script>
 <script src="src/originals.js"></script>
 <script src="src/roster.js"></script>
 <script src="src/characters.js"></script>
@@ -142,6 +169,7 @@
 <script src="src/audio.js"></script>
 <script src="src/summon.js"></script>
 <script src="src/hall.js"></script>
+<script src="src/events.js"></script>
 <script src="src/app.js"></script>
 <script src="src/drag.js"></script>
 <script src="src/residents.js"></script>
@@ -153,6 +181,7 @@
 <script src="src/story.js"></script>
 <script src="src/tutorial.js"></script>
 </template>
+<script src="src/assets.js"></script>
 <script src="src/config.js"></script>
 <script src="src/account.js"></script>
 </body>

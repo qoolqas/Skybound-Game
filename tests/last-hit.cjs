@@ -7,6 +7,7 @@ const path=require('node:path')
   try{
     await Promise.all(['victory','defeat','timeout','daily','boss','pulse'].map(async mode=>{
       const page=await browser.newPage(mode==='defeat'?{viewport:{width:390,height:844}}:{})
+      await page.addInitScript(()=>localStorage.setItem('skybound-spire.language','en'))
       const errors=[]
       page.on('pageerror',e=>errors.push(e.message))
       if(mode==='daily')await page.emulateMedia({reducedMotion:'reduce'})

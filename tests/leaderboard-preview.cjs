@@ -7,6 +7,7 @@ const path=require('node:path')
   const browser=await chromium.launch({channel:'chrome'})
   try{
     const page=await browser.newPage({viewport:{width:390,height:844}})
+    await page.addInitScript(()=>localStorage.setItem('skybound-spire.language','en'))
     const errors=[],network=[]
     page.on('pageerror',error=>errors.push(error.message))
     page.on('request',request=>{

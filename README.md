@@ -1,5 +1,21 @@
 # Skybound Spire
 
+## Rilis Cloudflare di Windows
+
+Dengan Node.js terpasang, klik dua kali `release-cloudflare.bat`. Setelah berhasil, unggah isi `dist/` ke Cloudflare Pages. Script mengganti seluruh folder itu. Simpan aset asli di `assets/`. Build tidak mengunggah game atau mengubah `dist-live/`.
+
+Script memakai `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` dari environment. Jika keduanya kosong, script membaca konfigurasi publik dari `dist/src/config.js` hasil build sebelumnya. Pada clone baru, siapkan kedua variabel terlebih dahulu.
+
+Setiap rilis berhasil menaikkan patch `game-version` di `index.html`. Commit perubahan itu agar nomor versi ikut tersimpan di Git. Settings menampilkan versi game. Versi save dan ID Update Notes tetap terpisah. Build CI dengan `node tools/pages.cjs` memakai versi yang tersimpan dan membutuhkan kedua variabel environment.
+
+## Loading dan cache gambar
+
+Layar awal menghitung persentase dari jumlah gambar yang berhasil dimuat. Setelah enam detik pemain bisa memilih **Continue anyway**. **Retry** hanya mengulang gambar yang gagal. Saat browser melaporkan mode hemat data atau koneksi 3G ke bawah, game melewati paket tambahan City dan kartu awal serta menghentikan unduhan latar belakang.
+
+Setelah masuk, game memprioritaskan party aktif, arena dan monster sesuai save. Antrean mengambil satu file per giliran dan berhenti sementara saat battle atau tab tersembunyi. City memuat lapisan sesuai level bangunan saat peta dibuka.
+
+Build Pages membuat `dist/asset-worker.js` dengan hash tiap gambar. Unggah file ini bersama seluruh hasil build. Cache Storage digunakan di HTTPS atau localhost selama penyimpanan browser tersedia. Cache hanya mencakup gambar game, tanpa data akun atau save. Membuka file lokal tetap bisa dilakukan tanpa service worker. Untuk menguji build terbaru, jalankan `node tests/assets.cjs` dengan Playwright dan Chrome.
+
 ## Gaya karakter untuk semua bintang
 
 Gunakan [panduan chibi Nerissa V2](docs/character-style.md) untuk sprite hero baru dan revisi sprite di semua rarity. Panduan memuat contoh visual, template prompt, dan cara membandingkan hasil di ukuran battle. Hero 3★ ke atas bisa mendapat ciri khusus sesuai permintaan. Kartu HD tetap memakai gaya ilustrasi tersendiri.

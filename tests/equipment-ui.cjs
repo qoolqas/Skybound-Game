@@ -6,6 +6,7 @@ const assert=require('node:assert/strict')
   try{
     for(const width of [1366,390]){
       const tab=await browser.newPage({viewport:{width,height:844}})
+      await tab.addInitScript(()=>localStorage.setItem('skybound-spire.language','en'))
       const errors=[]
       tab.on('pageerror',e=>errors.push(e.message))
       tab.setDefaultTimeout(3500)

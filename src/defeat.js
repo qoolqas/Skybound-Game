@@ -172,5 +172,5 @@ function defeatAdvice(p,battle,now=Date.now()){
       tips.splice(1,0,{label:'Alchemy',text:'No healer deployed. '+(p.city[3]?'Brew a health potion before retrying.':'Build the Alchemy Workshop to brew health potions.'),command:'prepare'})
     }
   }
-  return {cause,detail:facts.join(' '),tips:tips.slice(0,3)}
+  return {cause,facts,detail:facts.join(' '),tips:tips.slice(0,3)}
 }

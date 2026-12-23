@@ -8,6 +8,34 @@ const ownedIds=()=>Object.values(p.heroes).map(h=>h.instanceId)
 const roster=(prefix,current=-1,role=null)=>ownedIds().filter(id=>!role||heroFor(id).class===role).map(id=>
   btn(face(id)+'<small>'+copyName(id)+'</small>',prefix+' '+id,'portrait '+(current===id?'active':''))).join('')
 const copyName=id=>heroFor(id).name
+function powerChange(previous,next,team=false){
+  if(previous===next)return ''
+  const label=team?eventText('Party Power','Kekuatan tim'):eventText('Power','Kekuatan')
+  return ' · '+label+' '+(next>previous?'+':'')+fmt(next-previous)
+}
+function growthBefore(id){
+  return {id,level:p.heroes[id].level,base:stats(p,id)}
+}
+function growthReport(before=[]){
+  let gain=0
+  const details=[]
+  const rows=before.filter(h=>h.level<p.heroes[h.id].level).map(({id,level,base},i)=>{
+    const next=stats(p,id)
+    gain+=next.power-base.power
+    const changes=[['hp','HP'],['atk','ATK'],['def','DEF'],['magicDef','M.DEF'],['healingPower','Heal']]
+      .filter(([key])=>next[key]>base[key]).map(([key,label])=>label+' +'+(next[key]-base[key]))
+    const name=copyName(id),after=p.heroes[id].level
+    details.push(`<div><b>${name} · Lv. ${level} → ${after}</b><small>${changes.join(' · ')}</small></div>`)
+    return `<span class="growthHero" style="--delay:${i*85}ms" title="${name}">${face(id)}
+      <span>${level} → <strong>${after}</strong></span></span>`
+  })
+  if(!rows.length)return ''
+  return `<details class="levelBurst"><summary>
+    <span class="growthTitle"><strong>✦ ${eventText('Level up','Naik level')}</strong>
+      <b>${eventText('Power','Kekuatan')} +${fmt(gain)}</b></span>
+    <span class="growthLine">${rows.join('')}</span>
+    </summary><div class="growthStats">${details.join('')}</div></details>`
+}
 function card(id,command,cls='',subtitle=heroFor(id).specialty){
   const h=heroFor(id),v=p.heroes[id]
   const image=`<img src="${art(id)}" style="object-position:${h.visualReferences.focus}" alt="">`
@@ -44,7 +72,7 @@ function preview(id,mode='card'){
     const ability=h.skillReferences[mode==='skill'?'active':'ultimate']
     panel(h.name+' · '+'★'.repeat(h.originStar),`<div class="center artTabs">${controls}</div>
       <canvas class="abilityDemo" aria-label="${ability.name} demonstration"></canvas>
-      <div class="between"><div><h3>${ability.name}</h3><p>${ability.description}</p></div>
+      <div class="between"><div><h3 translate="no">${ability.name}</h3><p>${ability.description}</p></div>
       ${btn('Replay','preview '+id+' '+mode,'sub')}</div>`,'hero '+id,true)
     return previewAbility(h,mode==='ultimate',$('.abilityDemo'))
   }
@@ -144,7 +172,7 @@ function detail(id){
     const locked=cost&&v.level<cost.heroLevel
     return `<section class="talent ${key}">
       <div class="between"><small>${label}</small><small>Lv. ${level} / 15</small></div>
-      <b>${ability.name}</b><p>${desc}</p>
+      <b translate="no">${ability.name}</b><p>${desc}</p>
       ${bonus?'<small>Innate · '+bonus+'</small>':''}
       <div class="talentAction"><div><strong>${value(level)}</strong>${cost?' → <strong>'+value(level+1)+'</strong>':''}
       <small>${unit}${ability.hits>1?' · '+ability.hits+' hits':''}</small></div>
@@ -199,9 +227,11 @@ function fusionAction(cmd,i){
   if(page!=='fusion')return
   const {id,stars,selection}=fusion
   if(cmd==='fusionSpend'){
+    const before=growthBefore(id)
     const result=fuseFragments(p,id,selection)
     if(!result)return
     save();go('hero '+id)
+    $('.body').insertAdjacentHTML('afterbegin',growthReport([before]))
     return celebrate(copyName(id)+' · Lv. '+result.next.level+' · +'+result.exp+' EXP')
   }
   if(cmd==='fusionStar'){

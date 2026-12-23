@@ -291,8 +291,11 @@ function summonOdds(p){
 function poolFor(p,star){
   return Object.values(definitions).filter(h=>h.originStar===star)
 }
-function summon(p,count,random=Math.random){
-  if(![1,10].includes(count)||!pay(p,{gems:summonRules.price*count}))return []
+function summon(p,count,random=Math.random,ticket=false){
+  if(ticket){
+    if(count!==10||!(p.events?.tickets>0))return []
+    p.events.tickets--
+  }else if(![1,10].includes(count)||!pay(p,{gems:summonRules.price*count}))return []
   const results=[]
   countActivity(p,{summons:count})
   for(let k=0;k<count;k++){

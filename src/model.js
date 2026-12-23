@@ -23,7 +23,7 @@ function seed(fullRoster=false){
     clear:0, wins:0, parries:0,
     parties:[[2,0,1,3,4,null],Array(6).fill(null),Array(6).fill(null)],preset:0,
     gear:[],city:[1,0,1,0,0,0,0,0,0], gathered:0, quests:[], mail:false,
-    date:day(),daily:[],sound:true,music:true,soundVolume:72,musicVolume:54,speed:1,autoBattle:false,regen:Date.now()
+    date:day(),daily:[],sound:true,music:true,soundVolume:72,musicVolume:54,speed:1,autoBattle:true,regen:Date.now()
   },[],fullRoster)
   if(!fullRoster){
     const dain=grantHero(p,'dain').instanceId,fenna=grantHero(p,'fenna').instanceId
@@ -97,7 +97,12 @@ function mergeCopies(p){
   }
 }
 function decodeSave(raw){
-  if(raw==null)return {...seed(),tutorial:{intro:true}}
+  if(raw==null){
+    const fresh=seed()
+    const [dain,fenna]=party(fresh)
+    fresh.parties[0]=[dain,null,fenna,null,null,null]
+    return {...fresh,tutorial:{intro:true}}
+  }
   let p=JSON.parse(raw)
   if(p.version===1)p=populateInventory({...p,version:3},p.heroes)
   if(![2,3,4,5,6,7,8].includes(p.version))throw Error('Unknown save version')

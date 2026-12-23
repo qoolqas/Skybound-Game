@@ -6,7 +6,7 @@ const code=['originals','roster','characters','tower','economy','model','combat'
 const {seed,party,stageFor,Battle,refresh,complete,owned,stats,living,grantHero}=new Function(code+
   '\nreturn {seed,party,stageFor,Battle,refresh,complete,owned,stats,living,grantHero}')()
 
-function originalParty(){return seed(true)}
+function originalParty(){return {...seed(true),autoBattle:false}}
 function play(floor,manual,p=originalParty()){
   const game=new Battle(p,stageFor(p,floor))
   while(!game.result&&game.time<122){
@@ -569,8 +569,8 @@ test('Backline holds position while in range, even through attacks',()=>{
   }
 })
 test('Auto uses MP, charges ultimates and can be turned off during battle',()=>{
-  const p=originalParty()
-  p.autoBattle=true
+  const p=seed(true)
+  assert.equal(p.autoBattle,true)
   const b=new Battle(p,stageFor(p,10)),used=new Set()
   for(let i=0;i<840;i++){
     b.step(1/60)

@@ -29,7 +29,7 @@ const SpireAccount=(()=>{
       const script=document.createElement('script')
       script.async=false
       script.src=source.src
-      script.onerror=()=>alert('Game loading failed. Please reload.')
+      script.onerror=()=>alert(SpireLocale.text('Game loading failed. Please reload.'))
       document.body.append(script)
     }
   }
@@ -59,7 +59,7 @@ const SpireAccount=(()=>{
     let pending=localStorage.getItem(slot)
     let retry=JSON.parse(pending)
     if(retry&&retry.revision!==revision){
-      if(!confirm('This browser has an unsynced save. Keep a local backup and load the current cloud save? Cancel to stop.'))throw Error('conflict')
+      if(!confirm(SpireLocale.text('This browser has an unsynced save. Keep a local backup and load the current cloud save? Cancel to stop.')))throw Error('conflict')
       localStorage.setItem(slot+':backup:'+Date.now(),pending)
       localStorage.removeItem(slot)
       pending=retry=null
@@ -226,11 +226,17 @@ const SpireAccount=(()=>{
       choices.hidden=false
     }
   }
-  if(/(?:access_token|error_description)=/.test(location.hash)){
-    history.replaceState(null,'',location.pathname)
-    screen('login')
-  }else if(location.search==='?guest')start()
-  else if(configured)resume()
+  function ready(){
+    document.body.classList.remove('preparing')
+    if(/(?:access_token|error_description)=/.test(location.hash)){
+      history.replaceState(null,'',location.pathname)
+      screen('login')
+    }else if(location.search==='?guest')return start()
+    else if(configured)resume()
+    window.spireAssets?.welcome()
+  }
+  if(!window.spireAssets||location.protocol==='file:'&&location.search==='?guest')ready()
+  else window.spireAssets.prepare().then(ready,ready)
   return {
     get online(){return !!cloud},
     get username(){return cloud?.handle},

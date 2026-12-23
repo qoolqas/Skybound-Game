@@ -25,6 +25,7 @@ const {pathToFileURL}=require('node:url')
     }
     for(const d of [0,2,1]){
       const summary=await tab.evaluate(d=>{
+        if(d===0)for(const id of party(p))if(id!==null)p.heroes[id].experience=progression.requiredExp(p.heroes[id].level)-1
         go('dailies');go('daily '+d);go('fight')
         cancelAnimationFrame(frame)
         const before=p.gems
@@ -39,6 +40,7 @@ const {pathToFileURL}=require('node:url')
       assert.equal(summary[0],'Victory')
       if(d===1)assert.ok(summary[1]>=25)
       await tab.locator('[data-do="repeatDaily"]').waitFor({timeout:4000})
+      if(d===0)assert.equal(await tab.locator('.growthHero').count(),2)
       if(d!==1)await tab.evaluate(()=>go('next'))
     }
     await tab.locator('[data-do="repeatDaily"]').click()

@@ -16,7 +16,17 @@ function loadHeroArt(refs){
   if(refs.battle.ultimate)art.ultimate=battleImage(refs.battle.ultimate)
   return art
 }
-let ctx,aspect=1
+let ctx,aspect=1,portraitBattle=false
+// Shading is drawn before camera shake, with axis-aligned transforms.
+// Keep the local coordinates so radial gradients stay centered on the hit.
+function shadeArena(){
+  const {a,d,e,f}=ctx.getTransform()
+  ctx.fillRect(-e/a,-f/d,ctx.canvas.width/a,ctx.canvas.height/d)
+}
+function effectOrigin(x,y){
+  ctx.translate(x,y)
+  ctx.scale(1/aspect,1)
+}
 const rgba=(hex,a)=>hex+Math.round(255*clamp(a,0,1)).toString(16).padStart(2,'0')
 function oval(x,y,w,h,color,stroke=0){
   ctx.beginPath()
@@ -28,6 +38,12 @@ function glow(x,y,r,c){
   const g=ctx.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,c);g.addColorStop(1,rgba(c.slice(0,7),0))
   oval(x,y,r,r,g)
+}
+function arenaGlow(x,y,r,color){
+  ctx.save()
+  effectOrigin(x,y)
+  glow(0,0,r,color)
+  ctx.restore()
 }
 function label(text,x,y,color,size=18){
   ctx.save()
@@ -107,8 +123,8 @@ function bossField(scene,t){
   ctx.save()
   if(m.hp&&left>0&&left<=pulseLead){
     const f=1-left/pulseLead
-    ctx.fillStyle=rgba('#230320',.08+.22*f);ctx.fillRect(0,0,1200,580)
-    glow(m.x,m.y-105,120+80*f,rgba(c,.35+.5*f))
+    ctx.fillStyle=rgba('#230320',.08+.22*f);shadeArena()
+    arenaGlow(m.x,m.y-105,120+80*f,rgba(c,.35+.5*f))
     for(const a of living(scene.allies)){
       ctx.save();ctx.translate(a.x,a.y);ctx.scale(1/aspect,.32)
       oval(0,0,79,79,'#ed122851')
@@ -133,8 +149,8 @@ function bossField(scene,t){
   if(pulse&&t-pulse.at<.82){
     const f=(t-pulse.at)/.82
     ctx.globalAlpha=1-f
-    ctx.fillStyle=rgba(c,pulse.charged?.26:.15);ctx.fillRect(0,0,1200,580)
-    glow(pulse.x,pulse.y-90,197,c)
+    ctx.fillStyle=rgba(c,pulse.charged?.26:.15);shadeArena()
+    arenaGlow(pulse.x,pulse.y-90,197,c)
     if(!still){
       const r=55+1100*(1-(1-f)**3)
       oval(pulse.x,pulse.y,r,r*.49,c,32*(1-f))
@@ -291,7 +307,8 @@ function drawGround(u,t){
 function heightOf(u){
   const base=u.enemy?[116,144,142,142,172,204][u.sprite]:140
   const size=u.quarry?1.35:u.enemy&&[23,27,33].includes(u.id)?1.24:u.grade==='miniboss'?1.1:1
-  return base*size*Math.min(1,aspect*1.2)
+  const zoom=portraitBattle?(u.boss?1.2:u.enemy?1.3:1.35):1
+  return base*size*Math.min(1,aspect*1.2)*zoom
 }
 function slash(dir,color,f,large){
   const r=large?111:82
@@ -504,7 +521,8 @@ function drawStatus(u,t,units,panels){
   const warning=u.enemy&&u.cast
   // Avoid drawing a bar across a neighbor's face when two lanes intersect.
   const covered=u.enemy&&panels.some(p=>u.x+85>p.left&&u.x-85<p.right&&y-28<p.bottom)
-  const blocked=at=>units.some(v=>v!==u&&v.hp&&Math.abs(v.x-u.x)<88&&at>v.y-heightOf(v)-19&&at<v.y+8)
+  const clearance=portraitBattle?120:88
+  const blocked=at=>units.some(v=>v!==u&&v.hp&&Math.abs(v.x-u.x)<clearance&&at>v.y-heightOf(v)-19&&at<v.y+8)
   const crowded=covered||blocked(y)
   // Frontliners can also stand directly behind a boss's feet.
   const side=u.boss&&crowded&&blocked(u.y+8)&&u.x<960
@@ -553,9 +571,9 @@ function flintlock(u,x,y,targetX,targetY,f,heavy=false,secondShot=false){
   const [forward,up]=u.heroDefinitionId==='zarek'?(secondShot?[102,85]:[126,88]):[79,109]
   const mx=x+dir*Math.min(height*forward/256/aspect,Math.abs(targetX-x)*.8)
   const my=y-height*up/256
-  const dx=targetX-mx,dy=targetY-my
+  const dx=(targetX-mx)*aspect,dy=targetY-my
   ctx.save()
-  ctx.translate(mx,my)
+  effectOrigin(mx,my)
   ctx.rotate(Math.atan2(dy,dx))
   if(!reducedMotion.matches){
     ctx.globalAlpha=1-f
@@ -582,7 +600,7 @@ function projectile(s,t){
   const dx=s.v.x-s.x,dy=s.v.y-54-s.y
   const arc=s.u.role==='Archer'||s.u.sniper?54:16
   const x=s.x+dx*f,y=s.y+dy*f-4*arc*f*(1-f)
-  ctx.save();ctx.translate(x,y)
+  ctx.save();effectOrigin(x,y)
   if(s.u.armored){
     ctx.translate(0,45)
     glow(0,0,64,'#ff4330')
@@ -590,7 +608,7 @@ function projectile(s,t){
     for(let i=-2;i<=2;i++)streak(i*9,0,i*12,-65+Math.abs(i)*17,.16,'#ff622b')
     ctx.restore();return
   }
-  ctx.rotate(Math.atan2(dy-4*arc*(1-2*f),dx))
+  ctx.rotate(Math.atan2(dy-4*arc*(1-2*f),dx*aspect))
   if(s.u.enemy){enemyProjectile(s.u,f);ctx.restore();return}
   if(s.u.element==='Water'){
     glow(0,0,36,'#1fcaff')
@@ -661,8 +679,10 @@ function castEffect(e,age,events){
     if(age<e.duration&&!reducedMotion.matches){
       const f=age/e.duration,x=e.x+(e.target.x-e.x)*f
       const y=e.y+(e.target.y-e.y)*f-85-70*Math.sin(f*Math.PI)
-      glow(x,y,46,'#28e5ff')
-      sparkle(x,y,21,'#fffaad')
+      ctx.save();effectOrigin(x,y)
+      glow(0,0,46,'#28e5ff')
+      sparkle(0,0,21,'#fffaad')
+      ctx.restore()
     }
     return
   }
@@ -670,8 +690,10 @@ function castEffect(e,age,events){
     if(age<.42&&!reducedMotion.matches){
       const x=e.x-e.dir*30/aspect,y=e.y-103
       const pulse=Math.sin(Math.PI*age/.42)
-      glow(x,y,42*pulse,'#62efbe')
-      sparkle(x,y,23*pulse,'#ffe9a6')
+      ctx.save();effectOrigin(x,y)
+      glow(0,0,42*pulse,'#62efbe')
+      sparkle(0,0,23*pulse,'#ffe9a6')
+      ctx.restore()
     }
     return
   }
@@ -821,7 +843,7 @@ function burst(e,age){
   }
   ctx.restore()
 }
-function banner(e,age,boss){
+function banner(e,age,y){
   const h=e.unit,artwork=h.art.portrait,{tier}=abilityStyle(e)
   if(tier===1){
     if(age<.74)label(e.text,clamp(e.x,124,1076),e.y-168,'#ffe4ac',22)
@@ -829,7 +851,7 @@ function banner(e,age,boss){
   }
   ctx.save()
   ctx.globalAlpha=clamp(Math.min(age*9,(1.09-age)*6),0,1)
-  ctx.translate(600,boss?156:107)
+  ctx.translate(600,y)
   ctx.scale(Math.min(1.25,1/aspect),Math.min(1.25*aspect,1))
   if(tier===2)ctx.scale(.84,.84)
   if(tier>=3&&!reducedMotion.matches){
@@ -881,13 +903,20 @@ function roomAtmosphere(room,t){
   ctx.restore()
 }
 function drawScene(game,canvas,t=game.time,ending){
-  aspect=(canvas.clientWidth/1200)/(canvas.clientHeight/580)||1
-  const resolution=Math.max(1,Math.min(2,Math.ceil(canvas.clientWidth*devicePixelRatio/1200)))
-  if(canvas.width!==1200*resolution){
-    canvas.width=1200*resolution;canvas.height=580*resolution
-    ctx.scale(resolution,resolution)
-  }
-  ctx.clearRect(0,0,1200,580)
+  // The canvas covers the whole arena. Only the combat lanes use the compact portrait layout.
+  const view=canvas.getBoundingClientRect()
+  const field=canvas.id==='field'?battleBounds.getBoundingClientRect():view
+  const width=view.width||1200,height=view.height||580,laneHeight=field.height||height
+  portraitBattle=canvas.id==='field'&&phonePortrait.matches
+  aspect=(width/1200)/(laneHeight/580)
+  const resolution=Math.max(1,Math.min(2,Math.ceil(width*devicePixelRatio/1200)))
+  const pixels=Math.round(580*resolution*height/laneHeight)
+  if(canvas.width!==1200*resolution)canvas.width=1200*resolution
+  if(canvas.height!==pixels)canvas.height=pixels
+  ctx.resetTransform()
+  ctx.clearRect(0,0,canvas.width,canvas.height)
+  const sy=pixels/height
+  ctx.setTransform(resolution,0,0,sy*laneHeight/580,0,sy*(field.top-view.top))
   roomAtmosphere(game.stage.room,t)
   const depth=u=>{
     if(circling(u,t))return cutPose(u,t-u.since).y
@@ -964,8 +993,8 @@ function drawScene(game,canvas,t=game.time,ending){
     if(e.kind==='hit'&&e.source.enemy&&!e.dot&&!e.pulse)enemyImpact(e,t-e.at)
     if(e.healer&&t-e.at<.5){
       const f=(t-e.at)*2
-      glow(e.healer.x,e.healer.y-62,66,rgba('#68ffcf',1-f))
-      glow(e.x,e.y-62,88,rgba('#68ffcf',1-f))
+      arenaGlow(e.healer.x,e.healer.y-62,66,rgba('#68ffcf',1-f))
+      arenaGlow(e.x,e.y-62,88,rgba('#68ffcf',1-f))
     }
     if(e.kind==='rocco')roccoFlight(e,t-e.at)
     if(e.kind==='collapse')gravityCollapse(e,t-e.at)
@@ -977,7 +1006,6 @@ function drawScene(game,canvas,t=game.time,ending){
   for(const e of game.events)if(['hit','heal','parry'].includes(e.kind))burst(e,t-e.at)
   const panels=[]
   if(game.hudPanels){
-    const field=canvas.getBoundingClientRect()
     for(const panel of game.hudPanels){
       const r=panel.getBoundingClientRect()
       panels.push({left:(r.left-field.left)*1200/field.width,right:(r.right-field.left)*1200/field.width,
@@ -991,6 +1019,7 @@ function drawScene(game,canvas,t=game.time,ending){
     if(age>(e.rapidHit?.55:1)||e.kind==='ultimate')continue
     ctx.save()
     ctx.globalAlpha=clamp(1.7-age*2,0,1)
+    const damageY=portraitBattle&&e.n&&e.unit?e.y-heightOf(e.unit)-24:null
     if(e.kind==='raiseKnight'){
       label(e.unit.name,e.unit.x,e.unit.y-heightOf(e.unit)-14,e.color,18)
     }else if(e.kind==='skill'||e.kind==='parry'||e.kind==='intercept'||e.kind==='evade'){
@@ -999,14 +1028,14 @@ function drawScene(game,canvas,t=game.time,ending){
       ctx.globalAlpha=clamp(((e.cut?.36:.55)-age)*7,0,1)
       const offset=e.cut?74:42
       label(e.n+(e.critical?'!':''),clamp(e.x+(e.rapidHit%2?offset:-offset),42,1158),
-        e.y-85-age*(e.cut?240:190),e.critical?'#ffdf70':'#ffe3f5',e.critical?31:25)
+        (damageY??e.y-85)-age*(e.cut?240:190),e.critical?'#ffdf70':'#ffe3f5',e.critical?31:25)
     }else if(e.n){
       const lane=lanes.get(e.unit)||0
       lanes.set(e.unit,lane+1)
       const x=clamp(e.x+((lane%2?1:-1)*(39+age*36)),36,1164)
       const color=e.kind==='heal'?'#88ffb4':e.critical?'#ffca44':e.unit.enemy?'#fff8c6':'#ff9279'
       const text=e.kind==='heal'?(e.potion?'Potion +':'+')+e.n:e.n+(e.critical?'!':'')
-      label(text,x,e.y-60-age*80-(lane%3)*18,color,(e.critical||e.ult?35:24)+Math.max(0,1-age*6)*10)
+      label(text,x,(damageY??e.y-60)-age*80-(lane%3)*18,color,(e.critical||e.ult?35:24)+Math.max(0,1-age*6)*10)
     }
     ctx.restore()
   }
@@ -1021,7 +1050,7 @@ function drawScene(game,canvas,t=game.time,ending){
     shade.addColorStop(1,'#03091bc9')
     ctx.globalAlpha=Math.min(1,progress*6)
     ctx.fillStyle=shade
-    ctx.fillRect(-1200*aspect,-700,2400*aspect,1400)
+    shadeArena()
     const wave=1-(1-progress)**4
     const radius=38+104*wave
     ctx.globalAlpha=(1-wave)*.95
@@ -1029,7 +1058,12 @@ function drawScene(game,canvas,t=game.time,ending){
     ctx.restore()
     return
   }
-  if(ult)banner(ult,t-ult.at,game.stage.boss)
+  if(ult){
+    // Tall phones have room between the HUD and the highest spell effects.
+    const hudBottom=Math.max((view.top-field.top)*580/laneHeight,...panels.map(p=>p.bottom))
+    const bannerY=hudBottom<-120?hudBottom/2:game.stage.boss?156:107
+    banner(ult,t-ult.at,bannerY)
+  }
   const pulse=game.events.findLast(e=>e.kind==='pulse')
   if(pulse&&t-pulse.at<.85){
     label((pulse.charged?'2× ':'')+pulseName(pulse.unit),600,236,'#fff0ae',30)

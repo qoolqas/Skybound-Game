@@ -8,6 +8,7 @@ const fs=require('node:fs')
  const browser=await chromium.launch({channel:'chrome',headless:true})
  try{
  const page=await browser.newPage({viewport:{width:1366,height:768}})
+ await page.addInitScript(()=>localStorage.setItem('skybound-spire.language','en'))
  const errors=[]
  page.on('pageerror',e=>{errors.push(e);console.log(e)})
  const snap=async name=>{
@@ -242,7 +243,8 @@ const fs=require('node:fs')
  await page.waitForTimeout(1150); await snap('arena')
  assert.deepEqual(await page.locator('.command:has(.auto)').evaluateAll(nodes=>nodes.map(n=>n.id)),['u0','u2'])
  assert.equal(await page.locator('[data-do="guard"]').count(),0)
- await click('pause')
+ assert.equal(await page.getAttribute('[data-do=auto]','aria-pressed'),'true')
+ await play('auto|pause')
  assert.match(await page.locator('dialog').innerText(),/Enemy targets/)
  await play('resume|skill 0|speed')
  assert.ok(await page.locator('[data-do="skill 0"]').isDisabled())
@@ -471,7 +473,7 @@ const fs=require('node:fs')
  await play('close|tower|challenge')
  const target=await page.evaluate(()=>{
    p.autoBattle=true;stage=stageFor(p,10);startBattle();cancelAnimationFrame(frame)
-   const r=canvas.getBoundingClientRect(),enemy=game.foes[1]
+   const r=battleBounds.getBoundingClientRect(),enemy=game.foes[1]
    return {x:r.left+enemy.x*r.width/1200,y:r.top+(enemy.y-55)*r.height/580}
  })
  const select=async id=>page.locator('#u'+id+' .unit').click()

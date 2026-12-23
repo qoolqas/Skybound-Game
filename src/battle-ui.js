@@ -1,5 +1,14 @@
 'use strict'
-const canvas=$('#field')
+const canvas=$('#field'),battleBounds=$('#battleBounds')
+const phonePortrait=matchMedia('(pointer:coarse) and (max-width:600px) and (orientation:portrait)')
+function updateBattleLayout(){
+  battleBounds.classList.toggle('phonePortrait',phonePortrait.matches)
+}
+phonePortrait.addEventListener('change',updateBattleLayout)
+updateBattleLayout()
+function targetCenterY(u){
+  return u.y-(phonePortrait.matches?heightOf(u)*.45:55)
+}
 function selectHero(hero){
   if(!hero?.hp||game.result||paused)return
   game.selectedHero=game.selectedHero===hero?null:hero
@@ -8,9 +17,9 @@ function selectHero(hero){
 }
 canvas.addEventListener('click',e=>{
   if(!game||game.result||paused)return
-  const r=canvas.getBoundingClientRect()
+  const r=battleBounds.getBoundingClientRect()
   const x=(e.clientX-r.left)*1200/r.width,y=(e.clientY-r.top)*580/r.height
-  const distanceTo=m=>Math.hypot((m.x-x)*r.width/1200,(m.y-55-y)*r.height/580)
+  const distanceTo=m=>Math.hypot((m.x-x)*r.width/1200,(targetCenterY(m)-y)*r.height/580)
   const hero=game.selectedHero
   const pool=hero?.hp?game.foes:game.allies
   const nearest=living(pool).sort((a,b)=>distanceTo(a)-distanceTo(b))[0]
@@ -105,15 +114,13 @@ function startBattle(){
   lastTime=performance.now()
   frame=requestAnimationFrame(loop)
 }
-function loop(now){
-  if(!game||paused)return
-  const dt=clamp((now-lastTime)/1000,0,.1)
-  lastTime=now
+function advanceBattle(now,dt,background){
   game.step(battleDelta(now,dt)*p.speed)
   if(game.events.some(e=>e.potion&&!e.played))save()
   for(const e of game.events){
     if(e.played)continue
     e.played=true
+    if(background)continue
     if(!reducedMotion.matches){
       if(e.kind==='pulse')impactUntil=now+175
       if(e.kind==='ultimate')slowUntil=now+abilityStyle(e).slow
@@ -125,14 +132,40 @@ function loop(now){
     }
     playEffect(e)
   }
+  return !game.result&&tutorial.battle(game)
+}
+let backgroundTimer
+function loop(now,visibilityChanged=false){
+  clearTimeout(backgroundTimer)
+  if(!game||paused||game.result||tutorial.holding)return
+  // Background timers can fire seconds apart. Keep potion saves and tutorial
+  // checks frequent even when catching up after a suspended tab.
+  const hidden=document.hidden
+  if(!hidden&&!visibilityChanged)lastTime=Math.max(lastTime,now-100)
+  const until=Math.max(now,lastTime)
+  let held=false
+  do{
+    const next=Math.min(until,lastTime+100)
+    const dt=(next-lastTime)/1000
+    lastTime=next
+    held=advanceBattle(next,dt,hidden||next<until)
+  }while(lastTime<until&&!held&&!game.result)
+  if(hidden&&!held&&!game.result){
+    backgroundTimer=setTimeout(()=>loop(performance.now()),250)
+    return
+  }
   paint()
   updateCommands()
-  if(!game.result&&tutorial.battle(game))return
+  if(held)return
   if(!game.result)frame=requestAnimationFrame(loop)
   else finish(now)
 }
+// Compare the source label, since the visible text may already be localized.
+const battleLabels=new WeakMap()
 function setText(node,text){
-  if(node.textContent!==text)node.textContent=text
+  if(battleLabels.get(node)===text)return
+  battleLabels.set(node,text)
+  node.textContent=text
 }
 function updateRanking(){
   if(game.time<game.rankAt&&!game.result)return
@@ -166,8 +199,12 @@ function updateCommands(){
     c.unit.setAttribute('aria-pressed',String(game.selectedHero===h))
     const focused=!!h.order?.hp
     c.unit.classList.toggle('focused',focused)
-    c.unit.title=focused?h.name+' → '+h.order.name:'Choose target for '+h.name
-    c.unit.ariaLabel=c.unit.title
+    const target=focused?h.name+' → '+h.order.name:'Choose target for '+h.name
+    if(c.targetLabel!==target){
+      c.targetLabel=target
+      c.unit.title=target
+      c.unit.ariaLabel=target
+    }
     if(c.parry){
       setText(c.parry,!h.hp?'KO':h.parryReady<=t?'Parry':(h.parryReady-t).toFixed(1)+'s')
       c.parry.parentElement.classList.toggle('spent',h.parryReady>t)
@@ -188,7 +225,8 @@ function updateCommands(){
     Survival:stage.swarm&&game.nextWave<stage.duration&&game.nextWave-t<=2?'Reinforcements · '+Math.ceil(game.nextWave-t)+'s':'Hold the line', 'Elite Hunt':'Defeat all elite guards', 'Boss Battle':game.foes[0].name,
     Silence:'Defeat the healer',Sealed:'Ultimates disabled',Blitz:'Clear before time runs out'
   }
-  setText($('#progress'),(stage.dungeon>=0?dailyPerformance(game).text:goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+p[stage.potion]:''))
+  const progress=(stage.dungeon>=0?dailyPerformance(game).text:goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+p[stage.potion]:'')
+  setText($('#progress'),progress)
   if(stage.dungeon===0){
     const b=game.foes[0]
     setText($('.boss span'),'Gorath · '+fmt(b.hp)+' HP · '+game.breaks+' breaks'+(b.rage?' · Rage':''))
@@ -242,12 +280,13 @@ function finish(now=performance.now()){
   const previous=new Set(questBook(p).filter(canClaimQuest).map(q=>q.id))
   const goals=trackedRows()
   recordQuestBattle(p,game)
+  if(won)ended.growth=game.allies.map(h=>growthBefore(h.id))
   const drop=won&&complete(p,stage)
   tutorial.completed(won,stage)
   ended.newQuests=questBook(p).filter(q=>canClaimQuest(q)&&!previous.has(q.id))
   ended.goalChanges=trackedRows().flatMap(t=>{
     const before=goals.find(old=>old.key===t.key)
-    return before&&before.progress!==t.progress?[t.name+' · '+before.progress+' → '+t.progress]:[]
+    return before&&before.progress!==t.progress?[`<span>${t.name}</span> · <span>${before.progress}</span> → <span>${t.progress}</span>`]:[]
   })
   save()
   const hit=decidingHit(ended,won)
@@ -282,7 +321,7 @@ function finish(now=performance.now()){
 }
 function defeatPanel(){
   const report=game.advice=defeatAdvice(p,game)
-  return `<section class="defeatCause"><h3>${report.cause}</h3><p>${report.detail}</p></section>
+  return `<section class="defeatCause"><h3>${report.cause}</h3><p>${report.facts.map(f=>'<span>'+f+'</span>').join(' ')}</p></section>
     ${report.tips.length?`<section class="defeatTips"><h3>Before your next attempt</h3>
       ${report.tips.map((tip,i)=>list(tip.text,btn(tip.label+' ›','advice '+i,'sub'))).join('')}
     </section>`:''}`
@@ -292,8 +331,10 @@ function showResult(won,drop){
   soundscape.select(musicScene(stage),true)
   soundscape.cue(won?'win':'loss')
   panel(game.result,`<div class="lumiHint">${p.lumi?.hidden?'':lumi.portrait(!won?'worried':stage.accessory?'gem':stage.boss?'excited':'proud')}<h3>${stage.name} · ${game.time.toFixed(1)}s</h3></div>
+    ${won?growthReport(game.growth):''}
+    ${won&&stage.first&&stage.floor===1&&stage.dungeon<0?welcomePrompt():''}
     <p>${game.kills} enemies defeated · ${game.parries} auto-parries</p>
-    ${game.newQuests?.length?'<small>✦ Quests completed · '+game.newQuests.map(q=>q.name).join(' · ')+'</small>':''}
+    ${game.newQuests?.length?'<details class="resultQuests"><summary>✦ <span>Quests completed</span> ('+game.newQuests.length+')</summary><ul>'+game.newQuests.map(q=>'<li>'+q.name+'</li>').join('')+'</ul></details>':''}
     ${game.goalChanges?.length?'<small>★ Tracked goals<br>'+game.goalChanges.join('<br>')+'</small>':''}
     ${won?'<div>'+rich(stage.loot)+'</div><b>+25 Adventurer XP · +'+progression.victoryExp(stage,p)+' EXP per party hero below cap</b>':defeatPanel()}
     ${stage.dungeon>=0?'<p>'+dailyPerformance(game).text+(won&&Object.keys(stage.extra).length?' · Included bonus '+rich(stage.extra):'')+'</p>':''}
@@ -311,11 +352,13 @@ function showResult(won,drop){
 function leaveBattle(){
   tutorial.clear()
   cancelAnimationFrame(frame)
+  clearTimeout(backgroundTimer)
   $('#arena .finalBlow')?.remove()
   if(game&&recordFatigue(p,game,true))save()
   game=null;paused=false
   soundscape.select('home')
   $('#home').hidden=false;$('#arena').hidden=true
+  window.spireAssets?.resume()
   modal.close();page=''
 }
 function resumeBattle(){
@@ -361,6 +404,7 @@ function battleControl(cmd,i){
   if(cmd==='pause'){
     tutorial.clear()
     paused=true;cancelAnimationFrame(frame)
+    clearTimeout(backgroundTimer)
     page='pause'
     soundscape.select(musicScene(stage),true)
     const targets=living(game.foes).map(m=>{
@@ -396,5 +440,9 @@ document.addEventListener('keydown',e=>{
     if(h)battleControl(e.shiftKey?'ult':'skill',h.id)
   }
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game)battleControl('pause')})
+document.addEventListener('visibilitychange',()=>{
+  if(!game||paused||game.result||tutorial.holding)return
+  cancelAnimationFrame(frame)
+  loop(performance.now(),true)
+})
 

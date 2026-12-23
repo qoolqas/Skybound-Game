@@ -7,6 +7,7 @@ const fs=require('node:fs')
   const browser=await chromium.launch({channel:'chrome'})
   try{
     const page=await browser.newPage({viewport:{width:1366,height:768},hasTouch:true})
+    await page.addInitScript(()=>localStorage.setItem('skybound-spire.language','en'))
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.setDefaultTimeout(10000)

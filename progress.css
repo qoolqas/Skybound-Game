@@ -145,11 +145,14 @@ details summary{color:#bce5ff;cursor:pointer}
 
 /* Star Summon */
 .starGate,.summonFilm,.summonResults .body{background:url(assets/summon.webp) center/cover}
-.starGate{position:relative;display:flex;align-items:end;height:clamp(145px,31vh,340px);border:1px solid #ddb779;border-radius:10px;overflow:hidden}
-.starGate>div{width:100%;padding:40px 24px 14px;background:linear-gradient(transparent,#030922db);text-shadow:0 2px 7px #041035}
+.starGate{position:relative;display:flex;align-items:end;height:max-content;min-height:clamp(145px,31vh,340px);border:1px solid #ddb779;border-radius:10px;overflow:hidden}
+.starGate>div{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:14px;width:100%;padding:40px 24px 14px;background:linear-gradient(transparent,#030922db);text-shadow:0 2px 7px #041035}
 .starGate small{font-weight:700;letter-spacing:.28em}
 .starGate h3{font-size:clamp(24px,3vw,38px);margin:6px 0}
-.rates,.summonActions{display:flex;gap:18px;flex-wrap:wrap}
+.summonActions{display:grid;justify-items:end;gap:8px;margin-left:auto;color:var(--gold)}
+.summonActions .cluster{justify-content:end;gap:8px}
+.summonActions button{text-shadow:none}
+.rates{display:flex;gap:18px;flex-wrap:wrap}
 .rates{font-weight:600;font-size:.95em}
 .welcomePull .between{flex-wrap:wrap}
 .welcomePull .meter{display:block;width:100%;height:6px;margin:10px 0}
@@ -203,8 +206,12 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
   .starArrival h2{text-align:center}
   .starGate>div{padding:36px 12px 12px}
   .rates{gap:10px;font-size:12px}
-  .summonActions{gap:10px}
-  .summonActions button{font-size:13px}
+  .summonActions button{font-size:13px;padding:.75em .55em}
+}
+
+@media(max-width:360px){
+  .summonActions button{font-size:12px;padding:.9em .35em}
+  .rates{gap:6px}
 }
 
 .menu .dockHelm{object-fit:contain;filter:drop-shadow(0 2px 4px #142040)}

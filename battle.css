@@ -3,6 +3,7 @@
   position:fixed;inset:0;overflow:hidden;
   background:#0a1730;display:grid;grid-template-rows:1fr var(--bar)
 }
+#battleBounds{position:absolute;inset:0 0 var(--bar);pointer-events:none}
 #field {
   display:block;width:100%;height:100%;min-height:0;min-width:0;
   background:linear-gradient(#0816348a,transparent 27%,transparent 85%,#08163855),var(--arena-art,url(assets/arena.webp)) center/100% 100%
@@ -99,7 +100,10 @@
 @media(max-aspect-ratio:1/1){
   #arena{--bar:222px}
   #arena:before{content:"";position:absolute;inset:0 0 var(--bar);background:linear-gradient(#04163266,transparent 35%),var(--arena-art,url(assets/arena.webp)) center bottom/cover}
-  #field{position:absolute;bottom:calc(var(--bar) + 4vh);height:min(82vw,100% - var(--bar) - 4vh);background:none}
+  #battleBounds{top:auto;bottom:calc(var(--bar) + 4vh);height:min(82vw,100% - var(--bar) - 4vh)}
+  /* Reserve headroom for the objective and boss gauges on shorter phones. */
+  #battleBounds.phonePortrait{height:min(102vw,100% - var(--bar) - 4vh,max(82vw,100% - var(--bar) - 4vh - 60px))}
+  #field{position:relative;background:none}
   #commands{grid-row:2;position:relative}
 }
 @media(max-width:760px){

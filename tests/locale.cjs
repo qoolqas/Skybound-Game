@@ -1,0 +1,92 @@
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+
+;(async()=>{
+  const browser=await chromium.launch({channel:'chrome'})
+  try{
+    for(const width of [390,1366]){
+      const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'})
+      const errors=[]
+      page.on('pageerror',e=>errors.push(e.message))
+      page.setDefaultTimeout(5000)
+      const click=key=>page.locator('[data-do="'+key+'"]:visible').last().click()
+      const title=()=>page.textContent('#modal h2')
+      await page.goto(pathToFileURL(path.resolve('index.html')).href)
+      assert.equal(await page.getAttribute('html','lang'),'id')
+      assert.equal(await page.textContent('#login'),'Masuk')
+      await page.click('#guest')
+      assert.match(await page.textContent('.words'),/menebang pohon ek/)
+      await page.click('[data-vn="off"]')
+      await page.evaluate(()=>{p.seenUpdate=releaseNotes.id;save()})
+      await click('settings')
+      assert.equal(await title(),'Pengaturan')
+      assert.equal(await page.getAttribute('[data-do="language id"]','aria-pressed'),'true')
+      assert(await page.locator('#modal .body').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+      await click('language en')
+      assert.equal(await title(),'Settings')
+      await page.reload()
+      assert.equal(await page.textContent('#login'),'Log in')
+      await page.goto(pathToFileURL(path.resolve('index.html')).href+'?guest')
+      assert.equal(await page.getAttribute('html','lang'),'en')
+      assert.equal(await page.textContent('#floor'),'Floor 1')
+      assert.match(await page.evaluate(()=>SpireLocale.text(Object.values(definitions).find(h=>h.name==='Lumien').lore)),/^When the observatory/)
+      await click('settings')
+      await click('language id')
+      await click('close')
+      await page.reload()
+      assert.equal(await page.getAttribute('html','lang'),'id')
+      assert.equal(await page.textContent('#floor'),'Lantai 1')
+      assert.equal(await page.textContent('#dock [data-do="gear"]'),'Perlengkapan')
+      assert.equal(await page.textContent('#quick [data-do="summon"]'),'Summon')
+      await click('summon')
+      assert.match(await page.innerText('#modal'),/Summon ×1 .*Summon ×10/s)
+      await click('close')
+      assert(await page.evaluate(()=>Object.values(definitions).every(h=>{
+        const quote='“'+h.line+'”'
+        return SpireLocale.text(h.lore)!==h.lore&&SpireLocale.text(quote)!==quote
+      })))
+      assert(await page.evaluate(()=>Array.from({length:60},(_,i)=>stageFor(p,i+1).hint)
+        .every(hint=>SpireLocale.text(hint)!==hint)))
+      await click('inventory')
+      assert.equal(await page.getAttribute('#bagSearch','placeholder'),'Cari barang')
+      await click('close')
+      await click('heroes')
+      await click('hero '+await page.evaluate(()=>ownedIds()[0]))
+      assert.match(await page.innerText('#modal'),/Heartwood Chop/)
+      assert.match(await page.innerText('#modal'),/Ia membelah pohon ek/)
+      assert.match(await page.innerText('#modal'),/Bacok satu musuh/)
+      assert.deepEqual(await page.evaluate(()=>Object.values(definitions).flatMap(h=>
+        [h.skillReferences.active,h.skillReferences.ultimate,h.passiveReference]
+          .filter(skill=>SpireLocale.text(skill.name)!==skill.name).map(skill=>skill.name))),[])
+      assert.match(await page.innerText('#modal'),/Statistik tempur/)
+      await click('close')
+      await click('tower')
+      await click('challenge')
+      assert.match(await page.innerText('#modal'),/Kalahkan Goblin dan Dire Wolf/)
+      await click('fight')
+      await page.waitForFunction(()=>document.querySelector('#progress')?.textContent.includes('musuh'))
+      await click('pause')
+      assert.equal(await title(),'Pertempuran dijeda')
+      await page.evaluate(()=>{
+        game.result='Defeat'
+        stage.type='Defense'
+        game.allies[0].hp=0
+        game.firstKO={id:game.allies[0].id,at:11.4,source:'Goblin',attack:'Attack'}
+        grantHero(p,'zarek')
+        game.newQuests=['Mossy Ruins','Cast ultimates in victories','Armed for Battle','On Patrol','Unleashed','Steady Hands'].map(name=>({name}))
+        showResult(false)
+      })
+      assert.match(await page.innerText('.defeatCause'),/Semua hero harus bertahan hidup. Dain gugur pada detik ke-11,4 akibat serangan biasa dari Goblin/)
+      assert.match(await page.innerText('.defeatTips'),/Zarek .*di baris belakang/)
+      assert.match(await page.innerText('.defeatTips'),/Biaya 2 Tome/)
+      assert.match(await page.innerText('.resultQuests'),/Misi selesai \(6\)/)
+      await page.locator('.resultQuests summary').click()
+      assert.match(await page.innerText('.resultQuests'),/Reruntuhan Berlumut.*Gunakan ultimate.*Siap Tempur.*Berpatroli.*Lepas Kendali.*Tangan Terampil/s)
+      assert.deepEqual(errors,[])
+      await page.close()
+      console.log('Localization passed at width '+width)
+    }
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

@@ -4,9 +4,11 @@ let pendingPull=null
 function summonPanel(){
   const left=p.pityRemaining,odds=summonOdds(p),eliteLeft=summonRules.eliteLimit-p.eliteMisses
   panel('Star Summon',`<section class="starGate">
-    <div><small>SKYBOUND SPIRE</small><h3>Call beyond the Spire</h3>
+    ${p.events?.tickets?action('Use ×10 ticket','ticketPull'):''}
+    <div><div><small>SKYBOUND SPIRE</small><h3>Call beyond the Spire</h3>
     <small>Next pull</small><div class="rates">${odds.map((n,i)=>`<span style="color:${summonColors[i+1]}">${'★'.repeat(i+1)}　${n}%</span>`).join('')}</div></div>
-    </section>
+    <div class="summonActions">${rich({gems:p.gems})}<div class="cluster">${[1,10].map(n=>action('Summon ×'+n+' · '+fmt(n*summonRules.price),'pull '+n,p.gems<n*summonRules.price)).join('')}</div></div>
+    </div></section>
     <div class="welcomePull">${heading('Guaranteed 3★ or higher',left===1?'Next pull!':left+' pulls left')}
       ${bar(100*(1-left/summonRules.interval))}
       <p>Every 10th pull guarantees a random 3★ or better. Singles and ×10 share progress. Early drops never reset it.</p></div>
@@ -21,14 +23,14 @@ function summonPanel(){
         return `<tr><th scope="row">${star}★</th><td>${basePercent}%</td><td>${growthPercent}%</td><td>${progression.caps[star].at(-1)}</td></tr>`
       }).join('')}</tbody></table>
     <small>Base applies to HP, ATK, DEF and healing. Growth adds a share of starting stats each level before Ascension. Stars are permanent.</small>
-    ${[4,3,2,1].map(star=>'<p>'+star+'★ · '+poolFor(p,star).map(h=>h.name).join(', ')+'</p>').join('')}</details>
-    <div class="between summonActions">${rich({gems:p.gems})}<div class="cluster">${[1,10].map(n=>action('Summon ×'+n+' · '+fmt(n*summonRules.price),'pull '+n,p.gems<n*summonRules.price)).join('')}</div></div>`,'',true)
+    ${[4,3,2,1].map(star=>'<p>'+star+'★ · '+poolFor(p,star).map(h=>h.name).join(', ')+'</p>').join('')}</details>`,'',true)
   modal.classList.add('summonPanel')
 }
-function pullHeroes(count){
+function pullHeroes(count,ticket=false){
   if(page!=='summon')return
-  const results=summon(p,count)
+  const results=summon(p,count,Math.random,ticket)
   if(!results.length)return toast('Not enough Diamonds')
+  if(p.tutorial?.seen)p.tutorial.seen.summon=true
   for(const roll of results)if(roll.label==='New hero')p.heroes[roll.id].arrivedAt=Date.now()
   // Commit the roll before the cinematic. Skip and replay of the UI never reroll.
   save()

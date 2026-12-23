@@ -19,6 +19,7 @@ function toast(message){
 function save(){
   if(claimingMail)return
   refresh(p)
+  recordLogin(p)
   updateBag()
   const book=questBook(p)
   updateTargets(book)
@@ -29,6 +30,7 @@ function save(){
   catch{toast('Local save unavailable · Playing in memory')}
   hud(book)
   if(!$('#town').hidden)updateMap(book)
+  window.spireAssets?.home(p)
 }
 const fmt=n=>n.toLocaleString('en-US')
 const icon=id=>'<img alt="" src="assets/i'+id+'.webp">'
@@ -37,15 +39,16 @@ const action=(label,doIt,disabled=false)=>btn(label,doIt,'gold',disabled)
 const rich=loot=>Object.entries(loot).map(([k,v])=>`<span class="loot" title="${keys[k]}">${resourceIcon(k)}${fmt(v)} ${v===1&&keys[k].endsWith('s')?keys[k].slice(0,-1):keys[k]}</span>`).join('')
 const bar=n=>`<i class="meter"><b style="width:${Math.min(100,n)}%"></b></i>`
 function hud(book=questBook(p)){
-  const menu=([name,id,target,dot])=>btn((target==='gear'?'<img class="dockHelm" src="assets/loot/skyward/12.webp" alt="">':icon(id))+name,target,'menu'+(dot?' dot':''))
+  const menu=([name,image,target,dot])=>btn(image+name,target,'menu'+(dot?' dot':''))
   $('#hud').innerHTML=btn(profileFace()+`<div class="who"><strong></strong><span><small>Lv. ${rank(p)}</small>${bar(p.xp%100)}</span></div>`,'profile','profile')+
    '<div class="wallet">'+['energy','gold','gems'].map(k=>btn(icon(icons[k])+fmt(p[k])+(k==='energy'?'/'+staminaCap:'')+'<i>+</i>','resource '+k,'resource')).join('')+
    `<button class="round" aria-label="Settings" data-do="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 1h4l.7 3 2 .9 2.7-1.5 2.8 3-1.7 2.5.6 1.7 2.9 1v3.3l-3 1-1 1.7 1.2 2.5-3 2.3-2.5-1.7-1.6.6-.8 2.6H9.5l-.8-3-1.8-.8-2.6 1.2-2.5-2.8 1.6-2.5-.6-1.7-2.7-1V10l3-1 .8-1.7L2.7 5l2.8-2.5L8 4l1.5-.6ZM12 7.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg></button></div>`
   $('.who strong').textContent=playerName()
   $('#floor').textContent='Floor '+nextFloor(p)
-  $('#quick').innerHTML=[['Quests',5,'quests',book.some(canClaimQuest)],['Dailies',6,'dailies'],['Summon',9,'summon'],['Mail',7,'mail',!p.mail||mailRows.some(m=>!m.claimed)]].map(menu).join('')
+  $('#quick').innerHTML=[['Quests',icon(5),'quests',book.some(canClaimQuest)],['Dailies',icon(6),'dailies'],['Summon','<img src="assets/summon-star.svg" alt="">','summon'],['Mail',icon(7),'mail',!p.mail||mailRows.some(m=>!m.claimed)]].map(menu).join('')
   $('#quick').insertAdjacentHTML('beforeend',btn(trophyIcon+'Ranks','hall power','menu hallMenu'))
-  $('#dock').innerHTML=[['Heroes',0,'heroes'],['Formation',1,'formation'],['Inventory',2,'inventory'],['Gear',3,'gear']].map(menu).join('')
+  $('#quick').insertAdjacentHTML('beforeend',menu(['Event',eventIcon,'events',eventReady(p,'journey')||eventReady(p,'login')]))
+  $('#dock').innerHTML=[['Heroes',icon(0),'heroes'],['Formation',icon(1),'formation'],['Inventory',icon(2),'inventory'],['Gear','<img class="dockHelm" src="assets/loot/skyward/12.webp" alt="">','gear']].map(menu).join('')
 }
 $('.motes').innerHTML=Array.from({length:30},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100+15}%;animation-delay:-${Math.random()*9}s"></i>`).join('')
 let page='',back='',stage,selected=null,gearSlot=0,quality=0,tier=1
@@ -104,7 +107,7 @@ function placeHero(dest,id){
   if(team[dest]===null&&!team.includes(id)&&team.filter(k=>k!==null).length>=5)
     return toast('Party full · Select a hero to replace')
   const transfer=owner>=0&&owner!==p.preset
-  if(transfer&&!confirm('Move '+copyName(id)+' from Party '+(owner+1)+' to Party '+(p.preset+1)+'?'))return
+  if(transfer&&!confirm(SpireLocale.text('Move '+copyName(id)+' from Party '+(owner+1)+' to Party '+(p.preset+1)+'?')))return
   if(switchSlot(p,dest,id,transfer))finishPlacement()
 }
 function formationUnit(h,level){
@@ -237,6 +240,7 @@ function bossGearSummary(s){
 function briefing(){
   // Recompute the first-clear equipment class after formation edits.
   if(stage.dungeon<0)stage=stageFor(p,stage.floor)
+  window.spireAssets?.encounter(p,stage)
   const s=stage
   const tower=s.dungeon<0
   if(chosenPotion===undefined)chosenPotion=p.defaultPotion&&p[p.defaultPotion]?p.defaultPotion:null
@@ -286,8 +290,12 @@ function go(command){
   if(page==='heroes'&&cmd==='hero')collectionScroll=$('.collection').scrollTop
   if(cmd==='filter'||(cmd==='heroes'&&page!=='hero'))collectionScroll=0
   refresh(p)
+  if(p.events?.date!==p.date&&p.events?.days<7)save()
   if(!['plot','develop','locate','buy','hidePlot','pin'].includes(cmd))closePlot()
   switch(cmd){
+    case 'language':
+      SpireLocale.set(arg)
+      return go('settings')
     case 'hall':case 'hallPlayer':case 'hallBack':
       return hallAction(cmd,arg)
     case 'photoSave':case 'photoRemove':return changePhoto(cmd)
@@ -399,6 +407,7 @@ function go(command){
       if(!dismantleFragment(p,i))return
       save();go('stock frag-'+i);return toast('+'+heroFor(i).originStar*3+' shards')
     case 'train':case 'ascend':case 'resonateUp':{
+      const previous=stats(p,i).power
       const scroll=page==='hero'?$('.body').scrollTop:0
       let message
       if(cmd==='train'){
@@ -412,7 +421,7 @@ function go(command){
         if(!resonate(p,i))return toast('Check matching fragments and rank')
         message='Resonance R'+v.resonanceRank+' · +'+progression.resonance[v.resonanceRank]*100+'%'
       }
-      save();go('hero '+i);$('.body').scrollTop=scroll;return celebrate(message)
+      save();go('hero '+i);$('.body').scrollTop=scroll;return celebrate(message+powerChange(previous,stats(p,i).power))
     }
     case 'ownedOnly':ownedOnly=!ownedOnly;return go('heroes')
     case 'filter':collectionFilter=arg;return go('heroes')
@@ -494,16 +503,25 @@ function go(command){
       heroEquipment(i)
       return celebrate(changed+' equipped · +'+fmt(gain)+' Power')
     }
-    case 'wear':case 'unwear':
+    case 'wear':case 'unwear':{
+      const previous=power(p)
       if(!equipItem(p,i,cmd==='wear'?j:null))return toast('Requires '+classLabel(p.gear[i]))
       if(gearTarget===null)equipmentBack=page==='craftedItem'?'resumeForge':'gear'
-      save();go('equip '+(gearTarget??j));return celebrate(cmd==='wear'?'Equipped to '+copyName(j):'Returned to Gear')
+      save();go('equip '+(gearTarget??j))
+      return celebrate((cmd==='wear'?eventText('Equipped to ','Dipasang pada ')+copyName(j):eventText('Returned to Gear','Dilepas'))+powerChange(previous,power(p),true))
+    }
     case 'build':return startConstruction(i)
     case 'brew':
       if(!brew(p,arg))return toast('Check materials and workshop level')
       p.targets=p.targets.filter(t=>t!=='brew:'+arg)
       save();go(page==='prepare'?'prepare':'alchemy');return celebrate(potions[arg].name+' +1')
     case 'pull':return pullHeroes(i)
+    case 'ticketPull':return pullHeroes(10,true)
+    case 'events':return showEvents(arg)
+    case 'eventClaim':return claimEvent(arg,b)
+    case 'welcomeRoute':
+      if(game){leaveBattle();enterCity()}
+      return go(p.mail?'summon':'mail')
     case 'skipSummon':return revealPull()
     case 'repeatFloor':
       if(page!=='result'||game?.result!=='Victory'||stage.dungeon>=0)return
@@ -568,7 +586,12 @@ function go(command){
       $('#profileUsername').textContent=playerName()
       return
     case 'account':return SpireAccount.leave()
-    case 'settings':return panel('Settings',`${audioControls()}
+    case 'settings':return panel('Settings',`<section class="languageChoice">
+      <h3>Language</h3><div class="cluster" role="group" aria-label="Language">
+      ${[['id','Bahasa Indonesia'],['en','English']].map(([code,label])=>
+        `<button lang="${code}" class="sub ${SpireLocale.language===code?'active':''}" aria-pressed="${SpireLocale.language===code}" data-do="language ${code}">${label}</button>`).join('')}
+      </div></section>${audioControls()}
+      <p>Skybound Spire v${document.querySelector('meta[name="game-version"]').content}</p>
       ${btn('Lumi · Guide settings','lumi options','sub')}
       <h3>Battle controls</h3><p>Heroes move and attack automatically. Select a hero portrait, then tap an enemy to focus it even on Auto. Repeat to release. Ranged heroes move into range and may draw melee attacks. Breakers drain double stagger. At 0 stagger a boss is interrupted and takes 15% extra damage for 2.5s. Toggle Auto to cast skills and ultimates, or use 1–5 for skills and Shift + 1–5 for ultimates. Only Tanks and Warriors auto-parry. Their shield shows the cooldown. A successful parry blocks 75% of the hit on every floor. Press Esc for tactics and pause.</p>
       <p id="saveStatus">${SpireAccount.status()}</p>
@@ -616,14 +639,14 @@ function renderMail(){
   const controls=SpireAccount.online?heading(claimingMail?'Claiming…':loadingMail?'Checking…':count+' unclaimed',
     btn('Refresh','mail','sub',disabled)+action('Claim All','claimMail all',disabled||!count)):''
   const rows=mailRows.map(m=>list(
-    '<div style="overflow-wrap:anywhere"><h3>'+safe(m.subject)+'</h3><small>'+safe(m.sender)+
-    ' · Expires '+new Date(m.expires_at).toLocaleString()+'</small><p style="white-space:pre-wrap">'+
+    '<div style="overflow-wrap:anywhere"><h3 translate="no">'+safe(m.subject)+'</h3><small><span translate="no">'+safe(m.sender)+'</span>'+
+    ' · Expires '+new Date(m.expires_at).toLocaleString()+'</small><p translate="no" style="white-space:pre-wrap">'+
     safe(m.body)+'</p>'+rich(m.rewards)+'</div>',
     action(m.claimed?'Claimed':Object.keys(m.rewards).length?'Claim':'Read','claimMail '+m.id,disabled||!!m.claimed)
   )).join('')
-  panel('Mail',controls+(mailError?'<p>Cloud mail unavailable. Refresh to retry.</p>':'')+rows+
+  panel('Mail',controls+(mailError?'<p>Cloud mail unavailable. Refresh to retry.</p>':'')+(p.mail?welcomePrompt():'')+
     list(icon(7)+'<h3>Welcome to Skybound Spire</h3><p>A gift for your first ascent.</p>'+rich(welcomeGift),
-      action(p.mail?'Claimed':'Claim','gift',p.mail||claimingMail)))
+      action(p.mail?'Claimed':'Claim','gift',p.mail||claimingMail))+rows)
   modal.classList.add('mailbox')
   modal.querySelector('.x').disabled=claimingMail
 }
@@ -687,6 +710,7 @@ setInterval(()=>{if(!modal.open&&!$('#home').hidden)save()},60000)
 setInterval(()=>{
   updateCityTimers()
   if(page==='quests'&&modal.open&&p.date!==day()){save();questPanel()}
+  if(page==='events'&&modal.open&&p.date!==day()){save();showEvents(eventTab)}
   if(page==='mine'&&modal.open)for(const node of modal.querySelectorAll('[data-shift]')){
     const job=p.heroes[node.dataset.shift].mine
     node.textContent=shiftTime(job)

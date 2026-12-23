@@ -62,7 +62,8 @@ const skyStory=(()=>{
   }
   function draw(){
     stop()
-    const rows=script(id,choice),[speaker,face,text]=rows[pos]
+    const rows=script(id,choice),[speaker,face,line]=rows[pos]
+    const text=window.SpireLocale?.text(line)??line
     const choose=!id&&pos===6
     const cast=id<2
     const hero=(name,k)=>'<img class="actor '+name+(speaker===name?' lit':'')+'" alt="'+name+'" src="assets/story/'+name.toLowerCase()+(speaker===name?face:k)+'.webp">'

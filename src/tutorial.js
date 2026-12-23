@@ -86,6 +86,7 @@ const tutorial=(()=>{
       if(onTap){clear();setTimeout(onTap,0)}
       return
     }
+    if(node&&t.route&&!holding&&e.target.closest('[data-do]')){skip();return}
     if(node){e.preventDefault();e.stopImmediatePropagation()}
     else clear()
   },true)
@@ -132,8 +133,8 @@ const tutorial=(()=>{
     const index=t.intro?0:t.story
     skyStory.play(index,()=>{
       t.intro=false;t.story=null;t.pos=t.answer=0
-      if(!index&&!p.clear){t.route=true;formationFilter=-1;enterCity();showUpdateNotes(()=>walk())}
-      else if(index){t.home=index;home()}
+      if(!index&&!p.clear){t.route=true;formationFilter=-1;enterCity();walk()}
+      else if(index>1){t.home=index;home()}
       save()
     },(pos,answer)=>{t.pos=pos;t.answer=answer;save()},t.pos,t.answer)
   }
@@ -165,11 +166,7 @@ const tutorial=(()=>{
       return
     }
     t.home=false;save()
-    if(index===1&&!p.quests.includes(0)){
-      questTab='Journey';questChapter=0;questFilter='All';go('quests')
-      coach(byCommand('claim 0'),'First Steps','Claim your first Journey reward. Other chapters have their own quest lists.',
-        [['Later',noop]],'happy',()=>{if(p.gems>=summonRules.price&&!seen.summon)teach('summon')})
-    }else cityTour()
+    if(index!==1)cityTour()
   }
 
   function resume(){
@@ -192,7 +189,7 @@ const tutorial=(()=>{
         const m=living(g.foes)[0]
         if(!g.selectedHero||!m)return restart(g)
         const point={contains:el=>el===canvas,getBoundingClientRect(){
-          const r=canvas.getBoundingClientRect(),x=r.left+m.x*r.width/1200,y=r.top+(m.y-55)*r.height/580
+          const r=battleBounds.getBoundingClientRect(),x=r.left+m.x*r.width/1200,y=r.top+targetCenterY(m)*r.height/580
           return {left:x-26,top:y-26,bottom:y+26,width:52,height:52}
         }}
         coach(point,'Choose an enemy','Tap the marked foe. Repeat the order to release focus, even on Auto.',[['Skip',()=>restart(g)]],'right')
@@ -295,7 +292,7 @@ const tutorial=(()=>{
     if(t.story)return play()
     if(t.home)return home()
     if(cityTour())return
-    if(tipShown)return
+    if(tipShown||p.clear<3)return
     const next=Object.keys(lessons).find(k=>!seen[k]&&lessons[k][3]())
     if(next){tipShown=true;teach(next)}
   }
@@ -332,6 +329,7 @@ const tutorial=(()=>{
     if(cmd==='skip')disable()
   }
   function start(){
+    if(t.intro&&!p.clear)p.seenUpdate=releaseNotes.id
     if(!t.off&&t.intro)play()
     else showUpdateNotes(resumeCity)
     setInterval(tick,800)

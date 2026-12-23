@@ -1,6 +1,7 @@
 # Build dan arsip rilis
 /dist/
 /dist-live/
+/.pages-build-*/
 /skybound-*.zip
 
 # Konfigurasi lokal
