@@ -13,7 +13,7 @@ const progression = {
   caps: [null,[20,25,30,35,40,45],[25,30,35,40,45,50],[30,35,40,45,50,55],
     [35,40,45,50,55,60],[40,45,50,55,60,65]],
   ascensionGrowth:.04,
-  resonance:[0,.01,.02,.03,.04,.05],
+  resonance:[0,.015,.03,.045,.06,.075],
   fragmentCosts:[1,1,2,2,3],
   skillMax:15,
   ascensionCost:(star,next)=>({gold:250*next*(next+1)*star,shards:2*star+next*(next-1)/2}),
@@ -93,8 +93,8 @@ const selfGuard={scope:'self',factor:.78,description:'Reduce own damage taken by
 const partyGuard={scope:'party',factor:.65,description:'Reduce party damage taken by 65% for 7s.'}
 const singleUltimate=(factor,description,extra={})=>({scope:'single',factor,description,...extra})
 const recruitUltimates={
-  nerissa:{energyCost:120,duration:2.5,factor:11,hymn:{start:1.5,initial:5,regen:1.5,ticks:4},
-    description:'Sing for 2.5s. Sweep the arena without damage, pushing foes 220 units, elites 110, and bosses or minibosses 55. Heal all allies for 5× Healing Power, then 1.5× each second for 4s.'},
+  nerissa:{energyCost:120,duration:2.5,factor:11,hymn:{start:1.5,range:900,initial:5,regen:1.5,ticks:4},
+    description:'Sing for 2.5s. Sweep the first 75% of the arena without damage, pushing foes 220 units, elites 110, and bosses or minibosses 55. Heal all allies for 5× Healing Power, then 1.5× each second for 4s.'},
   renji:singleUltimate(11,'Circle one nearby enemy and slash eight times. The cuts stop when the target falls.',
     {flurry:true,hits:8,delay:.22,interval:.1,duration:1.12}),
   zarek:singleUltimate(4,'Fire two pistol shots at one enemy. All allies attack 5% faster for 4s. Recasting refreshes the duration.',{
@@ -335,11 +335,76 @@ function ascend(p,id){
   return true
 }
 function addFragments(p,h,count=1){
-  const key=h.heroDefinitionId,stock=p.fragments[key]||0
-  const added=Math.min(count,Math.max(0,progression.fragmentCosts.slice(h.resonanceRank).reduce((a,b)=>a+b,0)-stock))
-  p.fragments[key]=stock+added
-  p.shards+=(count-added)*definitions[key].originStar*3
-  return added
+  const key=h.heroDefinitionId
+  p.fragments[key]=(p.fragments[key]||0)+count
+  return count
+}
+function dismantleFragment(p,id){
+  const key=p.heroes[id]?.heroDefinitionId
+  if(!(p.fragments[key]>=1))return false
+  p.fragments[key]--
+  p.shards+=definitions[key].originStar*3
+  return true
+}
+// Percentage of one level, indexed by fragment rarity then target rarity.
+const fusionRates=[[10,8,6,5],[20,16,12,10],[50,40,30,25],[100,80,60,50]]
+function fragmentExp(target,source){
+  const rate=fusionRates[definitions[source].originStar-1][definitions[target.heroDefinitionId].originStar-1]
+  return Math.round(progression.requiredExp(target.level)*rate/100)
+}
+function fusionLocked(p,key){
+  return p.fusionLocks?.[key]??(definitions[key].originStar>=3)
+}
+function fusionSources(p){
+  return Object.keys(p.fragments).filter(key=>p.fragments[key]>0&&Object.hasOwn(definitions,key))
+    .sort((a,b)=>definitions[a].originStar-definitions[b].originStar||a.localeCompare(b))
+}
+// Replay in stable rarity order so mixing fragments gives the same result in preview and on spend.
+function planFusion(p,id,selection,autoStars=[]){
+  const target=p.heroes[id]
+  if(!target||target.level>=capFor(target))return null
+  const next={...target},used={},sources=fusionSources(p),cap=capFor(next)
+  let exp=0,total=0,waste=0
+  function add(key){
+    const amount=fragmentExp(next,key)
+    const gain=next.level===cap-1?Math.min(amount,progression.requiredExp(next.level)-next.experience):amount
+    grantExperience(next,gain)
+    exp+=gain
+    waste+=amount-gain
+    used[key]=(used[key]||0)+1
+    total++
+  }
+  for(const key of Object.keys(selection)){
+    const n=selection[key]
+    if(!sources.includes(key)||fusionLocked(p,key)||!Number.isSafeInteger(n)||n<1||n>p.fragments[key])return null
+  }
+  for(const key of sources){
+    for(let i=0;i<(selection[key]||0);i++){
+      if(next.level>=cap)return null
+      add(key)
+    }
+  }
+  let plan={next,used,exp,total,waste}
+  // A newly selected lower rarity can move ahead of earlier picks.
+  // Recalculate in spend order before deciding whether another fragment is needed.
+  for(const key of sources){
+    if(!autoStars.includes(definitions[key].originStar)||fusionLocked(p,key))continue
+    while(plan.next.level===next.level&&next.level<cap&&(plan.used[key]||0)<p.fragments[key]){
+      const count=(plan.used[key]||0)+1
+      const candidate=planFusion(p,id,{...plan.used,[key]:count})
+      if(!candidate)break
+      plan=candidate
+    }
+  }
+  return plan
+}
+function fuseFragments(p,id,selection){
+  const plan=planFusion(p,id,selection)
+  if(!plan?.total)return false
+  for(const [key,n] of Object.entries(plan.used))p.fragments[key]-=n
+  const {level,experience}=plan.next
+  Object.assign(p.heroes[id],{level,experience})
+  return plan
 }
 function resonate(p,id){
   const h=p.heroes[id]

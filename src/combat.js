@@ -5,7 +5,11 @@ const weakest=side=>best(living(side),u=>1-u.hp/u.max)
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const TICK=1/60
-const waveFront=(age,ability)=>1200*clamp((age-ability.hymn.start)/(ability.duration-ability.hymn.start),0,1)
+function waveFront(age,{hymn,duration}){
+  const t=clamp((age-hymn.start)/(duration-hymn.start),0,1)
+  // Ease into the break without moving the crest past the last eligible foe.
+  return hymn.range*(t+t**4*(1-t))
+}
 const footprint=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.55)
 const usesFlintlock=u=>u?.heroDefinitionId==='scarlett'||u?.heroDefinitionId==='zarek'
 const daybreakMultiplier=(u,t)=>u.buff>t?1.05:1

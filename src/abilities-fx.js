@@ -320,6 +320,12 @@ function heavens(x,y,f){
   }
   ctx.restore()
 }
+// Atlas coordinates relative to the feet, shared by the glow and the incoming gems.
+const onslaughtAnchors={
+  0:[6,-198,94,-161],1:[-7,-201,98,-205],2:[-18,-207,85,-225],
+  12:[-18,-211,93,-219],13:[44,-168,117,-82]
+}
+const drawBack=.29,releaseLead=.085
 // Sample one timeline for the atlas, the light trails and the combat hit times.
 function drawOnslaught(u,age,w,h){
   const {barrage:b,delay}=u.skillReferences.ultimate
@@ -332,20 +338,29 @@ function drawOnslaught(u,age,w,h){
     const phase=progress%1,index=Math.floor(progress)
     const row=[[4,5,6,7],[8,8,9,7],[10,10,11,7]][index%3]
     cell=row[Math.min(3,Math.floor(phase*4))]
-    ctx.translate(Math.sin(phase*Math.PI)*23,Math.sin(index*3)*5)
+    ctx.translate(Math.sin(phase*Math.PI)*23-36,Math.sin(index*3)*5)
     ctx.save()
-    ctx.filter='sepia(1) saturate(5) hue-rotate(265deg)'
     for(let i=1;i<=2;i++){
-      ctx.globalAlpha=.38/i
-      draw(row[2],-21*i,(index%2?1:-1)*9*i)
+      ctx.filter=i===1?'sepia(1) saturate(5) hue-rotate(275deg)':'sepia(1) saturate(4)'
+      ctx.globalAlpha=.42/i
+      draw(row[2],-24*i,(index%2?1:-1)*10*i)
     }
     ctx.restore()
   }else{
     const left=delay-age
-    cell=left>.29?12:left>.085?13:left>-.17?14:15
-    if(cell===14)ctx.translate(36,0)
+    cell=left>drawBack?12:left>releaseLead?13:left>-.17?14:15
+    if(cell===14)ctx.translate(16,-16)
   }
   draw(cell)
+  if(onslaughtAnchors[cell]){
+    const [cx,cy,sx,sy]=onslaughtAnchors[cell]
+    ctx.scale(h/256,h/256)
+    const power=cell===13?clamp((drawBack+age-delay)/(drawBack-releaseLead),0,1):0
+    glow(cx,cy,30,'#fff3ae')
+    sparkle(cx,cy,16,'#fffdf4')
+    glow(sx,sy,33+power*43,'#ff98d5')
+    sparkle(sx,sy,22+power*34,'#fffcdf')
+  }
 }
 function diamondRing(e,age){
   const {start,count,interval}=e.barrage
@@ -369,30 +384,117 @@ function diamondRing(e,age){
   ctx.rotate(age*.95)
   oval(0,0,r,r,'#ffdd88',2)
   oval(0,0,r*.91,r*.91,'#fff4ed',1)
-  for(let i=0;i<8;i++){
+  for(let i=0;i<2;i++){
     ctx.rotate(Math.PI/4)
-    if(i<2){
-      const d=r*.64
-      ctx.strokeStyle='#ffc6ec';ctx.lineWidth=1.5;ctx.strokeRect(-d,-d,2*d,2*d)
-    }
-    ctx.beginPath()
-    ctx.moveTo(r-13,0);ctx.lineTo(r,-6);ctx.lineTo(r+16,0);ctx.lineTo(r,6)
-    ctx.closePath();ctx.fillStyle=i%2?'#ffa3e7':'#fff4b5';ctx.fill()
-    ctx.strokeStyle='#fff';ctx.stroke()
+    const d=r*.64
+    ctx.strokeStyle='#ffc6ec';ctx.lineWidth=1.5;ctx.strokeRect(-d,-d,2*d,2*d)
   }
   ctx.restore()
 }
-function onslaughtEffect(e,age){
+const prismShape=new Path2D('M0 -1 L.62 0 L0 1 L-.62 0 Z')
+function prism(x,y,r,angle,color){
+  ctx.save()
+  ctx.translate(x,y);ctx.rotate(angle);ctx.scale(r,r)
+  ctx.fillStyle=color;ctx.fill(prismShape)
+  ctx.strokeStyle='#fffbe2';ctx.lineWidth=.13;ctx.stroke(prismShape)
+  ctx.fillStyle='#fff9'
+  ctx.beginPath();ctx.moveTo(0,-1);ctx.lineTo(-.62,0);ctx.lineTo(.22,.15);ctx.fill()
+  ctx.restore()
+}
+function onslaughtFeathers(e,age){
+  ctx.save()
+  ctx.translate(e.unit.x,e.unit.y-112);ctx.scale(e.dir/aspect,1)
+  for(let i=0;i<12;i++){
+    const t=age-(i<6?0:e.line.windup-.24)-i%6*.056
+    if(t<0||t>1.25)continue
+    const side=i%2?1:-1
+    ctx.save()
+    ctx.globalAlpha=Math.min(1,t*8)*(1-t/1.25)
+    ctx.translate(side*(58+18*(i%3)+65*t)+12*Math.sin(7*t+i),-45+117*t-24*Math.sin(4*t+i))
+    ctx.rotate(.8*Math.sin(5*t+i)+i);ctx.scale(.38,.38)
+    ctx.fillStyle='#fff9fa';ctx.fill(plumage)
+    ctx.strokeStyle='#e9c1ff';ctx.lineWidth=2;ctx.stroke(plumage)
+    ctx.restore()
+  }
+  ctx.restore()
+}
+function diamondLock(e,age){
+  const {unit:h,target,barrage:b,line}=e
+  const lock=clamp((age-.14)/.32,0,1)
+  if(!lock||!target.hp||age>=line.windup)return
+  const n=(age-b.start)/b.interval
+  const radius=heightOf(target)*.39
+  ctx.save()
+  ctx.translate(target.x,target.y-heightOf(target)*.45);ctx.scale(1/aspect,1)
+  ctx.globalAlpha=lock
+  const r=radius*(1+.5*(1-lock))
+  ctx.save()
+  ctx.rotate((1-lock)*Math.PI/2)
+  ctx.lineJoin='round'
+  ctx.rotate(Math.PI/4)
+  const d=r/Math.SQRT2
+  const outline=new Path2D()
+  outline.rect(-d,-d,2*d,2*d)
+  ctx.strokeStyle='#722c5799';ctx.lineWidth=5;ctx.stroke(outline)
+  ctx.strokeStyle='#ffda63';ctx.lineWidth=2.7;ctx.stroke(outline)
+  ctx.scale(.89,.89)
+  ctx.strokeStyle='#fff9e3';ctx.lineWidth=1.2;ctx.stroke(outline)
+  ctx.restore()
+  // Contact occurs halfway through each thrust. Gather all eight gems
+  // at the pulled-back spear tip just before the flying lunge.
+  const f=age/e.duration,k=heightOf(h)/256
+  const [,,sx,sy]=onslaughtAnchors[13]
+  const tipX=(h.x-target.x+e.dir*18*Math.sin(Math.PI*f)**2)*aspect+e.dir*sx*k
+  const tipY=h.y-ultimateLift(h,f)+sy*k-target.y+heightOf(target)*.45
+  const gather=clamp((drawBack+age-line.windup)/(drawBack-releaseLead),0,1)
+  if(gather===1){ctx.restore();return}
+  for(let i=0;i<b.count;i++){
+    const life=n-i-.5
+    if(life<0)break
+    const angle=i*Math.PI*2/b.count-Math.PI/2
+    const dist=r+7+12*clamp(1-life*2,0,1)
+    const x=Math.cos(angle)*dist,y=Math.sin(angle)*dist
+    const p=gather*gather,px=x+(tipX-x)*p,py=y+(tipY-y)*p
+    if(p>0)streak(px,py,(x-px)*.36,(y-py)*.36,.04,'#fff1b8')
+    glow(px,py,19,'#ffb737')
+    prism(px,py,(11+5*clamp(1-life,0,1))*(1-p),angle+Math.PI/2,i%2?'#ff78c2':'#ffb327')
+  }
+  ctx.restore()
+}
+function diamondBreak(hit,age){
+  const f=clamp(age/.54,0,1)
+  if(f>=1)return
+  ctx.save()
+  ctx.translate(hit.x,hit.y-heightOf(hit.unit)*.45);ctx.scale(1/aspect,1)
+  ctx.globalAlpha=(1-f)**2
+  glow(0,0,172,'#fffbde')
+  sparkle(0,0,124*(1-f),'#fff')
+  for(let i=0;i<16;i++){
+    const angle=i*Math.PI/8,dist=42+Math.sqrt(f)*(80+i%3*39)
+    const x=Math.cos(angle)*dist,y=Math.sin(angle)*dist
+    streak(x,y,-x*.44,-y*.44,.025,'#fff5bb')
+    prism(x,y,8+i%4*3,angle+4*f,i%2?'#ffaacf':'#ffc247')
+  }
+  ctx.restore()
+}
+function onslaughtEffect(e,age,events){
   const {barrage:b,target,unit:h,line}=e
   const finish=b.start+b.interval*b.count
+  onslaughtFeathers(e,age)
+  diamondLock(e,age)
   if(age>=finish)spearTrail(e,age,line.windup-finish)
+  if(age>=line.windup){
+    // A KO or a dodge out of the locked line must not produce a false impact.
+    const hit=events.findLast(v=>v.finishingThrust&&v.source===h&&v.unit===target&&v.at>=e.at)
+    if(hit)diamondBreak(hit,age-(hit.at-e.at))
+  }
   if(age<b.start||age>finish+.22||!target.hp)return
   // A new thrust overtakes the fading trails of the previous two.
   const n=(age-b.start)/b.interval
   for(let i=Math.max(0,Math.floor(n)-2);i<=Math.min(Math.floor(n),b.count-1);i++){
     const t=n-i,reach=clamp(t*2.2,0,1),fade=clamp((2.55-t)/2,0,1)
     const offset=[0,28,-36,-15,36,-26,12,-6][i]
-    const x=h.x,y=h.y-75-offset*.4
+    const x=h.x+e.dir*46/aspect,y=h.y-ultimateLift(h,age/e.duration)-48
     const dx=target.x-x,dy=target.y-64+offset-y
     const length=(Math.hypot(dx,dy)+35)*reach
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx))
@@ -405,6 +507,33 @@ function onslaughtEffect(e,age){
     sparkle(length,0,19*fade,'#fff4f7')
     ctx.restore()
   }
+}
+const celestialBlade=new Path2D('M0 0 L-176 -44 L-149 -13 L-224 -20 L-189 0 L-224 20 L-149 13 L-176 44 Z')
+function celestialSpear(time,length){
+  // The light projection reaches the end of the original line on impact.
+  if(time<=-releaseLead)return
+  const reach=clamp(1+time/releaseLead,0,1),tip=80+(length-80)*reach
+  ctx.save()
+  ctx.globalAlpha*=reach
+  const beam=ctx.createLinearGradient(0,-36,0,36)
+  for(const [p,c] of [[0,'#ff69ac00'],[.28,'#ff65bb99'],[.46,'#ffcb48'],[.5,'#fff'],[.54,'#ffcb48'],[.72,'#ff65bb99'],[1,'#ff69ac00']])beam.addColorStop(p,c)
+  ctx.beginPath()
+  ctx.moveTo(80,0);ctx.lineTo(80+165*reach,-36);ctx.lineTo(tip,-36)
+  ctx.lineTo(tip,36);ctx.lineTo(80+165*reach,36);ctx.closePath()
+  ctx.fillStyle=beam;ctx.fill()
+  ctx.translate(tip,0);ctx.scale(reach,reach)
+  ctx.shadowColor='#ff5b9a';ctx.shadowBlur=16
+  ctx.fillStyle='#ff95d0';ctx.fill(celestialBlade)
+  ctx.strokeStyle='#ffdd6a';ctx.lineWidth=5;ctx.stroke(celestialBlade)
+  ctx.shadowBlur=0
+  for(const side of [-1,1]){
+    streak(-166,side*32,166,-side*32,.048,'#fff9d4')
+    streak(-131,side*19,-148,side*38,.03,'#fff19d')
+  }
+  streak(-152,0,152,0,.14,'#fff')
+  prism(-169,0,26,Math.PI/2,'#7edfff')
+  sparkle(0,0,64,'#fffadd')
+  ctx.restore()
 }
 function spearTrail(e,age,windup=e.line.windup){
   const {x,y,dx,dy,length,halfWidth}=e.line
@@ -427,33 +556,13 @@ function spearTrail(e,age,windup=e.line.windup){
   ctx.rotate(Math.atan2(dy,dx))
   ctx.globalAlpha=(1-fade)**2
   const tip=length*charge**4
-  glow(tip,0,(ult?112:76)*charge,c)
-  if(tip>1){
-    if(ult){
-      streak(tip,0,-tip,0,.084,'#ff62ae88')
-      streak(tip,0,-tip,0,.052,'#ffc254')
-    }
+  if(ult)celestialSpear(age-e.line.windup,length)
+  else if(tip>1){
+    glow(tip,0,76*charge,c)
     streak(tip,0,-tip,0,.035,c)
     streak(tip,0,-tip,0,.014,'#fff6fb')
-    sparkle(tip,0,(ult?82:52)*charge**2,'#fff7ce')
+    sparkle(tip,0,52*charge**2,'#fff7ce')
     for(const sign of [-1,1])streak(tip,0,-tip*.38,sign*halfWidth*.7,.023,'#ffdf96')
-    if(ult&&fade>0){
-      for(let i=1;i<=4;i++){
-        const px=i*length/5
-        sparkle(px,0,61*(1-fade),'#fff6fa')
-        ctx.save();ctx.translate(px,0)
-        scatter('Support',fade,144)
-        for(let j=0;j<6;j++){
-          ctx.rotate(Math.PI/3)
-          const d=(55+19*j)*Math.sqrt(fade)
-          ctx.beginPath()
-          ctx.moveTo(d-8,0);ctx.lineTo(d,-5);ctx.lineTo(d+21,0);ctx.lineTo(d,5)
-          ctx.closePath();ctx.fillStyle=j%2?'#ffc1e8':'#b0dfff';ctx.fill()
-          ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()
-        }
-        ctx.restore()
-      }
-    }
   }
   ctx.restore()
 }
@@ -595,6 +704,73 @@ function blessingFish(u,t){
     ctx.restore()
   }
 }
+// Twelve stages of the breaker. Blend adjacent drawings while the current
+// and spray move continuously on the simulation clock.
+function hymnBreaker(image,phase,x,y,width,height,opacity){
+  const w=image.naturalWidth/4,h=image.naturalHeight/3
+  const frame=Math.min(11,phase),first=Math.floor(frame)
+  ctx.save()
+  for(let i=first;i<=Math.min(first+1,11);i++){
+    const weight=1-Math.abs(frame-i)
+    if(!weight)continue
+    ctx.globalAlpha=opacity*weight
+    ctx.drawImage(image,i%4*w,Math.floor(i/4)*h,w,h,x-width,y-height,width,height)
+  }
+  ctx.restore()
+}
+function rollingTide(e,age,front,fade){
+  const wave=e.unit.art.wave,start=e.hymn.start
+  const rise=clamp((age-start+.68)/.68,0,1)
+  if(!rise||!wave.naturalWidth)return
+  const travel=front/e.hymn.range,collapse=clamp((age-e.duration)/.4,0,1)
+  const phase=rise*3+5*Math.max(0,age-start)+collapse
+  // Let the swell lead in, then merge continuously with the collision front.
+  const x=front+105*rise**2*(1-travel)**6
+  const base=562+24*(1-rise)+36*collapse**2
+  hymnBreaker(wave,Math.max(0,phase-1.75),x*.84,base-36,790,395,.57*fade*rise)
+  hymnBreaker(wave,phase,x+18,base,686,454,fade*rise)
+  ctx.save()
+  ctx.globalAlpha=fade*rise
+  // Foam drifts along the wake at a different speed from the moving crest.
+  for(let i=0;i<32;i++){
+    const p=(age*1.35+i*.618)%1
+    const px=x-((i*107+age*330)%740),py=base-28-i%6*16+7*Math.sin(i+age*10)
+    ctx.strokeStyle=rgba('#c6ffff',.7*Math.sin(Math.PI*p))
+    ctx.lineWidth=1+i%3
+    ctx.beginPath()
+    ctx.moveTo(px,py);ctx.quadraticCurveTo(px-32,py-13*p,px-85,py+4);ctx.stroke()
+    oval(px,py-p*125,2+i%5,2+i%5,ctx.strokeStyle,1.7)
+  }
+  ctx.restore()
+}
+function tideSplash(u,t){
+  const f=clamp((t-u.surge.at)/.3,0,1)
+  ctx.save()
+  ctx.translate(u.x,u.y);ctx.scale(1/aspect,1)
+  ctx.globalAlpha=1-f*f
+  for(let i=0;i<14;i++){
+    const speed=96*Math.sin(i*2.4)-24,up=100+(i*67)%330
+    const dx=speed*(f+.17),dy=-9-up*f+355*f*f
+    if(dy>0)continue
+    if(f<.42)streak(dx,dy,-speed*.14,-dy*.72,.13,'#84f8ff')
+    oval(dx,dy,2+i%3,3+i%4,'#efffff')
+  }
+  ctx.restore()
+}
+function hymnRipple(e,age){
+  const f=age/.78
+  if(f<0||f>=1)return
+  ctx.save()
+  ctx.translate(e.x,e.y);ctx.scale(1/aspect,1)
+  ctx.globalAlpha=1-f
+  oval(0,0,36+50*f,10+14*f,'#60fff6',4)
+  oval(0,0,29+50*f,8+14*f,'#fffacb',1.5)
+  for(let i=0;i<9;i++){
+    const x=Math.cos(i*2.4+f)*54,y=-f*(86+i%4*23)
+    sparkle(x,y,6+i%3,i%3?'#cbffff':'#fff2ad')
+  }
+  ctx.restore()
+}
 function drawHymn(e,age){
   const u=e.unit,ability=u.skillReferences.ultimate
   if(!u.hp||age<0)return
@@ -611,6 +787,7 @@ function drawHymn(e,age){
       const f=(age*1.3+i/3)%1
       oval(u.x,u.y,42+86*f,11+21*f,rgba('#93fff9',1-f),3)
     }
+    rollingTide(e,age,front,fade)
   }
   if(front>0){
     const wash=ctx.createLinearGradient(0,204,0,570)
@@ -624,16 +801,6 @@ function drawHymn(e,age){
     }
     ctx.globalAlpha=fade
     ctx.fillRect(0,204,front-span,366)
-    if(!still&&u.art.wave.naturalWidth){
-      // The leading edge follows the same clock as the collision front.
-      const x=front+Math.max(0,age-e.duration)*1200
-      ctx.drawImage(u.art.wave,x-606,130+7*Math.sin(15*age),660,486)
-      for(let i=0;i<30;i++){
-        const p=(age*1.8+i*.618)%1
-        const y=490-((i*89)%230)-100*p
-        oval(x-((i*167)%530),y,2+i%5,2+i%5,rgba('#bdffff',1-p),1.8)
-      }
-    }
   }
   ctx.restore()
 }

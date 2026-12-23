@@ -165,12 +165,13 @@ function detail(id){
       <div class="between">${fatigueInfo()}${fatigueBadge(id)}</div>
       ${heading('Lv. '+v.level+' / '+cap,'A'+v.ascensionRank+'　R'+v.resonanceRank)}
       ${bar(max?100:v.experience/need*100)}
-      <small>${max?'Level cap reached':v.experience+' / '+need+' EXP · Earned in Tower & Daily victories'}</small>
+      <small>${max?'Level cap reached':v.experience+' / '+need+' EXP · Tower, Daily & Hero Fusion'}</small>
       <div>${rich({gold:p.gold,shards:p.shards})}</div>
       ${cost?trackButton('ascend:'+id+':'+(v.ascensionRank+1)):''}
       ${upgrade(btn(cost?'Ascend · A'+(v.ascensionRank+1):'Max A5','ascend '+id,'sub',!cost||!canPay(p,cost)),
         cost?fmt(cost.gold)+' gold + '+cost.shards+' shards · Cap '+cap+' → '+capFor({...v,ascensionRank:v.ascensionRank+1})+' · Growth +4%':'Ascension complete')}
-      ${upgrade(btn('Resonance','resonate '+id,'sub'),v.resonanceRank===5?'Max R5 · +5%':fragments+'/'+progression.fragmentCosts[v.resonanceRank]+' fragments · R'+(v.resonanceRank+1)+' grants +1% core stats')}
+      ${upgrade(btn('Hero Fusion','fusion '+id,'sub',max),'Use fragments from any hero for EXP')}
+      ${upgrade(btn('Resonance','resonate '+id,'sub'),v.resonanceRank===5?'Max R5 · +7.5%':fragments+'/'+progression.fragmentCosts[v.resonanceRank]+' fragments · R'+(v.resonanceRank+1)+' grants +1.5% core stats')}
     </div>
     <div class="loadout">${action('Equipment · '+v.equipmentIds.filter(n=>n!==null).length+'/8','equip '+id)}
       <small>${options} compatible items available</small></div>
@@ -184,9 +185,87 @@ function resonancePanel(id){
   const v=p.heroes[id],rank=v.resonanceRank,bonus=progression.resonance,needed=progression.fragmentCosts[rank]
   const name=copyName(id),stock=p.fragments[v.heroDefinitionId]||0
   panel('Resonance',`${heading(name,'R'+rank+' · +'+bonus[rank]*100+'%')}
-    <p>Summoning ${name} again gives a fragment. Spend ${progression.fragmentCosts.join(" / ")} fragments for R1–R5 respectively to gain +1% core stats, up to +5%. Rarity stays the same.</p>
+    <p>Summoning ${name} again gives a fragment. Spend ${progression.fragmentCosts.join(" / ")} fragments for R1–R5 respectively to gain +1.5% core stats per rank, up to +7.5%. Rarity stays the same.</p>
     ${heading(name+' fragments',stock)}
     ${rank>=bonus.length-1?'<b>Maximum resonance reached</b>':action('Use '+needed+' fragment'+(needed===1?'':'s')+' · R'+rank+' → R'+(rank+1),'resonateUp '+id,stock<needed)}`,'hero '+id)
+}
+
+let fusion
+function openFusion(id){
+  fusion={id,stars:[],selection:{}}
+  renderFusion()
+}
+function fusionAction(cmd,i){
+  if(page!=='fusion')return
+  const {id,stars,selection}=fusion
+  if(cmd==='fusionSpend'){
+    const result=fuseFragments(p,id,selection)
+    if(!result)return
+    save();go('hero '+id)
+    return celebrate(copyName(id)+' · Lv. '+result.next.level+' · +'+result.exp+' EXP')
+  }
+  if(cmd==='fusionStar'){
+    if(stars.includes(i)){
+      fusion.stars=stars.filter(n=>n!==i)
+      for(const key of Object.keys(selection))if(definitions[key].originStar===i)delete selection[key]
+    }else stars.push(i)
+  }else if(cmd==='fusionClear')fusion.selection={}
+  else if(cmd==='fusionAuto'){
+    fusion.selection=planFusion(p,id,selection,stars).used
+  }else{
+    const key=heroFor(i).id
+    if(cmd==='fusionLock'){
+      p.fusionLocks??={}
+      p.fusionLocks[key]=!fusionLocked(p,key)
+      delete selection[key]
+      save()
+    }else{
+      const count=(selection[key]||0)+(cmd==='fusionPlus'?1:-1)
+      if(count>0)selection[key]=count
+      else delete selection[key]
+    }
+  }
+  renderFusion()
+}
+function renderFusion(){
+  const {id,stars,selection}=fusion,h=p.heroes[id],cap=capFor(h)
+  const plan=planFusion(p,id,selection)
+  if(!plan)return go('hero '+id)
+  const {next,exp,total,waste}=plan,max=next.level>=cap
+  const need=progression.requiredExp(next.level)
+  const sources=fusionSources(p),visible=sources.filter(key=>stars.includes(definitions[key].originStar))
+  const rows=visible.map(key=>{
+    const source=heroByDefinition(p,key).instanceId,def=definitions[key],n=selection[key]||0
+    const locked=fusionLocked(p,key),stock=p.fragments[key]
+    return `<div class="fusionRow ${n?'chosen':''}">${face(source)}
+      <div><b>${def.name}</b> · ${def.originStar}★
+        <small>×${stock} ${max?'':' · +'+fragmentExp(next,key)+' EXP'}</small></div>
+      ${btn(locked?'Unlock':'Lock','fusionLock '+source,'sub')}
+      ${locked?'<small>Locked</small>':btn('−','fusionMinus '+source,'sub',!n)+'<b>'+n+'</b>'+
+        btn('+','fusionPlus '+source,'sub',max||n>=stock)}
+    </div>`
+  }).join('')
+  const scroll=$('.fusionList')?.scrollTop||0,top=$('.body')?.scrollTop||0
+  panel('Hero Fusion',`<section class="fusion">
+    <div class="fusionTarget">${face(id)}<div>
+      <strong>${copyName(id)} · ${heroFor(id).originStar}★</strong>
+      <div class="between"><b>Lv. ${h.level} → ${next.level}</b><b>+${exp} EXP</b></div>
+      ${bar(max?100:next.experience/need*100)}
+      <small>${max?'Level cap reached':next.experience+' / '+need+' EXP at Lv. '+next.level}</small>
+    </div></div>
+    <div class="between"><b>Fragment stars</b><div class="cluster filters">
+      ${[1,2,3,4].map(star=>btn(star+'★','fusionStar '+star,'sub '+(stars.includes(star)?'active':''))).join('')}
+    </div></div>
+    <small>Choose stars first. Auto Select adds up to one level, lowest stars first. Removing a filter clears that rarity.</small>
+    <div class="fusionList">${rows||'<p>'+(!sources.length?'Summon duplicate heroes to collect fragments.':stars.length?'No fragments for these stars.':'Select one or more stars to see fragments.')+'</p>'}</div>
+    ${waste?'<small>'+waste+' excess EXP will be lost at the cap.</small>':''}
+    <div class="cluster filters">
+      ${btn('Auto Select','fusionAuto','sub',max||!visible.some(k=>!fusionLocked(p,k)&&(selection[k]||0)<p.fragments[k]))}
+      ${btn('Clear','fusionClear','sub',!total)}
+      ${action('Consume '+total+' fragment'+(total===1?'':'s'),'fusionSpend',!total)}
+    </div></section>`,'hero '+id)
+  $('.fusionList').scrollTop=scroll
+  $('.body').scrollTop=top
 }
 
 // Run the real skill and renderer against training targets. No stage rewards,

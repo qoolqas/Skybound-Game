@@ -5,8 +5,8 @@ const {readFileSync,existsSync}=require('node:fs')
 const {join}=require('node:path')
 const code=['originals','roster','characters','tower','economy','model','combat'].map(name=>readFileSync(join(__dirname,'../src',name+'.js'),'utf8')).join('\n')
 const {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,
-  createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}=new Function(code+
-  '\nreturn {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}')()
+  createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,planFusion,fuseFragments,dismantleFragment,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}=new Function(code+
+  '\nreturn {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,planFusion,fuseFragments,dismantleFragment,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}')()
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b)
 
 test('Every hero has a complete identity and a distinct line of dialogue',()=>{
@@ -163,18 +163,21 @@ test('Resonance spends matching fragments and caps at R5 without changing rarity
   assert.equal(resonate(p,6),false)
   addFragments(p,h,9)
   const shards=p.shards
-  assert.equal(addFragments(p,h),0)
+  assert.equal(addFragments(p,h),1)
+  assert.equal(p.fragments.brann,10)
+  assert.ok(dismantleFragment(p,6))
   assert.equal(p.shards,shards+3)
   assert.equal(resonate(p,7),false)
   for(let i=1;i<=5;i++){
     assert.ok(resonate(p,6))
     assert.equal(h.resonanceRank,i)
+    close(derivedStats(definitions.brann,h).hp,hp*(1+.015*i))
     assert.equal(p.fragments.brann,[8,7,5,3,0][i-1])
   }
   assert.equal(resonate(p,6),false)
   assert.equal(h.ascensionRank,0)
   assert.equal(definitions[h.heroDefinitionId].originStar,1)
-  close(derivedStats(definitions.brann,h).hp,hp*1.05)
+  close(derivedStats(definitions.brann,h).hp,hp*1.075)
 })
 test('Each class applies STR and INT to the expected derived stats',()=>{
   for(const h of Object.values(definitions)){
@@ -400,25 +403,26 @@ test('Siren picks another living ally by DPS, buffs damage and basic speed witho
   assert.equal(a.total,300)
 })
 
-test('Hymn sweeps from left to right once, including both boss grades, with no damage',()=>{
+test('Hymn stops at 75% of the arena and pushes both boss grades at or inside the boundary',()=>{
   const {b,h}=sirenBattle()
+  b.foes[3].x=900
   const hp=b.foes.map(v=>v.hp)
   assert.ok(b.use(h.id,true))
   b.step(1.8)
-  assert.deepEqual(b.foes.map(v=>v.x),[450,630,840,1030])
+  assert.deepEqual(b.foes.map(v=>v.x),[450,630,840,900])
   b.step(.2)
   assert.ok(b.foes[0].x>450)
   assert.equal(b.foes[1].x,630)
   b.step(1)
-  assert.deepEqual(b.foes.map(v=>v.x),[670,740,895,1085])
+  assert.deepEqual(b.foes.map(v=>v.x),[670,740,895,955])
   assert.deepEqual(b.foes.map(v=>v.hp),hp)
   assert.equal(h.total,0)
   assert.equal(h.energy,0)
 })
 
-test('Hymn caps displacement at the arena edge and converts excess healing into an expiring shield',()=>{
+test('Hymn leaves foes beyond 75% untouched and converts excess healing into an expiring shield',()=>{
   const {b,h,a,c}=sirenBattle()
-  b.foes[3].x=1120
+  b.foes[3].x=901
   h.healingPower=20
   a.hp=a.max-50
   c.hp=0
@@ -434,7 +438,7 @@ test('Hymn caps displacement at the arena edge and converts excess healing into 
   assert.equal(a.hp,a.max)
   assert.ok(a.tideShield<15)
   b.step(4.1)
-  assert.equal(b.foes[3].x,1130)
+  assert.equal(b.foes[3].x,901)
   assert.equal(h.tideShield,Math.floor(h.max*.1))
   b.step(5)
   b.damage(b.foes[0],a,10,{})
@@ -1002,4 +1006,40 @@ test('Hero Lodge only increases battle EXP, with a matching bonus on both Daily 
   assert.equal(p.heroes[6].experience,44)
   complete(p,stageFor(p,1))
   assert.equal(p.heroes[7].experience,86)
+})
+
+test('Fusion filters, locks and preview preserve stock until confirmed and recalculate each level',()=>{
+  const p=seed(true),h=grantHero(p,'alsar'),id=h.instanceId
+  p.fragments={brann:60,alsar:2}
+  assert.equal(planFusion(p,id,{},[]).total,0)
+  assert.equal(planFusion(p,id,{},[4]).total,0)
+  assert.equal(fuseFragments(p,id,{alsar:1}),false)
+  p.fusionLocks={alsar:false}
+  const first=planFusion(p,id,{},[4,1])
+  assert.deepEqual(first.used,{brann:20})
+  const second=planFusion(p,id,first.used,[4])
+  assert.deepEqual(second.used,{brann:20,alsar:2})
+  assert.equal(second.exp,220)
+  assert.equal(h.level,1)
+  assert.equal(fuseFragments(p,id,{brann:1,alsar:3}),false)
+  assert.equal(p.fragments.brann,60)
+  assert.deepEqual(fuseFragments(p,id,second.used),second)
+  const saved=decodeSave(JSON.stringify(p))
+  assert.equal(saved.heroes[id].level,3)
+  assert.equal(saved.fragments.brann,40)
+  assert.equal(saved.fragments.alsar,0)
+  assert.equal(saved.fusionLocks.alsar,false)
+})
+test('Fusion stops at cap without spending extra fragments',()=>{
+  const p=seed(true),h=p.heroes[6]
+  h.level=capFor(h)-1
+  h.experience=progression.requiredExp(h.level)-1
+  p.fragments.brann=10
+  assert.equal(fuseFragments(p,6,{brann:2}),false)
+  const plan=planFusion(p,6,{},[1])
+  assert.equal(plan.exp,1)
+  assert.equal(plan.waste,45)
+  assert.ok(fuseFragments(p,6,plan.used))
+  assert.equal(fuseFragments(p,6,{brann:1}),false)
+  assert.equal(p.fragments.brann,9)
 })

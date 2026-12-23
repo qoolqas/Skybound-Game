@@ -80,10 +80,7 @@ function mergeCopies(p){
     for(const skill in hero.skillLevels)main.skillLevels[skill]=Math.max(main.skillLevels[skill],hero.skillLevels[skill])
     const lesser=Math.min(main.resonanceRank,hero.resonanceRank)
     main.resonanceRank=Math.max(main.resonanceRank,hero.resonanceRank)
-    // Recheck the fragment cap if a later copy already has a higher rank.
-    const credit=(p.fragments[key]||0)+lesser+1
-    delete p.fragments[key]
-    addFragments(p,main,credit)
+    addFragments(p,main,lesser+1)
     if(p.avatar===hero.instanceId)p.avatar=main.instanceId
     for(const g of p.gear)if(g.owner===hero.instanceId){
       g.owner=null

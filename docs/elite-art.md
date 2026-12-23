@@ -1,5 +1,7 @@
 # Artwork Elite 4★
 
+Prompt di sini mendokumentasikan aset lama. Saat membuat atau merevisi sprite 4★, gunakan [standar chibi Nerissa V2](character-style.md) dan pertahankan identitas masing-masing hero.
+
 Dibuat dengan ImageGen bawaan. Referensi gaya kartu memakai [Alden](../assets/hero0.webp) dan [Selene](../assets/hero3.webp). Masing-masing lembar sprite memakai kartu hero yang bersangkutan sebagai referensi identitas. Bagian umum dan arahan hero digabung dengan satu spasi untuk setiap prompt.
 
 | Hero | Sumber | Hasil di game |
@@ -7,7 +9,7 @@ Dibuat dengan ImageGen bawaan. Referensi gaya kartu memakai [Alden](../assets/he
 | Lumien | [Kartu](../example/assets/4star/elian/card.png) · [16 pose](../example/assets/4star/elian/sheet.png) | [card](../assets/heroes/elian/card.webp) · [preview](../assets/heroes/elian/preview.webp) · [motion](../assets/heroes/elian/motion.webp) · [actions](../assets/heroes/elian/actions.webp) |
 | Arthur | [Kartu](../example/assets/4star/arthur/card.png) · [16 pose](../example/assets/4star/arthur/sheet.png) | [card](../assets/heroes/arthur/card.webp) · [preview](../assets/heroes/arthur/preview.webp) · [motion](../assets/heroes/arthur/motion.webp) · [actions](../assets/heroes/arthur/actions.webp) |
 | Alsar | [Kartu dan dua lembar 16 pose](#alsar) | [card](../assets/heroes/alsar/card.webp) · [preview](../assets/heroes/alsar/preview.webp) · [motion](../assets/heroes/alsar/motion.webp) · [actions](../assets/heroes/alsar/actions.webp) · [ultimate](../assets/heroes/alsar/ultimate.webp) |
-| Savyn | JPEG pilihan pemain dan 16 pose baru | [card](../assets/heroes/savyra/card.webp) · [preview](../assets/heroes/savyra/preview.webp) · [motion](../assets/heroes/savyra/motion.webp) · [actions](../assets/heroes/savyra/actions.webp) |
+| Savyn | [Idle V2.2 dan dua lembar 16 pose](#sprite-savyn-v22) | [card](../assets/heroes/savyra/card.webp) · [preview](../assets/heroes/savyra/preview.webp) · [motion](../assets/heroes/savyra/motion.webp) · [actions](../assets/heroes/savyra/actions.webp) · [ultimate](../assets/heroes/savyra/ultimate.webp) |
 
 ## Kartu
 
@@ -34,6 +36,14 @@ Lumien with pale golden ponytail, turquoise eyes, white gold mantle, dark teal t
 Arthur, short spiky blond hair, amber eyes, silver gold armor, flowing royal blue cape and ONE large broad silver greatsword gold hilt, kept fully INSIDE each cell. Attack poses: 7 neutral ready idle, 8 lifts sword, 9 winds back over shoulder, 10 two handed cleave to right, 11 follow through down blade low, 12 recovers.
 
 ## Savyn Kynhild
+
+### Sprite Savyn V2.2
+
+Pemain memilih wajah V2 dengan kedua mata ungu terbuka, garis leher zirah V2.1 dan empat sayap putih dalam perspektif. Pada pose tiga perempat, kedua sayap sisi jauh terlihat lebih pendek dan sedikit lebih ungu. Pertahankan kepang merah muda, mahkota berlian biru dan satu tombak bergagang biru tua. Gunakan idle V2.2 sebagai acuan identitas, serta [Nerissa V2](character-style/nerissa-v2.png) dan [Lyra](character-style/lyra.png) untuk gaya.
+
+ImageGen bawaan menghasilkan dua lembar RGBA 1254 × 1254. Jalankan `node tools/pack-heroes.cjs --savyn-v22 idle.png motion.png ultimate.png` dengan Sharp dan ketiga PNG sumber. Pengemas memakai idle pilihan pemain 1445 × 1088 untuk sel pertama baris serangan. Lembar pertama memuat enam pose lari, enam pose serangan dan empat aksi. Lembar kedua memuat empat pose pembuka, delapan pose tusukan dan empat pose penutup. Potong berdasarkan siluet agar ujung tombak pada pose ke-15 tidak masuk ke pose berikutnya. Periksa kembali titik kilau mahkota dan tombak di `onslaughtAnchors` jika master berubah.
+
+### Arsip sprite Savyn V1
 
 Kartu dan preview memakai gambar kiriman pemain. ImageGen bawaan menggunakan gambar itu untuk identitas dan [actions Arthur](../assets/heroes/arthur/actions.webp) untuk gaya sprite. Jalankan `node tools/pack-heroes.cjs --savyra "card.jpeg" "sheet.png"` dengan Sharp dan PNG transparan 1254 × 1254 dari generasi ini. Koordinat pinggul dan batas sel disesuaikan untuk lembar ini.
 
@@ -62,9 +72,15 @@ ROW 4: powerful finisher poses. 1 wings open with raised spear, 2 crouching down
 
 [Kartu](../assets/heroes/alsar/card.webp) · [Pratinjau penuh](../assets/heroes/alsar/preview.webp) · [Lari dan serangan](../assets/heroes/alsar/motion.webp) · [Pose khusus](../assets/heroes/alsar/actions.webp) · [Event Horizon](../assets/heroes/alsar/ultimate.webp)
 
-### Sprite dan animasi
+### Sprite Alsar V2.5 Hybrid
 
-ImageGen bawaan memakai kartu Gravity sebagai acuan lembar gerak dan lembar gerak sebagai acuan ultimate. Dua PNG RGBA berukuran 1254 × 1254 dikemas dengan Sharp melalui `node tools/pack-heroes.cjs --alsar "sheet.png" "ultimate.png"`. Setiap frame berpijak 10 piksel dari batas bawah. Event Horizon menghantam pada frame ke-12 tepat satu detik setelah cast.
+Gunakan pose idle pilihan pemain sebagai acuan Alsar. Pertahankan kepala sedikit menunduk, dagu tegas, poni jatuh, anting perak dan tatapan tenang. Mata yang jauh tampak sekitar setengah lebar mata dekat. Ikuti [standar chibi V2](character-style.md) untuk proporsi dan pewarnaan. Pertahankan jubah lavender, pakaian gelap dan bentuk pedang Singularity.
+
+Untuk mengemas ulang dari ketiga PNG transparan V2.5, jalankan `node tools/pack-heroes.cjs --alsar-v25 idle.png motion.png ultimate.png` dengan Sharp. Pose idle 1445 × 1088 menggantikan frame pertama serangan. Kedua lembar animasi masing-masing berisi 16 pose pada kanvas 1254 × 1254. Pose ke-13 ultimate menggantikan pose ke-5 serangan supaya kedua mata tetap terbuka setelah tebasan. Event Horizon menghantam pada frame ke-12 tepat satu detik setelah cast.
+
+### Arsip sprite Alsar V1
+
+ImageGen bawaan memakai kartu Gravity sebagai acuan lembar gerak dan lembar gerak sebagai acuan ultimate. Perintah lama `node tools/pack-heroes.cjs --alsar "sheet.png" "ultimate.png"` hanya untuk dua PNG RGBA versi awal.
 
 ```text
 Use case: stylized-concept. Adapt this attached portrait into a single SQUARE 1:1 high-resolution transparent PNG SPRITE SHEET for a side-scrolling fantasy RPG. EXACTLY 16 separate complete chibi anime game sprites of this same adult hero in a perfectly regular 4 columns x 4 rows grid. Equal square cells. Each sprite including sword fully INSIDE its own cell, ample transparent padding, no overlaps. No labels, grid lines, floor, shadows, particles, VFX or lettering. Transparent alpha background. Bold dark clean outline, two heads tall, large detailed face, compact limbs, polished bright cel shading like a Japanese gacha tactics game. All facing RIGHT in 3/4 profile, eye level, orthographic, same head size.

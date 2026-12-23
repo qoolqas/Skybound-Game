@@ -71,6 +71,13 @@ const direction={
     strike:'Raise the handmade bow in the left hand, nock a single arrow with the right, draw to the cheek and take quick aim. Keep the little ribbon fixed to the upper limb.',
     brace:'Step back, bow lowered out of harm’s way and free forearm raised.'
   },
+  finn:{
+    prop:'Red bandana, patched shirt and two short knives, one in each hand. Wide frightened eyes and raised brows.',
+    card:'On the deck of the Blackwake, glancing anxiously toward danger. Keep both short knives visible.',
+    run:'Hurried steps with the bandana tails trailing behind. Keep the knives low and apart.',
+    strike:'Flinch, then dart forward with one knife while keeping the other near his side. Pull both hands back into guard.',
+    brace:'Hunch his shoulders and raise both knives defensively below his face.'
+  },
   fenna:{
     prop:'An old dark hunting bow with faded linen grip, narrow cloth quiver, gray wool coat with a faded blue collar and simple boots.',
     card:'On a misty Skeld ridge. She holds her breath at full draw as a loose braid crosses her shoulder. Her gray-blue eyes stay clear against the pale sky. The line of the bow leads toward her gaze.',
@@ -82,7 +89,7 @@ const direction={
 
 const steps=[
   ['Kartu HD','card','3:4 · 1152 × 1536','Opsional, lampirkan kartu Alden sebagai acuan gaya saja.'],
-  ['Model chibi','idle','1:1 · 1024 × 1024','Lampirkan kartu hero yang sudah kamu pilih. Sprite Alden boleh disertakan sebagai acuan proporsi saja.'],
+  ['Model chibi','idle','1:1 · 1024 × 1024','Lampirkan kartu hero untuk identitas dan docs/character-style/nerissa-v2.png untuk gaya chibi.'],
   ['Lari','run','3 × 2 sel · 1536 × 1024','Lampirkan idle.png hero ini sebagai acuan utama.'],
   ['Serang','attack','3 × 2 sel · 1536 × 1024','Lampirkan idle.png yang sama. Cek frame kontak sebelum lanjut.'],
   ['Pose reaksi','actions','2 × 2 sel · 1024 × 1024','Lampirkan idle.png yang sama. Periksa urutan pose dan posisi kaki.']
@@ -92,7 +99,7 @@ function promptsFor(row){
   const d=direction[id]
   const hero=`Original Skybound Spire character — ${name}, ${title}. ${star}-star ${role}, Common Folk of ${world}. ${personality} adult civilian. ${appearance} ${d.prop}
 Keep a self-taught civilian silhouette. Everyday fabrics and practical repairs only. No armor, uniform, ornate equipment, enchanted weapons, magical aura or luxury accessories.`
-  const chibi=`Chibi anime game sprite, roughly two heads tall, clean dark outlines, clear cel shading, legible at 100 pixels. Full body facing RIGHT in a fixed three-quarter side view, eye-level orthographic camera. Preserve the same skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
+  const chibi=`Skybound Spire chibi anime sprite in the Nerissa V2 style. Large rounded head, compact torso, short limbs, clean dark outlines, grouped hair locks, clear cel shading and restrained highlights, legible at 110 pixels. Body facing RIGHT, face turned three-quarters toward the viewer. Keep both eyes and pupils clearly visible in idle, running and normal attacks. Eye-level orthographic camera. Preserve the hero's skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
 Real transparent PNG with alpha. No background, checkerboard, ground, cast shadow, lettering, interface, borders, VFX, motion trails, detached projectiles or other characters.`
   const sheet=`Use the attached idle sprite as the exact model. Create ONE still sprite sheet, 1536 × 1024, three equal columns and two equal rows, six 512 × 512 cells. Read left to right, then top to bottom. One full drawing per cell, six distinct keyframes. No grid lines, captions or numbers. Keep a fixed camera, body scale and hip anchor near the horizontal center of each cell. Keep grounded feet on a shared baseline near 90% cell height. Leave at least 8% clear margin. Keep every prop inside its cell. Animate in place without drifting across the sheet.`
   const attack=role==='Archer'?
@@ -109,7 +116,7 @@ ${d.card}
 
 Regular adult anime proportions. Eye-level camera, lens parallel to the ground. Center the character horizontally in a natural waist-up composition. Keep both eyes near the upper third, leave space above the hair, and show the defining prop clearly. Reserve the upper-right corner and lower quarter for UI added later. No low angle, overhead angle, Dutch tilt or foreshortened hero shot.
 Expressive hand-painted anime face, fine fabric texture, controlled rim light, atmospheric depth, readable at thumbnail size. No chibi proportions, text, stars, labels, border, watermark, interface or other people. Output a single standalone illustration.`,
-    `Create ONE 1024 × 1024 transparent PNG of the character in the attached card. Use that card for identity. If a separate sprite reference is attached, use it only for proportions and shading.
+    `Create ONE 1024 × 1024 transparent PNG of the character in the attached card. Use that card for identity. Match the attached Nerissa V2 sprite's proportions, face angle, line weight and shading only. Keep the character's own design.
 
 ${hero}
 

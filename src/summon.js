@@ -13,7 +13,7 @@ function summonPanel(){
     <div class="welcomePull">${heading('Guaranteed 4★',eliteLeft===1?'Next pull!':eliteLeft+' pulls left')}
       ${bar(100*p.eliteMisses/summonRules.eliteLimit)}
       <p>4★ chance next pull: ${odds[3]}%. Odds rise from pull 71. Any 4★ resets this counter.</p></div>
-    <details><summary>Pool & rules</summary><p>4★ odds by pull: 1–70 (1%), 71–75 (3%), 76–80 (5%), 81–85 (10%), 86–89 (20%), 90 (100%). Singles and ×10 share both counters. Heroes of the same rarity have equal odds. Each 4★ hero has about a ${(odds[3]/poolFor(p,4).length).toFixed(2)}% chance on the next pull. Duplicates give one hero fragment for Resonance. Once you have enough for R5, extras give 3 shards per star.</p>
+    <details><summary>Pool & rules</summary><p>4★ odds by pull: 1–70 (1%), 71–75 (3%), 76–80 (5%), 81–85 (10%), 86–89 (20%), 90 (100%). Singles and ×10 share both counters. Heroes of the same rarity have equal odds. Each 4★ hero has about a ${(odds[3]/poolFor(p,4).length).toFixed(2)}% chance on the next pull. Duplicates give one hero fragment for Resonance or Hero Fusion. Dismantle in Inventory for 3 shards per star.</p>
     <table class="tierStats"><caption>Hero progression</caption>
       <thead><tr><th>Stars</th><th>Base</th><th>Growth / Lv.</th><th>A5 cap</th></tr></thead>
       <tbody>${[1,2,3,4].map(star=>{

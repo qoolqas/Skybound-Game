@@ -581,3 +581,23 @@ dialog.formationView{width:min(96vw,1060px);height:min(95dvh,1000px)}
 .foeGrid b{grid-row:1;color:#ffe0a0}
 .foeGrid span{display:grid;align-content:center;padding:2px 1px;background:#081732c9;border:1px solid #7995b74d;border-radius:5px;overflow-wrap:anywhere}
 .foeGrid span small{font-size:10px;color:inherit;opacity:.85}
+
+.fusion{display:grid;gap:12px}
+.fusionTarget,.fusionRow{display:flex;align-items:center;gap:9px;padding:10px;background:#0819358c;border:1px solid #f2d08a59;border-radius:9px}
+.fusionTarget>div,.fusionRow>div{flex:1;min-width:0}
+.fusionTarget .face{width:64px}
+.fusionTarget strong,.fusionRow.chosen b{color:#ffda86}
+.fusionTarget .meter{margin:7px 0}
+.fusionList{display:grid;gap:5px;max-height:40dvh;overflow:auto;scrollbar-width:thin}
+.fusionRow.chosen{border-color:#edc579;background:#29436b}
+.fusionRow small{display:block}
+.fusionRow .sub{padding:6px;min-width:34px}
+.fusionRow>b{min-width:2ch;text-align:center}
+.fusion .gold{flex:1}
+@media(max-width:500px){
+  .fusionRow{gap:4px;padding:6px;font-size:13px}
+  .fusionRow .face{width:32px}
+  .fusion .filters{gap:4px}
+  .fusion .filters button{padding:8px 6px}
+  .fusion>.between{flex-wrap:wrap}
+}

@@ -366,6 +366,9 @@ function drawEnemy(u,t,a,f,moving,h,w){
   ctx.drawImage(sheet,cell%4*340,Math.floor(cell/4)*288,340,288,-w/2,-h*276/256,w,h*288/256)
   ctx.restore()
 }
+function ultimateLift(u,f){
+  return u.element!=='Gravity'&&u.heroDefinitionId!=='zarek'&&!reducedMotion.matches?Math.sin(Math.PI*f)*8*u.originStar:0
+}
 function drawUnit(u,t){
   const enemy=u.enemy,h=heightOf(u),w=h*340/256
   const a=u.until>t?u.action:'idle'
@@ -388,7 +391,7 @@ function drawUnit(u,t){
   const wind=a==='wind',attacking=a==='attack'
   const casting=a==='ultimate'||a==='skill'
   const peak=attacking?(1-f)**2:0
-  const lift=moving?running*5:a==='ultimate'&&u.element!=='Gravity'&&u.heroDefinitionId!=='zarek'&&!reducedMotion.matches?Math.sin(Math.PI*f)*8*u.originStar:0
+  const lift=moving?running*5:a==='ultimate'?ultimateLift(u,f):0
   const lunge=wind?(-7*Math.sin(f*Math.PI)+16*f**5):attacking?16*peak:casting?18*Math.sin(f*Math.PI)**2:0
   const dash=u.ranged?0:lunge
   const dir=u.face
@@ -492,7 +495,11 @@ function enemyFrameBar(x,y,w,grade){
 }
 function drawStatus(u,t,units,panels){
   if(!u.hp)return
-  const h=heightOf(u),y=u.y-h-4
+  // Keep the bar above the crown as the caster rises.
+  const ult=u.skillReferences?.ultimate
+  const airborne=u.action==='ultimate'&&u.until>t&&(ult?.hymn||ult?.barrage)
+  const lift=airborne?ultimateLift(u,(t-u.since)/(u.until-u.since)):0
+  const h=heightOf(u),y=u.y-h-4-lift
   const w=u.boss?110:u.grade==='miniboss'?92:u.elite?78:65
   const warning=u.enemy&&u.cast
   // Avoid drawing a bar across a neighbor's face when two lanes intersect.
@@ -648,7 +655,7 @@ function roccoFlight(e,age){
   oval(-6,-3,10,4,'#ffcf36')
   ctx.restore()
 }
-function castEffect(e,age){
+function castEffect(e,age,events){
   if(e.hymn)return
   if(e.blessing){
     if(age<e.duration&&!reducedMotion.matches){
@@ -673,7 +680,7 @@ function castEffect(e,age){
   if(ult&&h.skillReferences.ultimate.flurry&&!reducedMotion.matches)return
   if(e.gravity&&!reducedMotion.matches)return gravityCast(e,age)
   if(e.barrage&&!reducedMotion.matches){
-    if(h.hp)onslaughtEffect(e,age)
+    if(h.hp)onslaughtEffect(e,age,events)
     return
   }
   const f=age/(style.life+(ult?.14:0))
@@ -882,7 +889,11 @@ function drawScene(game,canvas,t=game.time,ending){
   }
   ctx.clearRect(0,0,1200,580)
   roomAtmosphere(game.stage.room,t)
-  const depth=u=>circling(u,t)?cutPose(u,t-u.since).y:u.y
+  const depth=u=>{
+    if(circling(u,t))return cutPose(u,t-u.since).y
+    if(u.action==='ultimate'&&u.until>t&&u.skillReferences?.ultimate?.barrage)return u.y+1
+    return u.y
+  }
   const units=[...game.allies,...game.foes].sort((a,b)=>depth(a)-depth(b))
   const ult=game.events.findLast(e=>e.kind==='ultimate')
   const impact=game.events.findLast(e=>!e.rapidHit&&(e.ult&&e.kind==='hit'||e.heavy||e.kind==='parry'||e.critical))
@@ -935,6 +946,7 @@ function drawScene(game,canvas,t=game.time,ending){
     ctx.save()
     if(u.hp&&u.prevX!==undefined)ctx.translate((u.prevX-u.x)*remainder,(u.prevY-u.y)*remainder)
     draw(u,t)
+    if(draw===drawUnit&&u.surge&&!reducedMotion.matches)tideSplash(u,t)
     if(draw===drawGround&&u.hp){
       const selected=u===game.selectedHero
       const targeted=u.enemy&&game.allies.some(h=>h.hp&&h.order===u)
@@ -958,8 +970,9 @@ function drawScene(game,canvas,t=game.time,ending){
     if(e.kind==='rocco')roccoFlight(e,t-e.at)
     if(e.kind==='collapse')gravityCollapse(e,t-e.at)
     if(e.kind==='beam')prismBeam(e,t-e.at)
-    if(e.kind==='skill'||e.kind==='ultimate')castEffect(e,t-e.at)
+    if(e.kind==='skill'||e.kind==='ultimate')castEffect(e,t-e.at,game.events)
     if(e.kind==='heal'||e.skill&&!e.ult)spellImpact(e,t-e.at)
+    if(e.kind==='heal'&&e.ult&&e.source?.skillReferences?.ultimate?.hymn&&!reducedMotion.matches)hymnRipple(e,t-e.at)
   }
   for(const e of game.events)if(['hit','heal','parry'].includes(e.kind))burst(e,t-e.at)
   const panels=[]

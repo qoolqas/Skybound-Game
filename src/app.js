@@ -390,6 +390,14 @@ function go(command){
     }
     case 'remove':
       party(p)[i]=null;save();return go('edit')
+    case 'fusionStar':case 'fusionLock':case 'fusionPlus':case 'fusionMinus':
+    case 'fusionAuto':case 'fusionClear':case 'fusionSpend':return fusionAction(cmd,i)
+    case 'dismantle':
+      return panel('Dismantle fragment?', '<p>Exchange 1 '+copyName(i)+' fragment for '+heroFor(i).originStar*3+' shards. This cannot be undone.</p>'+
+        action('Dismantle 1','confirmDismantle '+i),'stock frag-'+i)
+    case 'confirmDismantle':
+      if(!dismantleFragment(p,i))return
+      save();go('stock frag-'+i);return toast('+'+heroFor(i).originStar*3+' shards')
     case 'train':case 'ascend':case 'resonateUp':{
       const scroll=page==='hero'?$('.body').scrollTop:0
       let message
@@ -402,7 +410,7 @@ function go(command){
         message='Ascended · A'+v.ascensionRank+' · Cap '+capFor(v)
       }else{
         if(!resonate(p,i))return toast('Check matching fragments and rank')
-        message='Resonance R'+v.resonanceRank+' · +'+v.resonanceRank+'%'
+        message='Resonance R'+v.resonanceRank+' · +'+progression.resonance[v.resonanceRank]*100+'%'
       }
       save();go('hero '+i);$('.body').scrollTop=scroll;return celebrate(message)
     }
@@ -572,6 +580,7 @@ function go(command){
       gems:'<p>Earn Diamonds from Tower clears, milestone replays, Treasury, quests and achievements. Daily and Weekly rewards grow every 10 floors cleared.</p>'+action('Daily dungeons','dailies')
     })[arg])
     case 'heroes':return collection()
+    case 'fusion':return openFusion(i)
     case 'hero':return detail(i)
     case 'preview':return preview(i,b)
     case 'resonate':return resonancePanel(i)

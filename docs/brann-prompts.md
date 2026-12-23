@@ -20,15 +20,15 @@ Expressive hand-painted anime face, fine fabric texture, controlled rim light, a
 ## 2. Model chibi · brann/idle.png
 
 1:1 · 1024 × 1024  
-Lampirkan kartu hero yang sudah kamu pilih. Sprite Alden boleh disertakan sebagai acuan proporsi saja.
+Lampirkan kartu hero untuk identitas dan docs/character-style/nerissa-v2.png untuk gaya chibi.
 
 ```text
-Create ONE 1024 × 1024 transparent PNG of the character in the attached card. Use that card for identity. If a separate sprite reference is attached, use it only for proportions and shading.
+Create ONE 1024 × 1024 transparent PNG of the character in the attached card. Use that card for identity. Match the attached Nerissa V2 sprite's proportions, face angle, line weight and shading only. Keep the character's own design.
 
 Original Skybound Spire character — Brann, The Village Gatekeeper. 1-star Tank, Common Folk of Dunfell. Earnest adult civilian. Young, short, stocky man. Messy ash-brown hair, brown eyes, soft square face. Beige linen tunic, rope belt, wooden shield. A round shield of three uneven oak planks with two dark wooden crossbars, no metal rim. Brown trousers and soft work shoes.
 Keep a self-taught civilian silhouette. Everyday fabrics and practical repairs only. No armor, uniform, ornate equipment, enchanted weapons, magical aura or luxury accessories.
 
-Chibi anime game sprite, roughly two heads tall, clean dark outlines, clear cel shading, legible at 100 pixels. Full body facing RIGHT in a fixed three-quarter side view, eye-level orthographic camera. Preserve the same skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
+Skybound Spire chibi anime sprite in the Nerissa V2 style. Large rounded head, compact torso, short limbs, clean dark outlines, grouped hair locks, clear cel shading and restrained highlights, legible at 110 pixels. Body facing RIGHT, face turned three-quarters toward the viewer. Keep both eyes and pupils clearly visible in idle, running and normal attacks. Eye-level orthographic camera. Preserve the hero's skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
 Real transparent PNG with alpha. No background, checkerboard, ground, cast shadow, lettering, interface, borders, VFX, motion trails, detached projectiles or other characters.
 Neutral ready pose, knees relaxed, hands visible, hips centered horizontally. Both feet near a shared baseline at 90% canvas height. Leave space for the prop and head. This is the master model for all later animation frames. No turnaround or multiple poses.
 ```
@@ -44,7 +44,7 @@ Use the attached idle sprite as the exact model. Create ONE still sprite sheet, 
 Original Skybound Spire character — Brann, The Village Gatekeeper. 1-star Tank, Common Folk of Dunfell. Earnest adult civilian. Young, short, stocky man. Messy ash-brown hair, brown eyes, soft square face. Beige linen tunic, rope belt, wooden shield. A round shield of three uneven oak planks with two dark wooden crossbars, no metal rim. Brown trousers and soft work shoes.
 Keep a self-taught civilian silhouette. Everyday fabrics and practical repairs only. No armor, uniform, ornate equipment, enchanted weapons, magical aura or luxury accessories.
 
-Chibi anime game sprite, roughly two heads tall, clean dark outlines, clear cel shading, legible at 100 pixels. Full body facing RIGHT in a fixed three-quarter side view, eye-level orthographic camera. Preserve the same skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
+Skybound Spire chibi anime sprite in the Nerissa V2 style. Large rounded head, compact torso, short limbs, clean dark outlines, grouped hair locks, clear cel shading and restrained highlights, legible at 110 pixels. Body facing RIGHT, face turned three-quarters toward the viewer. Keep both eyes and pupils clearly visible in idle, running and normal attacks. Eye-level orthographic camera. Preserve the hero's skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
 Real transparent PNG with alpha. No background, checkerboard, ground, cast shadow, lettering, interface, borders, VFX, motion trails, detached projectiles or other characters.
 
 RUN CYCLE. Short weighty steps. Keep the shield forward on his left forearm, right hand balancing him. The rope ends lag behind his hips.
@@ -62,7 +62,7 @@ Use the attached idle sprite as the exact model. Create ONE still sprite sheet, 
 Original Skybound Spire character — Brann, The Village Gatekeeper. 1-star Tank, Common Folk of Dunfell. Earnest adult civilian. Young, short, stocky man. Messy ash-brown hair, brown eyes, soft square face. Beige linen tunic, rope belt, wooden shield. A round shield of three uneven oak planks with two dark wooden crossbars, no metal rim. Brown trousers and soft work shoes.
 Keep a self-taught civilian silhouette. Everyday fabrics and practical repairs only. No armor, uniform, ornate equipment, enchanted weapons, magical aura or luxury accessories.
 
-Chibi anime game sprite, roughly two heads tall, clean dark outlines, clear cel shading, legible at 100 pixels. Full body facing RIGHT in a fixed three-quarter side view, eye-level orthographic camera. Preserve the same skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
+Skybound Spire chibi anime sprite in the Nerissa V2 style. Large rounded head, compact torso, short limbs, clean dark outlines, grouped hair locks, clear cel shading and restrained highlights, legible at 110 pixels. Body facing RIGHT, face turned three-quarters toward the viewer. Keep both eyes and pupils clearly visible in idle, running and normal attacks. Eye-level orthographic camera. Preserve the hero's skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
 Real transparent PNG with alpha. No background, checkerboard, ground, cast shadow, lettering, interface, borders, VFX, motion trails, detached projectiles or other characters.
 
 BASIC ATTACK. Draw his left shoulder back. Sink behind the shield. Drive its flat face forward in a short shoulder-led bash. Let the elbow soften on recoil.
@@ -81,7 +81,7 @@ Use the attached idle sprite as the exact model. Create ONE 1024 × 1024 still s
 Original Skybound Spire character — Brann, The Village Gatekeeper. 1-star Tank, Common Folk of Dunfell. Earnest adult civilian. Young, short, stocky man. Messy ash-brown hair, brown eyes, soft square face. Beige linen tunic, rope belt, wooden shield. A round shield of three uneven oak planks with two dark wooden crossbars, no metal rim. Brown trousers and soft work shoes.
 Keep a self-taught civilian silhouette. Everyday fabrics and practical repairs only. No armor, uniform, ornate equipment, enchanted weapons, magical aura or luxury accessories.
 
-Chibi anime game sprite, roughly two heads tall, clean dark outlines, clear cel shading, legible at 100 pixels. Full body facing RIGHT in a fixed three-quarter side view, eye-level orthographic camera. Preserve the same skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
+Skybound Spire chibi anime sprite in the Nerissa V2 style. Large rounded head, compact torso, short limbs, clean dark outlines, grouped hair locks, clear cel shading and restrained highlights, legible at 110 pixels. Body facing RIGHT, face turned three-quarters toward the viewer. Keep both eyes and pupils clearly visible in idle, running and normal attacks. Eye-level orthographic camera. Preserve the hero's skin tone, features, hair silhouette, clothes, palette, prop count, grip and handedness. Include feet, hair and entire prop with clear padding.
 Real transparent PNG with alpha. No background, checkerboard, ground, cast shadow, lettering, interface, borders, VFX, motion trails, detached projectiles or other characters.
 
 Top left — skill preparation. Raise the usual prop with focused intent, no added effects.

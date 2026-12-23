@@ -8,9 +8,10 @@ const root=path.resolve(__dirname,'../assets')
 // the ink inside a sprite. Label connected silhouettes before assigning cells.
 function silhouettes(rgb,width,height,threshold=20){
   const n=width*height,labels=new Int32Array(n),queue=new Int32Array(n)
+  const rgba=rgb.length===n*4
   for(let i=0;i<n;i++){
     const j=3*i
-    if(Math.max(rgb[j],rgb[j+1],rgb[j+2])>threshold)labels[i]=-1
+    if((rgba?rgb[4*i+3]:Math.max(rgb[j],rgb[j+1],rgb[j+2]))>threshold)labels[i]=-1
   }
   const parts=[]
   for(let start=0;start<n;start++){
@@ -113,8 +114,8 @@ async function packFrames(frames,target,actions,columns=actions?1:6){
   const stride=actions?288:256
   const reference=actions?frames[1].h:frames[6].h
   const layers=[]
-  for(const [index,{pixels,w,h,hip}] of frames.entries()){
-    const scale=Math.min((actions?218:208)/reference,(stride-17)/h,328/w)
+  for(const [index,{pixels,w,h,hip,sourceScale}] of frames.entries()){
+    const scale=Math.min(sourceScale??(actions?218:208)/reference,(stride-17)/h,328/w)
     const dw=Math.round(w*scale),dh=Math.round(h*scale)
     const pivot=actions&&index===3?w/2:hip
     const dx=Math.max(6,Math.min(334-dw,Math.round(170-pivot*scale)))
@@ -181,7 +182,72 @@ async function packOnslaught(file){
   await packFrames(frames,path.join(root,'heroes/savyra/ultimate.webp'),false,4)
 }
 
+async function packAlsarHybrid(idleFile,motionFile,slamFile){
+  const dest=path.join(root,'heroes/alsar')
+  const motion=await eliteFrames(motionFile,
+    [162,475,786,1101,171,480,783,1091,150,453,751,1092,150,468,782,1099],
+    [0,304,623,933,1254],[0,305,619,936,1254])
+  const slam=await eliteFrames(slamFile,
+    [151,465,778,1097,158,477,787,1111,184,495,757,1059,126,454,774,1093],
+    [0,313,629,939,1254],[0,301,627,938,1254])
+  // Match the head size across sheets. drawGravitySlam applies another 1.24x.
+  motion.forEach((frame,i)=>{frame.sourceScale=i<6?.745:i<12?.735:.75})
+  for(const frame of slam)frame.sourceScale=.65
+  // The first attack cell is also the idle pose. Use the approved standalone master.
+  const idle=sharp(idleFile)
+  const {width,height,hasAlpha}=await idle.metadata()
+  if(width!==1445||height!==1088||!hasAlpha)throw Error('Check Alsar V2.5 idle: '+idleFile)
+  const {data:pixels,info}=await idle.trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
+  motion[6]={pixels,w:info.width,h:info.height,hip:703+info.trimOffsetLeft}
+  // Use the open-eyed crouch from the slam for the follow-through.
+  motion[10]={...slam[12],sourceScale:.80}
+  fs.mkdirSync(dest,{recursive:true})
+  await packFrames(motion.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(motion.slice(12),path.join(dest,'actions.webp'),true)
+  await packFrames(slam,path.join(dest,'ultimate.webp'),false,4)
+}
+
+// The wing tips and spear cross cell boundaries in the last row. Keep each
+// connected RGBA silhouette intact, including the dark ink inside the armor.
+async function valkyrieFrames(file,hips,scale){
+  const {data,info:{width,height,channels}}=await sharp(file).raw().toBuffer({resolveWithObject:true})
+  if(width!==1254||height!==1254||channels!==4)throw Error('Check Savyn V2.2 sheet: '+file)
+  const {labels,parts}=silhouettes(data,width,height,12)
+  const frames=Array(16).fill(null)
+  for(const {id,left,top,right,bottom,size} of parts){
+    if(size<25)continue
+    const i=4*Math.floor(2*(top+bottom)/height)+Math.floor(2*(left+right)/width)
+    if(frames[i]||size<30000)throw Error('Check Savyn silhouette '+i)
+    const w=right-left+1,h=bottom-top+1,pixels=Buffer.alloc(w*h*4)
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const pos=(top+y)*width+left+x
+      if(labels[pos]===id)pixels.writeUInt32LE(data.readUInt32LE(pos*4),(y*w+x)*4)
+    }
+    frames[i]={pixels,w,h,hip:hips[i]-left,sourceScale:scale}
+  }
+  if(frames.includes(null))throw Error('Missing Savyn pose: '+file)
+  return frames
+}
+
+async function packSavyn(idleFile,motionFile,ultimateFile){
+  const dest=path.join(root,'heroes/savyra')
+  const motion=await valkyrieFrames(motionFile,
+    [173,481,788,1101,168,480,808,1122,166,468,782,1119,176,480,797,1096],.74)
+  const ult=await valkyrieFrames(ultimateFile,
+    [183,486,803,1097,162,471,775,1117,177,455,781,1114,171,446,754,1109],.79)
+  const idle=sharp(idleFile)
+  const {width,height,hasAlpha}=await idle.metadata()
+  if(width!==1445||height!==1088||!hasAlpha)throw Error('Check Savyn V2.2 idle: '+idleFile)
+  const {data:pixels,info}=await idle.trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
+  motion[6]={pixels,w:info.width,h:info.height,hip:815+info.trimOffsetLeft}
+  await packFrames(motion.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(motion.slice(12),path.join(dest,'actions.webp'),true)
+  await packFrames(ult,path.join(dest,'ultimate.webp'),false,4)
+}
+
 async function build(){
+  if(process.argv[2]==='--savyn-v22')return packSavyn(...process.argv.slice(3))
+  if(process.argv[2]==='--alsar-v25')return packAlsarHybrid(...process.argv.slice(3))
   if(['--blackwake','--black-grid'].includes(process.argv[2])){
     const [id,source]=process.argv.slice(3)
     if(!['drazek','scarlett','boran','finn','renji'].includes(id))throw Error('Unknown hero')

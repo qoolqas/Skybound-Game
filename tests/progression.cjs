@@ -39,7 +39,7 @@ test('Summon partitions every 0.01% interval and preserves 4★ on the guarantee
   p.pityRemaining=1
   const [elite]=summon(p,1,()=>0)
   assert.equal(elite.star,4)
-  assert.equal(elite.label,'+12 shards')
+  assert.equal(elite.label,'+1 fragment')
   assert.equal(p.pityRemaining,10)
   const saved=decodeSave(JSON.stringify(p))
   assert.equal(saved.heroes[elite.id].heroDefinitionId,'elian')
@@ -47,7 +47,7 @@ test('Summon partitions every 0.01% interval and preserves 4★ on the guarantee
   saved.heroes[elite.id].ascensionRank=5
   assert.equal(capFor(saved.heroes[elite.id]),60)
 })
-test('Guarantees survive reload, charge only valid pulls and convert R5 overflow',()=>{
+test('Guarantees survive reload, charge only valid pulls and retain R5 overflow',()=>{
   let p=seed()
   p.gems=1000
   const pull=()=>summon(p,10,()=>.88).map(x=>x.star)
@@ -59,11 +59,11 @@ test('Guarantees survive reload, charge only valid pulls and convert R5 overflow
   assert.deepEqual(pull(),[1,1,1,1,1,1,1,1,1,3])
   assert.deepEqual(pull(),[1,1,1,1,1,1,1,1,1,3])
   assert.equal(p.pityRemaining,10)
-  assert.equal(p.fragments.fenna,9)
+  assert.equal(p.fragments.fenna,27)
   const before=p.nextInstanceId,shards=p.shards
-  assert.equal(summon(p,1,()=>.88)[0].label,'+3 shards')
+  assert.equal(summon(p,1,()=>.88)[0].label,'+1 fragment')
   assert.equal(p.nextInstanceId,before)
-  assert.equal(p.shards,shards+3)
+  assert.equal(p.shards,shards)
 })
 test('Tower expansion applies grade once and preserves growth across all chapter boundaries',()=>{
   const p=seed()

@@ -1,11 +1,15 @@
 'use strict'
 // Change the id and highlights together when shipping a new release.
 const releaseNotes={
-  id:'formation-gear-1',
+  id:'roster-36-fusion-1',
   highlights:[
-    ['Formation','Choose five heroes for six positions, or let Auto Formation build your party.'],
-    ['Equipment','Open Gear to pick a hero, then use Auto Equip or Remove All.'],
-    ['Rewards','Stamina now caps at 240. Unclaimed welcome gifts include 1,000 Diamonds.']
+    ['7 new heroes · 29 → 36','4★ Nerissa (Support) empowers your top damage dealer and heals the party. 3★ Renji (Assassin) finishes foes with Thousand Cuts.'],
+    ['Meet the Blackwake Pirates','Captain Drazek (3★ Warrior) leads Scarlett (2★ Archer), Boran (2★ Tank), Zarek (2★ Support) and Finn (1★ Assassin).'],
+    ['Hero Fusion','Turn spare fragments into EXP for any hero at no Gold cost. Preview the result before consuming them. 3★ and 4★ fragments start locked.'],
+    ['Hall of Fame','Open Ranks to see the Top 20. Tap a player to inspect their first party, equipment and battle stats.'],
+    ['Gear and crafting','Pick an item in Gear to choose who wears it. At the Blacksmith, equip your new gear or craft another copy.'],
+    ['Repeat Floor','After a Tower victory, replay the floor with the same formation and potions. Replay rewards and fatigue apply.'],
+    ['Battle visuals','See new sprites and ultimate animations for Nerissa, Alsar and Savyn.']
   ]
 }
 function showUpdateNotes(resume){
@@ -215,7 +219,7 @@ const tutorial=(()=>{
     smith:['Blacksmith','Choose a recipe. Tap a missing material to find its source or track the cost.','site 2',()=>p.clear>=6],
     skills:['Skill training','Inspect a hero’s skills and level requirements before spending tomes.','heroes',()=>p.clear>=7],
     potion:['Prepare potions','Choose a default potion. Set the HP threshold in the battle preview.','bagTab Consumables',()=>p.clear>=8],
-    fragments:['Resonance','Duplicates grant fragments. Spend them on the matching hero to increase core stats.','heroes',()=>Object.values(p.fragments).some(n=>n>0)],
+    fragments:['Resonance','Duplicates grant fragments. Use them for matching Resonance or give any hero EXP with Hero Fusion.','heroes',()=>Object.values(p.fragments).some(n=>n>0)],
     cap:['Level cap','Check Ascension for the shards and gold needed to increase a hero’s level cap.','heroes',()=>Object.values(p.heroes).some(h=>h.level>=capFor(h))],
     accessory:['Rare discovery','Rings and necklaces only drop in the Tower. Compare the random substat before equipping.','gear',()=>p.gear.some(g=>g.slot>=6)],
     pair:['Accessory pair','A matching necklace and ring give a separate bonus from the six main pieces.','gear',()=>sets().some(s=>s.pair)],

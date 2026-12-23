@@ -307,8 +307,8 @@ function summon(p,count,random=Math.random){
     const pool=poolFor(p,star),h=pool[Math.floor(random()*pool.length)]
     const existing=heroByDefinition(p,h.id)
     const v=existing||grantHero(p,h.id)
-    const label=!existing?'New hero':addFragments(p,v)?'+1 fragment':'+'+star*3+' shards'
-    results.push({id:v.instanceId,star,label})
+    if(existing)addFragments(p,v)
+    results.push({id:v.instanceId,star,label:existing?'+1 fragment':'New hero'})
   }
   return results
 }

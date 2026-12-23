@@ -83,7 +83,8 @@ function stockPanel(k){
   if(k==='herbs'||dose)(dose?sources:uses).push(link('Alchemy Workshop',shop(3,'alchemy')))
   if(it.id!==undefined){
     sources.push(link('Summon','summon'))
-    uses.push(link('Resonance','resonate '+it.id))
+    uses.push(link('Resonance','resonate '+it.id),link('Hero Fusion · Choose hero','heroes'),
+      btn('Dismantle 1 · +'+it.rank*3+' shards','dismantle '+it.id,'sub',!it.qty))
   }
   if(k==='energy'){sources.push(link('Stamina Tonic','stock tonic'));uses.push(link('Daily dungeons','dailies'))}
   if(k==='tonic'){
@@ -94,7 +95,7 @@ function stockPanel(k){
   }
   if(dose)uses.push(btn(p.defaultPotion===k?'Clear default':'Set as battle default','defaultDose '+k,'gold')+
     '<small>Selected before battle when stocked. You can switch it off before each fight.</small>')
-  const note=resourceInfo[k]||(dose?rarities[dose.rarity]+' · '+dose.text:'Duplicate summons grant fragments for this hero’s Resonance.')
+  const note=resourceInfo[k]||(dose?rarities[dose.rarity]+' · '+dose.text:'Use for matching Resonance or select a hero and open Hero Fusion to grant EXP.')
   panel(it.name,'<div class="stockHero">'+it.art+'<div>'+heading(it.type,'× '+fmt(it.qty))+'<p>'+note+'</p></div></div>'+
     '<div class="cluster">'+btn(bag.favorites.includes(k)?'★ Favorited':'☆ Favorite','favorite '+k,'sub')+
     (it.id===undefined&&!walletKeys.includes(k)?btn('Track amount','amount '+k,'sub'):'')+'</div>'+

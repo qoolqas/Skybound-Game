@@ -246,6 +246,13 @@ function playCue(fx,t,kind,e){
         ring(1380,.042,0,.29)
         break
       }
+      if(e.thrust){
+        const power=e.thrust/8
+        air(t,3900+e.thrust*230,720,.105,.11+.07*power,pan)
+        ring(1050+e.thrust*105,.028+.022*power,0,.14)
+        if(e.thrust===8)air(t+.04,450,5600,.32,.12,pan,.06)
+        break
+      }
       if(e.rapidHit){
         air(t,3900+e.rapidHit*230,720,.105,.14,pan)
         ring(1050+e.rapidHit*105,.035,0,.14)
@@ -254,6 +261,8 @@ function playCue(fx,t,kind,e){
       if(e.finishingThrust){
         air(t,5100,240,.4,.22,pan)
         drum(t,58,.18)
+        pitch('triangle',280,46,t,.22,.14,pan)
+        for(const [i,hz] of [3520,2794,4186,2349].entries())ring(hz,.024,.017*i,.21)
         for(const [i,hz] of [1175,1480,1760].entries())ring(hz,.045,i*.042,.46)
         break
       }

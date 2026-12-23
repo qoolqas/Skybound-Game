@@ -1,5 +1,7 @@
 # Skybound Spire · Aset visual
 
+Untuk semua sprite hero baru dan revisi, ikuti [standar chibi Nerissa V2](character-style.md). Gunakan catatan di bawah untuk format file, urutan pose, dan pengemasan.
+
 ## Elite 4★
 
 [Master PNG dan prompt](elite-art.md) menggunakan satu kartu dan satu lembar transparan 4 × 4 per hero. Jalankan `node tools/pack-heroes.cjs --elite` dengan Sharp untuk membuat empat WebP per hero. Pengemas mengatur titik pinggul tiap pose secara manual dan menghasilkan ukuran sel yang sama dengan 1★ dan 2★.
