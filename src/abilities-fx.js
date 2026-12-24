@@ -13,6 +13,18 @@ function abilityStyle(e){
 }
 function sparkle(x,y,r,color){
   ctx.save();ctx.translate(x,y)
+  if(mobileFX){
+    // The four points overlap at the centre. Keep the four separate fills.
+    const point=mobileFX.point??=new Path2D('M0 -1 L.18 0 L-.18 0')
+    ctx.scale(r,r)
+    ctx.fillStyle=color
+    for(let i=0;i<4;i++){
+      ctx.fill(point)
+      ctx.rotate(Math.PI/2)
+    }
+    ctx.restore()
+    return
+  }
   for(let i=0;i<4;i++){
     streak(0,0,0,-r,.18,color)
     ctx.rotate(Math.PI/2)
@@ -109,12 +121,18 @@ function ward(f){
   ctx.restore()
 }
 // A tapered, curling flame with an inner tongue moving against the outer tip.
-function firePlume(x,y,w,h,phase,light=false){
+function firePlume(x,y,w,h,phase,light=false,atOrigin=false){
   const bend=Math.sin(phase)*.36
-  ctx.save();ctx.translate(x,y);ctx.scale(w,h)
-  const g=ctx.createLinearGradient(0,0,0,-1)
-  g.addColorStop(0,'#fffbd6');g.addColorStop(.36,light?'#ffd341':'#ff9225')
-  g.addColorStop(1,light?'#ffb22500':'#ff250038')
+  if(!atOrigin){ctx.save();ctx.translate(x,y)}
+  ctx.scale(w,h)
+  const key=light?'lightPlume':'firePlume'
+  let g=mobileFX?.[key]
+  if(!g){
+    g=ctx.createLinearGradient(0,0,0,-1)
+    g.addColorStop(0,'#fffbd6');g.addColorStop(.36,light?'#ffd341':'#ff9225')
+    g.addColorStop(1,light?'#ffb22500':'#ff250038')
+    if(mobileFX)mobileFX[key]=g
+  }
   ctx.fillStyle=g
   ctx.beginPath();ctx.moveTo(0,0)
   ctx.bezierCurveTo(-1,-.18,-.22,-.35,-.68,-.64)
@@ -126,7 +144,7 @@ function firePlume(x,y,w,h,phase,light=false){
   ctx.fillStyle='#fffbd2';ctx.beginPath();ctx.moveTo(0,0)
   ctx.bezierCurveTo(-.4,-.11,.08,-.24,-bend,-.58)
   ctx.quadraticCurveTo(.5,-.16,0,0);ctx.fill()
-  ctx.restore()
+  if(!atOrigin)ctx.restore()
 }
 function comet(x,y,angle,length,color){
   ctx.save();ctx.translate(x,y);ctx.rotate(angle)
@@ -174,7 +192,13 @@ function cutPose(u,t){
   return {x:u.x+(x-u.x)*travel,y:u.y+(y-u.y)*travel,dir:dx>0?-1:1,cell}
 }
 function drawThousandCuts(u,age,w,h){
+  // Share the same filter across the three ghosts, never the solid pose.
+  if(mobileFX){
+    ctx.save()
+    ctx.filter='sepia(1) saturate(5) hue-rotate(320deg)'
+  }
   for(let i=3;i>=0;i--){
+    if(mobileFX&&!i)ctx.restore()
     const t=age-i*.032
     if(t<0)continue
     const {x,y,dir,cell}=cutPose(u,t)
@@ -182,7 +206,7 @@ function drawThousandCuts(u,age,w,h){
     ctx.translate(x,y)
     ctx.scale(dir/aspect,1)
     ctx.globalAlpha=i?(4-i)*.10:1
-    if(i)ctx.filter='sepia(1) saturate(5) hue-rotate(320deg)'
+    if(i&&!mobileFX)ctx.filter='sepia(1) saturate(5) hue-rotate(320deg)'
     ctx.drawImage(u.art.motion,cell*340,256,340,256,-w/2,-h*246/256,w,h)
     ctx.restore()
   }
@@ -202,6 +226,20 @@ function cutImpact(e,f){
     ctx.restore()
   }
   sparkle(0,0,(final?43:20)*(1-f),'#ffda95')
+}
+// All seven flames keep their individual phase, width and root position.
+function plumeRoots(e){
+  const cache=mobileFX.roots??=new WeakMap()
+  let roots=cache.get(e)
+  if(!roots){
+    roots=[]
+    for(let i=-3;i<=3;i++){
+      const phase=i*7.7+e.x*.07,c=Math.cos(phase)
+      roots.push({phase,width:33+12*c,y:38+11*c,height:(e.ult?172:87)*(1-.13*Math.abs(i))})
+    }
+    cache.set(e,roots)
+  }
+  return roots
 }
 function heroImpact(e,f){
   const {role,element,color}=e.source
@@ -230,13 +268,15 @@ function heroImpact(e,f){
       ctx.rotate(-.85)
       slash(1,color,f,false)
     }else{
+      const roots=mobileFX&&plumeRoots(e)
       for(let i=-3;i<=3;i++){
-        const phase=i*7.7+e.x*.07
-        const height=(e.ult?172:87)*(1-.13*Math.abs(i))*(1+.32*Math.sin(f*13+phase))
+        const root=roots?.[i+3]
+        const phase=root?.phase??(i*7.7+e.x*.07)
+        const height=(root?.height??(e.ult?172:87)*(1-.13*Math.abs(i)))*(1+.32*Math.sin(f*13+phase))
         ctx.save()
-        ctx.translate(i*15,38+11*Math.cos(phase)-42*f)
+        ctx.translate(i*15,(root?.y??38+11*Math.cos(phase))-42*f)
         ctx.rotate(.13*i+.26*Math.sin(phase+f*5))
-        firePlume(0,0,33+12*Math.cos(phase),height,phase+f*15)
+        firePlume(0,0,root?.width??33+12*Math.cos(phase),height,phase+f*15,false,!!root)
         ctx.restore()
       }
     }
@@ -733,6 +773,8 @@ function rollingTide(e,age,front,fade){
   for(let i=0;i<32;i++){
     const p=(age*1.35+i*.618)%1
     const px=x-((i*107+age*330)%740),py=base-28-i%6*16+7*Math.sin(i+age*10)
+    // Before camera shake, the entire foam stroke and bubble are left of the arena.
+    if(mobileFX&&px < -10)continue
     ctx.strokeStyle=rgba('#c6ffff',.7*Math.sin(Math.PI*p))
     ctx.lineWidth=1+i%3
     ctx.beginPath()
@@ -788,8 +830,12 @@ function drawHymn(e,age){
     rollingTide(e,age,front,fade)
   }
   if(front>0){
-    const wash=ctx.createLinearGradient(0,204,0,570)
-    wash.addColorStop(0,'#088ecc00');wash.addColorStop(.65,'#20bce860');wash.addColorStop(1,'#46ffff00')
+    let wash=mobileFX?.wash
+    if(!wash){
+      wash=ctx.createLinearGradient(0,204,0,570)
+      wash.addColorStop(0,'#088ecc00');wash.addColorStop(.65,'#20bce860');wash.addColorStop(1,'#46ffff00')
+      if(mobileFX)mobileFX.wash=wash
+    }
     ctx.fillStyle=wash
     // Feather the wash into the foam instead of leaving a vertical seam.
     const span=Math.min(180,front)

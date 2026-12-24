@@ -17,6 +17,26 @@ function loadHeroArt(refs){
   return art
 }
 let ctx,aspect=1,portraitBattle=false
+// Only the live mobile arena owns caches. Previews can use other contexts.
+let mobileFX=null
+const battleCaches=new WeakMap()
+// The field and HUD are anchored to the fixed arena. Track size changes
+// (including wrapping, fonts and rotation) without forcing layout every frame.
+let arenaObserver
+function watchMobileLayout(cache,scene){
+  arenaObserver?.disconnect()
+  arenaObserver=new ResizeObserver(()=>{cache.layout=null})
+  for(const el of [canvas,battleBounds,...scene.hudPanels])arenaObserver.observe(el)
+}
+function mobileEffectsFor(scene){
+  let cache=battleCaches.get(scene)
+  if(!cache){
+    cache={glows:new Map(),bursts:new WeakMap(),lanes:new Map()}
+    battleCaches.set(scene,cache)
+    if(typeof ResizeObserver!=='undefined'&&scene.hudPanels)watchMobileLayout(cache,scene)
+  }
+  return cache
+}
 // Shading is drawn before camera shake, with axis-aligned transforms.
 // Keep the local coordinates so radial gradients stay centered on the hit.
 function shadeArena(){
@@ -34,9 +54,16 @@ function oval(x,y,w,h,color,stroke=0){
   if(stroke){ctx.strokeStyle=color;ctx.lineWidth=stroke;ctx.stroke()}
   else{ctx.fillStyle=color;ctx.fill()}
 }
-function glow(x,y,r,c){
-  const g=ctx.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,c);g.addColorStop(1,rgba(c.slice(0,7),0))
+function glow(x,y,r,c,fixedRadius=false){
+  // Keep gradients in local coordinates, with no bitmap scaling or rounding.
+  const cache=mobileFX&&x===0&&Number.isInteger(y)&&(fixedRadius||Number.isInteger(r))?mobileFX.glows:null
+  const key=cache&&y+':'+r+':'+c
+  let g=cache?.get(key)
+  if(!g){
+    g=ctx.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,c);g.addColorStop(1,rgba(c.slice(0,7),0))
+    if(cache&&cache.size<128)cache.set(key,g)
+  }
   oval(x,y,r,r,g)
 }
 function arenaGlow(x,y,r,color){
@@ -815,6 +842,21 @@ function finisher(e,f){
   for(let i=0;i<3;i++)streak(-75,30*i-30,155,-55,.026,e.color)
   ctx.restore()
 }
+// A hit's angle and radius stay fixed throughout its lifetime. Keep doubles
+// so the animated positions match the original Math.sin/cos calculations.
+function burstOffsets(e,radius,count){
+  let offsets=mobileFX.bursts.get(e)
+  if(!offsets){
+    offsets=new Float64Array(count*2)
+    for(let i=0;i<count;i++){
+      const angle=i*2.4+e.at,r=radius*(.4+(i%4)*.25)
+      offsets[2*i]=Math.sin(angle)*r
+      offsets[2*i+1]=Math.cos(angle)*r
+    }
+    mobileFX.bursts.set(e,offsets)
+  }
+  return offsets
+}
 function burst(e,age){
   const style=abilityStyle(e)
   const f=clamp(age/(e.rapidHit?.2:e.ult?style.life:.36),0,1)
@@ -826,17 +868,24 @@ function burst(e,age){
   const halo=e.source?.element==='Gravity'?.36:e.ult&&e.source.element==='Light'?.55:1
   const pistolHit=e.kind==='hit'&&usesFlintlock(e.source)
   const color=pistolHit?'#ff9036':e.color
-  glow(0,0,radius*halo,color)
+  glow(0,0,radius*halo,color,true)
   if(e.skill||parry){
     if(style.tier<3||parry)oval(0,0,radius*f,radius*f,'#ffffee',4*(1-f))
     if(e.cut&&!reducedMotion.matches)cutImpact(e,f)
     else if(e.ult&&!e.rapidHit&&!pistolHit)finisher(e,f)
   }
   const sparks=reducedMotion.matches?0:e.rapidHit?6:e.skill||e.ult?style.sparks:7
+  const offsets=mobileFX&&sparks?burstOffsets(e,radius,sparks):null
   for(let i=0;i<sparks;i++){
-    const angle=i*2.4+e.at
-    const r=radius*(.4+(i%4)*.25)
-    const dx=Math.sin(angle)*r,dy=Math.cos(angle)*r
+    let dx,dy
+    if(offsets){
+      dx=offsets[2*i]
+      dy=offsets[2*i+1]
+    }else{
+      const angle=i*2.4+e.at,r=radius*(.4+(i%4)*.25)
+      dx=Math.sin(angle)*r
+      dy=Math.cos(angle)*r
+    }
     if(heal)oval(dx*.5,dy*.6-f*92,4,4,'#c8ffdc')
     else if(style.tier>=3&&e.skill)oval(dx*f,dy*f-30*f,2,3,i%2?'#fffddb':e.color)
     else streak(dx*f,dy*f,dx*.55,dy*.55,.06,i%2?'#fffddb':color)
@@ -844,6 +893,7 @@ function burst(e,age){
   ctx.restore()
 }
 function banner(e,age,y){
+  if(mobileFX&&age>=1.09)return
   const h=e.unit,artwork=h.art.portrait,{tier}=abilityStyle(e)
   if(tier===1){
     if(age<.74)label(e.text,clamp(e.x,124,1076),e.y-168,'#ffe4ac',22)
@@ -861,8 +911,12 @@ function banner(e,age,y){
       sparkle(-216+sweep*430,sign*39,13,'#fff4af')
     }
   }
-  const g=ctx.createLinearGradient(-272,0,272,0)
-  for(const [at,color] of [[0,'#09153300'],[.19,'#0e1730'],[.55,'#091838'],[1,'#08152d00']])g.addColorStop(at,color)
+  let g=mobileFX?.banner
+  if(!g){
+    g=ctx.createLinearGradient(-272,0,272,0)
+    for(const [at,color] of [[0,'#09153300'],[.19,'#0e1730'],[.55,'#091838'],[1,'#08152d00']])g.addColorStop(at,color)
+    if(mobileFX)mobileFX.banner=g
+  }
   ctx.fillStyle=g;ctx.fillRect(-272,-36,544,72)
   ctx.fillStyle=h.color
   ctx.fillRect(-180,-37,336,2);ctx.fillRect(-150,36,340,2)
@@ -882,8 +936,9 @@ function banner(e,age,y){
 // Include the fraction of a tick already accumulated between physics updates.
 function paint(scene=game,surface=canvas,t=scene.time+Math.min(scene.elapsed,TICK),ending){
   ctx=surface.getContext('2d')
-  drawScene(scene,surface,t,ending)
-  ctx=null
+  if(mobileBattle&&surface===canvas&&scene===game)mobileFX=mobileEffectsFor(scene)
+  try{drawScene(scene,surface,t,ending)}
+  finally{mobileFX=null;ctx=null}
 }
 // Keep atmospheric particles behind warnings and out of the combat lanes.
 function roomAtmosphere(room,t){
@@ -904,8 +959,10 @@ function roomAtmosphere(room,t){
 }
 function drawScene(game,canvas,t=game.time,ending){
   // The canvas covers the whole arena. Only the combat lanes use the compact portrait layout.
-  const view=canvas.getBoundingClientRect()
-  const field=canvas.id==='field'?battleBounds.getBoundingClientRect():view
+  let layout=mobileFX?.layout
+  if(layout&&(layout.width!==innerWidth||layout.height!==innerHeight||layout.portrait!==phonePortrait.matches))layout=null
+  const view=layout?.view??canvas.getBoundingClientRect()
+  const field=layout?.field??(canvas.id==='field'?battleBounds.getBoundingClientRect():view)
   const width=view.width||1200,height=view.height||580,laneHeight=field.height||height
   portraitBattle=canvas.id==='field'&&phonePortrait.matches
   aspect=(width/1200)/(laneHeight/580)
@@ -1004,19 +1061,27 @@ function drawScene(game,canvas,t=game.time,ending){
     if(e.kind==='heal'&&e.ult&&e.source?.skillReferences?.ultimate?.hymn&&!reducedMotion.matches)hymnRipple(e,t-e.at)
   }
   for(const e of game.events)if(['hit','heal','parry'].includes(e.kind))burst(e,t-e.at)
-  const panels=[]
-  if(game.hudPanels){
+  const panels=layout?.panels??[]
+  if(!layout&&game.hudPanels){
     for(const panel of game.hudPanels){
       const r=panel.getBoundingClientRect()
       panels.push({left:(r.left-field.left)*1200/field.width,right:(r.right-field.left)*1200/field.width,
         bottom:(r.bottom-field.top)*580/field.height})
     }
+    if(mobileFX&&arenaObserver)mobileFX.layout={view,field,panels,width:innerWidth,height:innerHeight,portrait:phonePortrait.matches}
   }
   for(const u of units)drawStatus(u,t,units,panels)
-  const lanes=new Map()
+  const lanes=mobileFX?.lanes??new Map()
+  if(mobileFX)lanes.clear()
   for(const e of game.events){
     const age=t-e.at
     if(age>(e.rapidHit?.55:1)||e.kind==='ultimate')continue
+    // Invisible numbers still reserve their lane until the event expires.
+    if(mobileFX&&e.n&&(e.rapidHit?age>=(e.cut?.36:.55):age>=.85)){
+      if(!e.rapidHit)lanes.set(e.unit,(lanes.get(e.unit)||0)+1)
+      continue
+    }
+    if(mobileFX&&!e.n&&e.kind!=='raiseKnight'&&e.kind!=='skill'&&e.kind!=='parry'&&e.kind!=='intercept'&&e.kind!=='evade')continue
     ctx.save()
     ctx.globalAlpha=clamp(1.7-age*2,0,1)
     const damageY=portraitBattle&&e.n&&e.unit?e.y-heightOf(e.unit)-24:null

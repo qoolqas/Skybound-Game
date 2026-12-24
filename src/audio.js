@@ -102,27 +102,27 @@ function createMixer(ac){
 
 const soundscape=(()=>{
   let ac,mixer,track,scene='home',quiet=false,timer
-  const citySongs=['assets/music/Windhaven.mp3','assets/music/Silver-Spire.mp3']
-  let player,song=0,cityUnavailable=false
+  let player,cityNext=false,cityUnavailable=false
+  function finishCity(){
+    cityNext=false
+    if(track?.city){track=null;sync()}
+  }
+  function cityError(){
+    cityUnavailable=true
+    finishCity()
+  }
   function playCity(){
     if(document.hidden||!track?.city)return
     player.play().catch(error=>{
       if(error.name==='NotAllowedError')document.addEventListener('click',playCity,{once:true})
+      else if(error.name!=='AbortError'&&track?.city)cityError()
     })
   }
   function startCity(){
     if(!player){
-      player=new Audio(citySongs[song])
-      player.onended=()=>{
-        song=(song+1)%citySongs.length
-        player.src=citySongs[song]
-        playCity()
-      }
-      player.onerror=()=>{
-        // Keep the built-in home theme available for incomplete asset installs.
-        cityUnavailable=true
-        if(track?.city){track=null;sync()}
-      }
+      player=new Audio('assets/music/Skygarden.mp3')
+      player.onended=finishCity
+      player.onerror=cityError
     }
     track={scene:'home',city:true}
     mix()
@@ -141,9 +141,24 @@ const soundscape=(()=>{
     const step=30/track.score.bpm
     if(track.next<ac.currentTime-.1)track.next=ac.currentTime+.02
     while(track.next<ac.currentTime+.23){
+      // Let both variations of Above the Clouds finish before switching.
+      if(track.scene==='home'&&track.step===128&&window.Audio&&!cityUnavailable){
+        if(ac.currentTime<track.next||document.hidden)return
+        cityNext=true
+        stopScore()
+        startCity()
+        return
+      }
       scoreStep(track.score,track.step++,track.next,track.band)
       track.next+=step
     }
+  }
+  function stopScore(){
+    const old=track.bus
+    old.gain.setTargetAtTime(0,ac.currentTime,.135)
+    setTimeout(()=>old.disconnect(),950)
+    track=null
+    clearInterval(timer)
   }
   function sync(){
     if(!ac)return
@@ -153,15 +168,9 @@ const soundscape=(()=>{
     if(track?.city){
       player.pause()
       track=null
-    }else if(track){
-      const old=track.bus
-      old.gain.setTargetAtTime(0,ac.currentTime,.135)
-      setTimeout(()=>old.disconnect(),950)
-      track=null
-      clearInterval(timer)
-    }
+    }else if(track)stopScore()
     if(!next)return
-    if(next==='home'&&!cityUnavailable&&window.Audio)return startCity()
+    if(next==='home'&&cityNext)return startCity()
     const bus=ac.createGain()
     bus.gain.value=0
     bus.gain.setTargetAtTime(1,ac.currentTime,.16)

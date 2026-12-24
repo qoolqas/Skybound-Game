@@ -1,6 +1,9 @@
 'use strict'
 const canvas=$('#field'),battleBounds=$('#battleBounds')
 const phonePortrait=matchMedia('(pointer:coarse) and (max-width:600px) and (orientation:portrait)')
+// Keep touch laptops on the desktop path. Orientation changes don't change the device.
+const mobileBattle=matchMedia('(pointer:coarse)').matches&&
+  (navigator.userAgentData?.mobile??/Android|iPhone|iPod|Mobile/i.test(navigator.userAgent))
 function updateBattleLayout(){
   battleBounds.classList.toggle('phonePortrait',phonePortrait.matches)
 }
@@ -185,18 +188,21 @@ function updateCommands(){
   updateRanking()
   if(!game.selectedHero?.hp)game.selectedHero=null
   for(const [h,c] of controls){
-    c.bars[0].style.width=h.hp/h.max*100+'%'
-    c.bars[1].style.width=100*h.mp/h.maxMp+'%'
+    const hp=h.hp/h.max*100,mp=100*h.mp/h.maxMp
+    if(!mobileBattle||c.hpWidth!==hp)c.bars[0].style.width=hp+'%'
+    if(!mobileBattle||c.mpWidth!==mp)c.bars[1].style.width=mp+'%'
     setText(c.hp,h.hp+' / '+h.max)
     setText(c.mp,Math.floor(h.mp)+' MP'+(stage.potion?' · '+h.drinks+'/2':''))
     const incoming=foes.filter(m=>m.cast?.area?inBlast(m.cast.area,h):!m.cast?.summon&&m.focus===h)
     const capacity=h.capacity&&game.allies.some(a=>a!==h&&a.hp)?'/'+(h.capacity+Number(h.taunt>t)):''
     setText(c.aggro,h.hp&&(incoming.length||capacity)?'◆ '+incoming.length+capacity:'')
-    c.aggro.title=incoming.map(m=>m.name).join(', ')
+    const title=incoming.map(m=>m.name).join(', ')
+    if(!mobileBattle||c.aggroTitle!==title)c.aggro.title=title
     c.view.classList.toggle('danger',h.hp>0&&h.hp/h.max<.32)
     c.view.classList.toggle('down',!h.hp)
-    c.unit.disabled=!h.hp
-    c.unit.setAttribute('aria-pressed',String(game.selectedHero===h))
+    const selected=game.selectedHero===h
+    if(!mobileBattle||c.unit.disabled!==!h.hp)c.unit.disabled=!h.hp
+    if(!mobileBattle||c.selected!==selected)c.unit.setAttribute('aria-pressed',String(selected))
     const focused=!!h.order?.hp
     c.unit.classList.toggle('focused',focused)
     const target=focused?h.name+' → '+h.order.name:'Choose target for '+h.name
@@ -210,12 +216,23 @@ function updateCommands(){
       c.parry.parentElement.classList.toggle('spent',h.parryReady>t)
     }
     const approaching=h.hp&&!game.inReach(h)
-    c.skill.disabled=approaching||h.stun>t||!h.hp||h.mp<h.cost||h.cd>t||h.busy>t
-    c.skill.style.setProperty('--cd',Math.max(0,h.cd-t)/h.cooldown*100+'%')
+    const skillDisabled=approaching||h.stun>t||!h.hp||h.mp<h.cost||h.cd>t||h.busy>t
+    if(!mobileBattle||c.skill.disabled!==skillDisabled)c.skill.disabled=skillDisabled
+    const cd=Math.max(0,h.cd-t)/h.cooldown*100
+    if(!mobileBattle||c.cd!==cd)c.skill.style.setProperty('--cd',cd+'%')
     setText(c.price,!h.hp?'KO':approaching?(h.skillReferences.active.blessing?'No ally':'Closing'):h.cd>t?(h.cd-t).toFixed(1)+'s':h.cost+' MP')
     const gauge=Math.floor(100*h.energy/h.energyCost)
-    c.ult.disabled=!game.inReach(h,true)||stage.type==='Sealed'||h.stun>t||!h.hp||gauge<100||h.busy>t
-    c.ult.style.setProperty('--energy',gauge+'%')
+    const ultDisabled=!game.inReach(h,true)||stage.type==='Sealed'||h.stun>t||!h.hp||gauge<100||h.busy>t
+    if(!mobileBattle||c.ult.disabled!==ultDisabled)c.ult.disabled=ultDisabled
+    if(!mobileBattle||c.gauge!==gauge)c.ult.style.setProperty('--energy',gauge+'%')
+    if(mobileBattle){
+      c.hpWidth=hp
+      c.mpWidth=mp
+      c.aggroTitle=title
+      c.selected=selected
+      c.cd=cd
+      c.gauge=gauge
+    }
     setText(c.energy,stage.type==='Sealed'?'Sealed':gauge===100?'Ready':gauge+'%')
   }
   const left=Math.max(0,Math.ceil(stage.duration-t))
