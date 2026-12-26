@@ -5,7 +5,17 @@
  #quick{grid-template-columns:repeat(2,auto);gap:2dvh 5px;top:24%}
  #quick img,#quick .cup{width:9dvh;height:9dvh}
 }
-.eventTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+dialog:has(.eventTabs){width:min(94vw,680px)}
+.body:has(.eventTabs){grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:12px}
+.eventTabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.eventArt{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 0 0 1px #ffd69099}
+.eventArt+.eventIntro{background:linear-gradient(115deg,#174743,#142039);border-color:#c4aa70}
+.eventArt+.eventIntro h3{color:#ffe0a0}
+@media(max-width:520px){
+ .eventTabs{gap:5px}
+ .eventTabs button{padding:8px 3px;font-size:13px}
+ .body:has(.eventTabs){padding:12px;gap:10px}
+}
 .eventTabs button{position:relative}
 .eventIntro,.eventRow,.levelBurst{border:1px solid #63799866;border-radius:12px;padding:12px;background:#091c3480}
 .eventIntro{background:linear-gradient(110deg,#25456a,#142039);line-height:1.5}

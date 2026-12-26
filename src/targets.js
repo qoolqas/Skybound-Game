@@ -36,6 +36,7 @@ function describeTarget(key,book){
     case 'ascend':
       if(!v||v.ascensionRank>=Number(b))return null
       name=copyName(i)+' · A'+b;cmd='hero '+i;cost=ascensionCost(v)
+      if(ascensionLocked(p,v))gate='Clear F65'
       break
     case 'train':{
       if(!v||v.skillLevels[b]>=Number(c))return null

@@ -143,6 +143,62 @@ details summary{color:#bce5ff;cursor:pointer}
   .forgeTop{flex-wrap:wrap}
 }
 
+/* Divine • Guan Yu */
+.card.divine,.jadeArt{
+  border:2px solid #f7ce75;
+  box-shadow:0 0 0 1px #2af4bc,0 0 15px #29eaae63,0 4px 9px #021929
+}
+.card.divine .stars{
+  font-size:9.4cqw;color:#ffe89a;background:linear-gradient(105deg,#084f44ee,#052e32);
+  text-shadow:0 1px 4px #004133;letter-spacing:.03em
+}
+.card.divine span:last-child{background:linear-gradient(transparent,#053c34e8 58%,#031620)}
+.card.divine b{color:#fff2c5}
+.heroArt .divine.locked img{filter:none}
+.jadeArt{position:relative;overflow:hidden;border-radius:12px;width:fit-content;max-width:100%;margin:12px auto}
+.jadeArt .preview{display:block;max-height:62dvh}
+.talent.oath{background:linear-gradient(115deg,#084039,#0e2337);border-color:#ba9959;border-left-color:#5bf9bd}
+.oath>b{display:block;color:#ffdf87;font:600 1.15em var(--serif);margin:5px 0}
+.oath small,.divineGate small{font-size:11px;font-weight:700;letter-spacing:.1em;color:#74f2cc}
+.summonPanel .body{grid-auto-rows:max-content;align-content:start}
+.divineGate{min-height:78px;display:flex;align-items:center;gap:14px;border:1px solid #b79b61;border-radius:10px;overflow:hidden;
+  background:linear-gradient(100deg,#073d37 26%,#082d30d9 55%,#05172bde),url(assets/heroes/guanyu/qinglong.webp) 80% 45%/auto 180% no-repeat}
+.divineGate img{width:clamp(70px,15%,122px);height:84px;object-fit:cover;object-position:50% 20%}
+.divineGate h3{font:700 clamp(20px,3vw,28px) var(--serif);margin:1px 0;color:#fff1c3}
+.divineGate span{font:italic 14px var(--serif);color:#f7ce75}
+.divineGate strong{margin-left:auto;padding-right:14px;font:700 clamp(22px,3vw,32px) var(--serif);color:#fff4c2;text-align:right}
+.divineGate strong small{display:block;letter-spacing:0}
+@media(max-width:380px){
+  .divineGate{gap:7px}
+  .divineGate img{width:57px}
+  .divineGate small{font-size:10px;letter-spacing:0}
+  .divineGate strong{padding-right:6px}
+  .divineGate strong small{white-space:nowrap}
+  .divineGate span{font-size:12px}
+}
+.jadeFlight .starArrival{background:linear-gradient(100deg,#032c26a8,#03232877,#021929dc)}
+.jadeFlight .starArrival img{border-color:#ffe097;box-shadow:0 0 0 5px #107965,0 0 62px #32ffc4aa}
+.jadeFlight .starArrival span{color:#ffe28a;text-shadow:0 0 17px #60ffc2}
+.summonDragon{position:absolute;width:max(100vw,110vh);top:50%;left:50%;pointer-events:none;animation:celestialPass 6.9s both}
+@keyframes celestialPass{
+  0%,20%{transform:translate(-155%,20%) rotate(-14deg);opacity:0}
+  35%{opacity:1}
+  49%{transform:translate(-50%,-72%) rotate(-10deg);opacity:1}
+  65%,100%{transform:translate(-41%,-96%) rotate(-6deg);opacity:.62}
+}
+@media(prefers-reduced-motion:no-preference){
+  .heroArt .divine:after,.jadeArt:after,.summonResults .divine:after{
+    content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+    background:linear-gradient(115deg,transparent 38%,#abffde5c 48%,#fff9bb85 50%,transparent 55%);
+    animation:jadeGlint 5.6s infinite both
+  }
+  .jadeArt:before{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(ellipse 7% 5% at 15% 22%,#ffca40,transparent),radial-gradient(ellipse 8% 6% at 55% 79%,#22fca4,transparent);
+    animation:jadeBreathe 2.3s ease-in-out infinite alternate}
+}
+@keyframes jadeGlint{0%,50%{transform:translateX(-100%)}90%,100%{transform:translateX(100%)}}
+@keyframes jadeBreathe{from{opacity:.15}to{opacity:.85}}
+
 /* Star Summon */
 .starGate,.summonFilm,.summonResults .body{background:url(assets/summon.webp) center/cover}
 .starGate{position:relative;display:flex;align-items:end;height:max-content;min-height:clamp(145px,31vh,340px);border:1px solid #ddb779;border-radius:10px;overflow:hidden}
@@ -154,6 +210,7 @@ details summary{color:#bce5ff;cursor:pointer}
 .summonActions button{text-shadow:none}
 .rates{display:flex;gap:18px;flex-wrap:wrap}
 .rates{font-weight:600;font-size:.95em}
+.softPity{width:fit-content;margin-top:5px;padding:4px 8px;border-radius:5px;background:#070f29db;font-size:13px}
 .welcomePull .between{flex-wrap:wrap}
 .welcomePull .meter{display:block;width:100%;height:6px;margin:10px 0}
 .welcomePull .meter b{background:linear-gradient(90deg,#8f83ff,#ffd577)}
@@ -319,6 +376,15 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
 #floor:before,#floor:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffda86)}
 #floor:after{transform:rotate(180deg)}
 #towerModes .towerChallenge:hover,#towerModes .towerChallenge:focus-visible{filter:brightness(1.15) drop-shadow(0 0 12px #ffde80);scale:1.03}
+#towerModes .towerDaily{
+  width:min(24em,94vw);height:5em;background:linear-gradient(#c9fff7,#329a9e 45%,#affff4 55%,#329a9e);
+  color:#baffef;transition:filter .15s
+}
+.towerDaily:before{background:radial-gradient(ellipse at 50% 120%,#0ca89488,transparent 70%),linear-gradient(#146368,#08253c);box-shadow:inset 0 0 12px #65efdd}
+.towerDaily strong{font-size:1.6em;color:#edfffa}
+.towerDaily:after{color:#acfff0}
+.towerDaily:hover,.towerDaily:focus-visible{filter:brightness(1.2)}
+@media(max-height:350px){#towerModes .towerDaily{height:4.4em}.towerChallenge svg{display:none}}
 #towerModes .invasion{
   opacity:1;width:17em;height:3.3em;display:flex;justify-content:center;align-items:center;gap:1em;
   background:#a9afc1;color:#e2e5f1
@@ -327,6 +393,40 @@ dialog.summonFilm{width:100vw;max-width:none;height:100dvh;max-height:none;inset
 .invasion strong{font-size:1.26em;margin-left:1em}
 .invasion span{display:flex;align-items:center;gap:.3em;font:600 .85em 'Segoe UI',sans-serif;color:#c1c8df}
 .invasion svg{width:1em}
+#towerModes .invasion:enabled{background:linear-gradient(120deg,#bcf9ff,#498ee2,#ddfcff);color:white}
+.invasion:enabled:before{background:linear-gradient(100deg,transparent,#123264 45%,#111b35),url(assets/monsters/ice-dragon.webp) left -1.1em/14em auto no-repeat #14456b}
+.invasion:enabled span,.r3{color:#ffca67}
+.gearPic.r3{background:radial-gradient(#23709b,#112143);border:1px solid #fbd984;border-radius:8px}
+#modal.invasionView{width:min(95vw,620px)}
+.dragonTimes{font-variant-numeric:tabular-nums;text-align:center;padding:10px 16px;background:#0b203dbf;border-radius:9px;width:min(100%,360px);margin:auto;box-sizing:border-box}
+.dragonTimes strong{color:var(--gold)}
+.raidBrief{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;overflow-wrap:anywhere}
+.raidBrief p,.raidBrief h3{margin:0}
+.raidBanner{isolation:isolate;position:relative;background:linear-gradient(90deg,#061939 2%,#1336629c,transparent),url(assets/invasion.webp) center/cover;
+ border:1px solid #76c3ef;border-radius:12px;overflow:hidden;min-height:clamp(112px,21vw,164px);display:flex;align-items:center}
+.raidBanner:after{content:'';z-index:-1;position:absolute;top:0;right:-2%;width:68%;height:100%;
+ background:url(assets/monsters/ice-dragon.webp) center top/100% auto no-repeat;filter:drop-shadow(0 3px 6px #00153d)}
+.raidBanner div{padding:14px;display:grid;gap:4px;text-shadow:0 2px 4px #071226}
+.raidBanner h3{color:#e5fbff;font-size:clamp(20px,4vw,28px)}
+.raidBanner small,.raidTeam b{color:#9ceafe}
+.raidTeams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.raidTeam{border:1px solid #4074a4;background:linear-gradient(#1d4263,#0e203b);padding:10px 5px;display:grid;gap:6px;
+ color:#fff;font-size:14px;min-width:0}
+.raidTeam strong,.raidTeam b{white-space:normal}
+.raidTeam div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.raidTeam img,.raidTeam i{display:grid;place-items:center;border-radius:5px;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 15%;background:#080e23}
+.raidBrief summary{cursor:pointer;font-weight:bold;padding:6px 0;white-space:normal}
+.raidBrief details p{margin:6px 0}
+.raidLoot{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.raidLoot img.gearPic{width:100%;height:auto;margin:0}
+.raidActions{position:sticky;bottom:0;background:#102544;padding:8px;border-radius:8px;flex-wrap:wrap}
+@media(max-width:490px){
+ .raidBrief>.between h3{font-size:15px}
+ .raidTeam{font-size:12px}
+ .raidTeam strong span{display:block}
+ .raidBanner:after{background-size:100% 200%}
+ .raidActions{font-size:13px}
+}
 @media(max-height:500px){#towerModes{gap:.55em;padding-bottom:3dvh}}
 #town .zoom{bottom:19%;right:2%}
 .plot{position:absolute;transform:translate(-50%,-50%);width:12%;display:grid;place-items:center}
@@ -438,6 +538,7 @@ dialog.journal{height:min(94dvh,850px)}
 .gearTile{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 12px;border-color:#8eb6e435;font-size:.93em}
 .gearTile .gearPic{width:46px;margin:0}
 .gearTile strong{color:#ffdb85}
+.salvageGrid .gearTile[aria-pressed=true]{border-color:#ffdb85;background:#423659;box-shadow:inset 0 0 0 1px #ffdb85}
 .gearTile>small{color:#90dabd}
 .gearOwner{display:grid;justify-items:center;gap:2px}
 .gearOwner .face{width:28px;border-width:1px}

@@ -101,6 +101,7 @@ function sigil(x,y,r,color,t){
   ctx.restore()
 }
 function enemyTint(m){
+  if(m.celestial)return m.boss?'#d797ff':m.role==='Support'?'#74ffcb':'#ffcf8a'
   if(m.family>=37)return '#a2c8ff'
   if(m.family>=32)return '#6ee8ac'
   if(m.family>=27)return '#ff9740'
@@ -148,8 +149,9 @@ function bossField(scene,t){
   if(!m?.boss)return
   const left=m.nextPulse-t,c=enemyTint(m),still=reducedMotion.matches
   ctx.save()
-  if(m.hp&&left>0&&left<=pulseLead){
-    const f=1-left/pulseLead
+  const lead=m.dragon?3:pulseLead
+  if(m.hp&&left>0&&left<=lead){
+    const f=1-left/lead
     ctx.fillStyle=rgba('#230320',.08+.22*f);shadeArena()
     arenaGlow(m.x,m.y-105,120+80*f,rgba(c,.35+.5*f))
     for(const a of living(scene.allies)){
@@ -238,7 +240,7 @@ function enemyImpact(e,age){
       ctx.save();ctx.translate(33*i,5*Math.cos(i*4))
       ctx.rotate(i*.18)
       const h=force*(1-.21*Math.abs(i))*(.74+.17*Math.sin(i*4+e.x+f*6))
-      if(m.id===10)crystal(h*(1.72-.8*f))
+      if(m.dragon||m.id===10)crystal(h*(1.72-.8*f))
       else if(m.id===15)firePlume(0,0,39,h*(193+34*Math.sin(f*11+i*4)),f*14+i)
       else{
         ctx.scale(.78,h*1.65)
@@ -312,7 +314,8 @@ function drawGround(u,t){
     return oval(x,y,48,10,'#2e1a3366')
   }
   oval(u.x,u.y,48,10,'#2e1a3366')
-  if(u.buff>t||u.originStar>=2&&(u.taunt>t||u.action==='ultimate'&&u.until>t))
+  if(u.avatarUntil>t)sigil(u.x,u.y,85,'#ffcf45',reducedMotion.matches?0:t)
+  else if(u.buff>t||u.originStar>=2&&(u.taunt>t||u.action==='ultimate'&&u.until>t))
     sigil(u.x,u.y,72+5*Math.sin(6*t),u.taunt>t?'#36ceff':u.color,t)
   if(u.cast&&u.enemy&&!u.mend){
     const f=clamp((t-u.since)/(u.cast.release-u.since),0,1)
@@ -331,9 +334,11 @@ function drawGround(u,t){
     ctx.restore()
   }
 }
-function heightOf(u){
-  const base=u.enemy?[116,144,142,142,172,204][u.sprite]:140
-  const size=u.quarry?1.35:u.enemy&&[23,27,33].includes(u.id)?1.24:u.grade==='miniboss'?1.1:1
+function heightOf(u,t){
+  const base=u.enemy?[116,144,142,142,172,204][u.sprite]:140*(u.heroDefinitionId==='guanyu'?1.1:1)
+  if(u.dragon)return portraitBattle?380*aspect:Math.min(340,310*aspect)
+  if(u.celestial)return (u.boss?224:u.captain?152:u.role==='Tank'?136:120)*Math.min(1,aspect*1.2)*(portraitBattle?1.2:1)
+  const size=u.cells===6?1.7:u.cells===4?1.42:u.avatarUntil>t?1.25:u.quarry?1.35:u.enemy&&[23,27,33].includes(u.id)?1.24:u.grade==='miniboss'?1.1:1
   const zoom=portraitBattle?(u.boss?1.2:u.enemy?1.3:1.35):1
   return base*size*Math.min(1,aspect*1.2)*zoom
 }
@@ -369,9 +374,92 @@ function keyframe(u,a,f,moving){
 // Each monster has one 4 × 3 sheet. The body pivot is at (170, 276)
 // even when a weapon, tail or cape extends beyond the standing silhouette.
 const enemyArt=u=>battleImage('assets/monsters/'+(u.sheet??u.id)+'.webp')
+const enemySpecialArt=u=>battleImage('assets/monsters/'+u.sheet+'-special.webp')
+function celestiaEffects(scene,t){
+  const {steps,grace,ultimate,boss}=scene.celestia
+  const still=reducedMotion.matches
+  const icon=(i,x,y,size)=>{
+    const img=battleImage('assets/loot/eclipse/'+i+'.webp')
+    if(img.naturalWidth)ctx.drawImage(img,x-size/aspect/2,y-size/2,size/aspect,size)
+  }
+  const link=(a,b,color)=>{
+    ctx.beginPath();ctx.moveTo(a.x,a.y-58);ctx.lineTo(b.x,b.y-58)
+    ctx.strokeStyle=color;ctx.lineWidth=3;ctx.stroke()
+  }
+  ctx.save()
+  if(grace&&!grace.done&&grace.to.hp){
+    const {from,to,arrive}=grace
+    const f=arrive?clamp(1-(arrive-t)/2,0,1):0
+    const y=to.y-heightOf(to,t)-29
+    oval(to.x,y,13/aspect,13,'#ffdc86',3)
+    icon(19,from.x+(to.x-from.x)*f,(from.y-heightOf(from,t)-29)*(1-f)+y*f-70*Math.sin(f*Math.PI),37)
+  }
+  for(const m of living(scene.foes)){
+    if(m.wingCover?.until>t&&m.wingCover.source.hp){
+      link(m.wingCover.source,m,'#72deffad')
+      oval(m.x,m.y-56,70/aspect,72,'#7cdfff',3)
+    }
+    if(m.graceUntil>t)icon(19,m.x+55,m.y-60,30)
+  }
+  for(const s of steps){
+    const {type,actor,owner,target:v,at,start}=s
+    if(!actor.hp||!owner.hp||v.hp===0||at-t>2.01)continue
+    const col=type==='heal'?'#61ffb7':type==='cover'?'#83edff':type==='dash'?'#e6a0ff':'#ffad64'
+    ctx.setLineDash([8,7]);ctx.lineDashOffset=still?0:-t*28
+    if(actor!==owner)link(owner,actor,col)
+    if(type!=='blast')link(actor,v,col)
+    ctx.setLineDash([])
+    if(type==='blast')drawBlast(v,clamp(1-(at-t)/Math.min(2,at-start),0,1),false,actor)
+    else oval(v.x,v.y,68/aspect,17,col,4)
+    if(owner.captain){
+      const id={arrow:3,dash:2,cover:6,heal:16,bash:7,blast:4}[type]
+      if(id!=null){
+        const x=owner.x-56/aspect,y=owner.y-84
+        oval(x,y,20/aspect,20,'#161328');oval(x,y,20/aspect,20,col,2)
+        icon(id,x,y,34)
+      }
+    }
+  }
+  if(ultimate&&ultimate.target.hp&&t-ultimate.start<4.8){
+    const v=ultimate.target
+    oval(v.x,v.y,78/aspect,20,'#eb96ff',4)
+    icon(20,v.x,v.y-heightOf(v,t)-36,45)
+    if(!still&&t-ultimate.start<3){
+      const f=(t-ultimate.start)/3
+      for(let i=0;i<6;i++){
+        const a=t*2+i*Math.PI/3
+        arenaGlow(boss.x+Math.cos(a)*(176-110*f)/aspect,boss.y-110+Math.sin(a)*81,26,i<4?'#ffda79':'#d947ff')
+      }
+    }
+  }
+  for(const e of scene.events){
+    const age=t-e.at
+    if(age<0||age>.32)continue
+    const f=age/.32
+    if(e.kind==='wingDash'&&!still)streak(e.x,e.y-53,e.target.x-e.x,e.target.y-e.y,.045,rgba('#ffdfac',1-f))
+    if(e.kind!=='judgment')continue
+    ctx.save()
+    ctx.globalAlpha=still?.4:1-f
+    if(e.index<4){
+      const y=225+e.index*90,x=still?0:boss.x*(1-Math.min(1,f*2.2))
+      ctx.beginPath();ctx.moveTo(boss.x,boss.y-110)
+      ctx.quadraticCurveTo(340,y-105,x,y);ctx.quadraticCurveTo(340,y-55,boss.x,boss.y-110)
+      ctx.fillStyle='#ffcf6d';ctx.fill();ctx.strokeStyle='#fff5d8';ctx.lineWidth=3;ctx.stroke()
+    }else{
+      const v=e.target
+      effectOrigin(v.x,v.y-53);ctx.rotate(e.index===4?-.65:.65)
+      ctx.fillStyle='#aa49ff';ctx.strokeStyle='#ffecff';ctx.lineWidth=3
+      ctx.beginPath();ctx.moveTo(0,24);ctx.lineTo(-22,-97);ctx.lineTo(0,-194);ctx.lineTo(22,-97);ctx.closePath()
+      ctx.fill();ctx.stroke();glow(0,0,61,'#e497ff')
+    }
+    ctx.restore()
+  }
+  ctx.restore()
+}
 const enemyStep=u=>u.flanker?25:u.elite||u.boss?27:20
 function enemyFrame(u,t,a,f,moving){
   if(!u.hp)return f<.16?10:11
+  if(u.celPose&&u.busy>t&&(u.boss||u.stun<=t))return u.celPose.frames.findLast(([at])=>at<=t-u.celPose.start)?.[1]??4
   if(u.stun>t)return 10
   if(a==='attack')return f<.48?6:7
   if(a==='wind'){
@@ -384,9 +472,59 @@ function enemyFrame(u,t,a,f,moving){
   if(u.boss&&u.nextPulse-t<.85)return 8
   return u.boss&&u.wardActive?9:4
 }
+function drawShatterMark({target,at},t){
+  if(!target.hp)return
+  const remaining=clamp((at-t)/shatterWindup,0,1)
+  const h=heightOf(target,t)
+  ctx.save()
+  ctx.translate(target.x,target.y)
+  ctx.scale(h/140/aspect,h/140)
+  oval(0,0,72,20,'#dc143c66')
+  oval(0,0,72,20,'#ff3d43',5)
+  ctx.translate(0,-69)
+  oval(0,0,62,62,'#5f0519',8)
+  oval(0,0,62,62,'#ff3341',5)
+  ctx.beginPath()
+  ctx.arc(0,0,62,-Math.PI/2,Math.PI*(remaining*2-.5))
+  ctx.strokeStyle='#ffeca5';ctx.lineWidth=5;ctx.stroke()
+  for(let i=0;i<4;i++){
+    ctx.rotate(Math.PI/2)
+    streak(0,-78,0,35,.26,'#ff2836')
+    streak(0,-74,0,22,.2,'#ffefcf')
+  }
+  ctx.restore()
+}
+function drawIceDragon(u,sheet,t,a,f,h){
+  const attacking=a==='attack'||u.shatter||u.nextPulse-t<=3
+  const width=portraitBattle?620:2*h/aspect
+  const left=u.x-width*.15
+  const y=u.y-h
+  if(!u.hp)ctx.globalAlpha=1-f
+  oval(u.x+width*.15,u.y-5,width*.38,22,'#07163e55')
+  ctx.drawImage(sheet,0,attacking?610:0,1254,attacking?644:610,left,y,width,h)
+  if(u.hp&&attacking)glow(left+width*.06,y+h*.72,62,'#6bdfff')
+  if(u.shatter)glow(left+width*.19,u.y-h*.18,66,'#ff4954')
+}
+function drawFrozen(u,t){
+  const h=heightOf(u,t)
+  ctx.save()
+  ctx.translate(u.x,u.y+5)
+  ctx.scale(h/(130*aspect),h/130)
+  ctx.globalAlpha=.48
+  for(const i of [-1,1,0]){
+    ctx.save()
+    ctx.translate(i*24,0)
+    ctx.rotate(i*.23)
+    ctx.scale(2.05,1)
+    crystal(i?1.12:1.48)
+    ctx.restore()
+  }
+  ctx.restore()
+}
 function drawEnemy(u,t,a,f,moving,h,w){
   const sheet=enemyArt(u)
   if(!sheet.naturalWidth)return
+  if(u.dragon)return drawIceDragon(u,sheet,t,a,f,h)
   const cell=enemyFrame(u,t,a,f,moving),still=reducedMotion.matches
   const run=cell<4,wind=a==='wind',swing=a==='attack'
   const phase=(u.walk/enemyStep(u))%4
@@ -405,19 +543,33 @@ function drawEnemy(u,t,a,f,moving,h,w){
   }
   if(!still&&u.hit>t)ctx.filter=u.boss?'brightness(1.14)':'brightness(1.55)'
   else if(u.points===5)ctx.filter='sepia(1) saturate(4) brightness(1.4)'
+  else if(u.iceTint)ctx.filter='grayscale(1) sepia(1) hue-rotate(155deg) saturate(2.7) brightness(1.15)'
+  else if(u.cells)ctx.filter='saturate(1.2) brightness(1.18)'
   else if(u.quarry)ctx.filter='hue-rotate(145deg) saturate(1.4)'
-  else if(u.sheet!==undefined)ctx.filter='hue-rotate(-48deg) saturate(1.3)'
-  ctx.drawImage(sheet,cell%4*340,Math.floor(cell/4)*288,340,288,-w/2,-h*276/256,w,h*288/256)
+  else if(u.sheet!==undefined&&!u.celestial)ctx.filter='hue-rotate(-48deg) saturate(1.3)'
+  if(u.celestial){
+    const [cw,ch,base,scale]=u.boss?[640,448,428,h/373]:[340,288,276,h/(u.captain?212:202)]
+    const special=cell>=12&&enemySpecialArt(u)
+    const sprite=special?.naturalWidth?special:sheet
+    const i=special?sprite===sheet?4:cell-12:cell
+    ctx.drawImage(sprite,i%4*cw,Math.floor(i/4)*ch,cw,ch,-cw*scale/2,-base*scale,cw*scale,ch*scale)
+  }else ctx.drawImage(sheet,cell%4*340,Math.floor(cell/4)*288,340,288,-w/2,-h*276/256,w,h*288/256)
   ctx.restore()
 }
 function ultimateLift(u,f){
+  if(u.skillReferences?.ultimate.cocktail||u.skillReferences?.ultimate.wrath||u.skillReferences?.ultimate.execution)return 0
+  if(u.skillReferences?.ultimate.storm){
+    if(reducedMotion.matches)return 0
+    const rise=clamp((f-.09)/.2,0,1),fall=clamp((f-.82)/.14,0,1)
+    return (1-Math.cos(Math.PI*rise))*.5*(1+Math.cos(Math.PI*fall))*.5*(114+5*Math.sin(f*24))
+  }
   return u.element!=='Gravity'&&u.heroDefinitionId!=='zarek'&&!reducedMotion.matches?Math.sin(Math.PI*f)*8*u.originStar:0
 }
 function drawUnit(u,t){
-  const enemy=u.enemy,h=heightOf(u),w=h*340/256
+  const enemy=u.enemy,h=heightOf(u,t),w=h*340/256
   const a=u.until>t?u.action:'idle'
   const f=clamp((t-u.since)/(u.until-u.since)||0,0,1)
-  const dead=!u.hp,hit=!u.boss&&u.hit>t,parry=u.parried>t
+  const dead=!u.hp,hit=!u.boss&&u.hit>t&&!(u.stormUntil>t),parry=u.parried>t
   if(dead&&a!=='defeat')return
   const moving=(u.walkSpeed??Math.hypot(u.vx,u.vy))>52&&!dead&&!hit&&a==='idle'
   if(enemy){
@@ -437,12 +589,15 @@ function drawUnit(u,t){
   const peak=attacking?(1-f)**2:0
   const lift=moving?running*5:a==='ultimate'?ultimateLift(u,f):0
   const lunge=wind?(-7*Math.sin(f*Math.PI)+16*f**5):attacking?16*peak:casting?18*Math.sin(f*Math.PI)**2:0
-  const dash=u.ranged?0:lunge
+  const thrust=a==='skill'&&u.skillReferences.active.fang
+  const contact=thrust?t-u.since-u.skillReferences.active.delay:0
+  const dash=thrust?(reducedMotion.matches?0:fangStep(t-u.since,u.skillReferences.active.delay)):
+    u.ranged||u.stormUntil>t||u.wrathUntil>t?0:lunge
   const dir=u.face
   const {motion,actions}=u.art||{}
-  const compass=a==='skill'&&u.heroDefinitionId==='zarek'
-  const prepare=compass||casting&&!u.original&&f<(a==='ultimate'&&u.heroDefinitionId!=='scarlett'?.32:.19)
-  const frame=dead?(f<.16?2:3):parry?1:hit?2:prepare?0:-1
+  const castPose=a==='skill'&&(u.heroDefinitionId==='zarek'||u.skillReferences.active.chain)
+  const prepare=castPose||casting&&!u.original&&f<(a==='ultimate'&&u.heroDefinitionId!=='scarlett'?.32:.19)
+  const frame=dead?(f<.16?2:3):parry?1:hit?2:casting&&u.skillReferences.active.aegis?(a==='skill'?1:0):prepare?0:-1
   const row=frame>=0?frame:1
   ctx.save()
   ctx.translate(u.x+dir*dash,u.y-lift)
@@ -453,13 +608,53 @@ function drawUnit(u,t){
     ctx.rotate(hit?-.1:wind?-.035*Math.sin(Math.PI*f):peak*.055)
     if(a==='idle'&&!moving)ctx.translate(0,-1.6*(1+Math.sin(t*4+u.slot)))
   }
+  if(thrust&&!reducedMotion.matches){
+    const load=jadeEase(f*3)-jadeEase((contact+.15)/.12)
+    const push=jadeEase((contact+.14)/.14)-jadeEase((contact-.09)/.23)
+    ctx.rotate(-.12*load+.08*push)
+    ctx.scale(1,1-.06*load)
+  }
   if(casting||parry)glow(0,-57,99,rgba(u.color,.75))
   if(hit&&!dead)ctx.filter='brightness(1.65)'
-  if(a==='ultimate'&&u.skillReferences.ultimate.hymn&&u.art.ultimate?.naturalWidth){
+  if(u.instinct==='qinglong'&&!dead)dragonSpirit(u,t,h)
+  if(u.phantomUntil>t&&!dead&&!casting&&motion.naturalWidth&&!reducedMotion.matches){
+    const [track,cell]=keyframe(u,a,f,moving)
+    ctx.save()
+    ctx.globalAlpha=.46*Math.min(1,(u.phantomUntil-t)*4)
+    ctx.filter='brightness(1.5) saturate(.55) hue-rotate(-40deg)'
+    ctx.drawImage(motion,cell*340,track*256,340,256,-w/2-49,-h*246/256-13,w,h)
+    ctx.restore()
+  }
+  if(u.avatarUntil>t)divineAura(h,t,u.avatarUntil-t)
+  if(u.avatarUntil>t&&u.art.ultimate?.naturalWidth){
+    const [track,cell]=keyframe(u,a,f,moving)
+    const index=frame>=0?12+frame:track*6+cell
+    ctx.drawImage(u.art.ultimate,index%4*340,Math.floor(index/4)*256,340,256,-w/2,-h*246/256,w,h)
+    divineMace(index,h)
+  }else if(a==='ultimate'&&u.skillReferences.ultimate.execution&&u.art.ultimate?.naturalWidth){
+    const age=t-u.since,hit=u.skillReferences.ultimate.delay
+    const cell=age<.25?0:age<hit?1:age<hit+.16?2:3
+    ctx.drawImage(u.art.ultimate,cell*340,0,340,256,-w/2,-h*246/256,w,h)
+    executionOrb(u,cell,h,age,hit,dash)
+  }else if(a==='ultimate'&&u.skillReferences.ultimate.wrath&&u.art.ultimate?.naturalWidth){
+    const age=t-u.since,{slash,wave}=u.skillReferences.ultimate.wrath
+    const i=age<.19?0:age<.47?1:age<.83?2:age<1.15?3:age<slash-.12?4:age<slash?5:age<wave+.1?6:7
+    // Match the hat-to-boot scale, excluding the raised blade. Pivot stays at the boot line.
+    const zoom=[1.15,1.17,1.19,1.18,1.19,1.16,1.19,1.13][i]
+    ctx.drawImage(u.art.ultimate,i%4*340,Math.floor(i/4)*256,340,256,-w*zoom/2,-h*zoom*246/256,w*zoom,h*zoom)
+  }else if(a==='ultimate'&&u.skillReferences.ultimate.cocktail&&u.art.ultimate?.naturalWidth){
+    drawCocktail(u,t-u.since,w,h)
+  }else if(a==='ultimate'&&u.skillReferences.ultimate.storm&&u.art.ultimate?.naturalWidth){
+    drawInquisitor(u,f,w,h)
+  }else if(a==='ultimate'&&u.skillReferences.ultimate.hymn&&u.art.ultimate?.naturalWidth){
     drawSiren(u,f,w,h)
   }else if(a==='ultimate'&&u.art.ultimate?.naturalWidth&&!reducedMotion.matches){
     if(u.element==='Gravity')drawGravitySlam(u,t-u.since,w,h)
     else drawOnslaught(u,t-u.since,w,h)
+  }else if(thrust&&!hit&&!parry&&motion.naturalWidth){
+    // Use the horizontal blade pose instead of cycling through the overhead slash.
+    const cell=contact<-.12?0:contact<.21?3:contact<.31?4:0
+    ctx.drawImage(motion,cell*340,256,340,256,-w/2,-h*246/256,w,h)
   }else if(frame<0&&motion.naturalWidth){
     const [track,cell]=keyframe(u,a,f,moving)
     if(!reducedMotion.matches&&u.role==='Assassin'&&(attacking||casting||moving)){
@@ -473,6 +668,23 @@ function drawUnit(u,t){
   }else if(actions.naturalWidth){
     ctx.drawImage(actions,0,row*288,340,288,-w/2,-h*278/256,w,h*288/256)
   }
+  if(!dead&&u.awakenedUntil>t)jadeOrbit(u,t,h)
+  if(u.orbHits&&a==='idle'&&!moving&&!hit&&!parry){
+    const power=u.orbHits%5
+    // Palm position relative to the idle sprite's boot pivot.
+    ctx.translate(h*56/256,-h*107/256)
+    glow(0,0,17+power*5,'#48e6ffac')
+    for(let i=0;i<power;i++){
+      const angle=2*Math.PI*i/5+(reducedMotion.matches?0:t*3)
+      sparkle(Math.cos(angle)*14,Math.sin(angle)*14,4,'#ecffff')
+    }
+  }
+  if(u.instinct==='qinglong'&&a==='idle'&&!moving&&!hit&&!parry){
+    const pulse=reducedMotion.matches?0:Math.sin(t*4)
+    const power=u.awakenedUntil>t?5:u.spirit
+    glow(h*.29,-h*.30,9+3*power+pulse*3,'#40ffd9dc')
+    sparkle(h*.29,-h*.30,3+power+pulse,'#fff5a2')
+  }
   ctx.restore()
   if(dead)return
   if(moving&&!reducedMotion.matches){
@@ -481,12 +693,27 @@ function drawUnit(u,t){
       oval(u.x-u.vx*age*.31,u.y-8*age,14*age,5*age,rgba('#fff0cb',.64*(1-age)))
     }
   }
+  if(u.honorUntil>t&&u.honorShield>0){
+    ctx.save();effectOrigin(u.x,u.y-59)
+    oval(0,0,70,78,'#24ffc433')
+    oval(0,0,70,78,'#50f9b8',3)
+    oval(0,0,66,74,'#ffe59a',1)
+    ctx.restore()
+  }
   if(u.tideUntil>t&&u.tideShield>0){
     oval(u.x,u.y-58,63,72,'#16cef427')
     oval(u.x,u.y-58,63,72,'#94fffc',2)
     sparkle(u.x+45,u.y-108,10,'#eaffff')
   }
   if(u.sirenUntil>t)blessingFish(u,t)
+  if(u.aegisUntil>t&&u.aegisHp>0)holyAegis(u,h,t)
+  if(attacking&&u.avatarUntil>t&&!reducedMotion.matches){
+    ctx.save();ctx.translate(u.x,u.y-h*.46);ctx.scale(dir/aspect,1)
+    ctx.globalAlpha=1-f
+    steelArc(h*.68,-1.8,.18+f*.62,'#ffbb24',20)
+    steelArc(h*.68,-1.3,.18+f*.62,'#fff6be',5)
+    ctx.restore()
+  }
   if(u.instinct==='aegis'&&u.barrier>0){
     oval(u.x,u.y-60,62,73,'#ffc83b33')
     oval(u.x,u.y-60,62,73,'#ffdc70',3)
@@ -495,10 +722,15 @@ function drawUnit(u,t){
     oval(u.x,u.y-60,62,73,'#70eaff40')
     oval(u.x,u.y-60,62,73,'#c2f8ff',2.5)
   }
-  if((attacking||a==='skill'&&u.originStar>=3&&f>.34)&&!u.ranged&&!hit&&u.role!=='Tank'){
+  if((attacking||a==='skill'&&!thrust&&!u.skillReferences.active.chain&&u.originStar>=3&&f>.34)&&!u.ranged&&!hit&&u.role!=='Tank'){
     ctx.save();ctx.translate(u.x,u.y-58);ctx.scale(1/aspect,1)
     ctx.globalAlpha=1-f*f
-    if(u.skillReferences.active.lineLength){
+    if(u.instinct==='qinglong'){
+      ctx.scale(dir,1)
+      if(attacking&&u.turn%3===0)ctx.rotate(.76)
+      steelArc(h*.82,-1.5,.2+f*.54,'#26ffc0',18)
+      steelArc(h*.82,-1.5,.2+f*.54,'#fff9bc',5)
+    }else if(u.skillReferences.active.lineLength){
       if(attacking)streak(dir*34,-2,dir*114,0,.06,'#fff3c6')
     }else slash(dir,u.color,f,casting||u.boss)
     if(u.role==='Assassin'){
@@ -507,9 +739,9 @@ function drawUnit(u,t){
     }
     ctx.restore()
   }
-  if(u.role==='Tank'&&attacking){
+  if(u.role==='Tank'&&attacking&&!(u.avatarUntil>t)){
     ctx.save();ctx.globalAlpha=1-f
-    oval(u.x+dir*(68+f*57),u.y-54,10+f*12,29+f*48,'#a6efff',4)
+    oval(u.x+dir*(68+f*57),u.y-54,10+f*12,29+f*48,u.element==='Light'?u.color:'#a6efff',4)
     ctx.restore()
   }
 }
@@ -541,15 +773,15 @@ function drawStatus(u,t,units,panels){
   if(!u.hp)return
   // Keep the bar above the crown as the caster rises.
   const ult=u.skillReferences?.ultimate
-  const airborne=u.action==='ultimate'&&u.until>t&&(ult?.hymn||ult?.barrage)
+  const airborne=u.action==='ultimate'&&u.until>t&&(ult?.hymn||ult?.barrage||ult?.storm)
   const lift=airborne?ultimateLift(u,(t-u.since)/(u.until-u.since)):0
-  const h=heightOf(u),y=u.y-h-4-lift
+  const h=heightOf(u,t),y=u.y-h-4-lift
   const w=u.boss?110:u.grade==='miniboss'?92:u.elite?78:65
-  const warning=u.enemy&&u.cast
+  const warning=u.enemy&&(u.cast||(u.celPose&&u.busy>t&&{name:u.boss?'':u.skill}))
   // Avoid drawing a bar across a neighbor's face when two lanes intersect.
   const covered=u.enemy&&panels.some(p=>u.x+85>p.left&&u.x-85<p.right&&y-28<p.bottom)
   const clearance=portraitBattle?120:88
-  const blocked=at=>units.some(v=>v!==u&&v.hp&&Math.abs(v.x-u.x)<clearance&&at>v.y-heightOf(v)-19&&at<v.y+8)
+  const blocked=at=>units.some(v=>v!==u&&v.hp&&Math.abs(v.x-u.x)<clearance&&at>v.y-heightOf(v,t)-19&&at<v.y+8)
   const crowded=covered||blocked(y)
   // Frontliners can also stand directly behind a boss's feet.
   const side=u.boss&&crowded&&blocked(u.y+8)&&u.x<960
@@ -564,6 +796,14 @@ function drawStatus(u,t,units,panels){
     else{ctx.fillStyle='#0e1930';ctx.fillRect(x-w/2-2,barY-2,w+4,9)}
     ctx.fillStyle=u.enemy?'#ff6365':'#51f296';ctx.fillRect(x-w/2,barY,w*u.hp/u.max,5)
   }
+  if(u.instinct==='spiritOrb'||u.instinct==='qinglong'&&!(u.awakenedUntil>t||u.wrathUntil>t)){
+    const orb=u.instinct==='spiritOrb',power=orb?(u.orbHits||0)%5:u.spirit
+    for(let i=0;i<5;i++){
+      const px=x+13*(i-2)
+      oval(px,barY+11,5,5,'#062636')
+      oval(px,barY+11,3,3,i<power?(orb?u.color:'#56ffc7'):'#657489')
+    }
+  }
   if(u.gravity){
     for(let i=0;i<5;i++){
       const px=x+9*(i-2)
@@ -571,10 +811,17 @@ function drawStatus(u,t,units,panels){
       if(i<u.gravity)oval(px,barY+10,3,3,'#dfabff')
     }
   }
+  if(u.shock){
+    for(let i=0;i<u.shock;i++)sparkle(x+12*i-6,barY+(u.gravity?21:11),7,'#5dfaff')
+  }
   let status=u.escapeAt?'Escape '+Math.ceil(u.escapeAt-t)+'s':u.hunter?'Crystal hunter':''
-  if(u.stun>t)status=u.boss?'Break':'Stun'
-  else if(u.taunt>t)status='Taunt'
-  else if(warning)status=warning.name||'!'
+  if(u.frozenUntil>t)status='Freeze '+Math.ceil(u.frozenUntil-t)+'s'
+  else if(u.chillStacks)status='Chill ×'+u.chillStacks
+  else if(u.stun>t)status=u.boss?'Break':'Stun'
+  else if(u.awakenedUntil>t)status='Awakening '+Math.ceil(u.awakenedUntil-t)+'s'
+  else if(u.avatarUntil>t)status=u.ult+' '+Math.ceil(u.avatarUntil-t)+'s'
+  else if(u.taunt>t||u.challengedUntil>t&&u.challenger.hp)status='Taunt'
+  else if(warning?.name)status=warning.name
   else if(u.slowUntil>t)status='Slow'
   else if(readyEscort(u,t))status=u.name+' · Guarded'
   else if(u.flanker&&backSlot(u.focus?.slot))status='Flank'
@@ -583,7 +830,7 @@ function drawStatus(u,t,units,panels){
   else if(u.blindUntil>t)status='Blind'
   else if(u.markedUntil>t)status='Marked'
   else if(u.weakenedUntil>t)status='Weaken'
-  else if(u.exposedUntil>t)status='DEF ↓'
+  else if(u.exposedUntil>t||u.fangUntil>t)status='DEF ↓'
   else if(u.poison?.ticks)status=u.poison.burn?'Burn':'Poison'
   else if(u.instinct==='fortify'&&u.hp<u.max*.5)status='Guard'
   else if(u.instinct==='resolve'&&u.hp<u.max*.6)status='ATK ↑'
@@ -625,9 +872,27 @@ function projectile(s,t){
   const f=clamp((t-s.at)/(s.impact-s.at),0,1)
   if(usesFlintlock(s.u))return flintlock(s.u,s.x,s.y+68,s.v.x,s.v.y-54,f,s.skill,s.hitIndex===1)
   const dx=s.v.x-s.x,dy=s.v.y-54-s.y
-  const arc=s.u.role==='Archer'||s.u.sniper?54:16
-  const x=s.x+dx*f,y=s.y+dy*f-4*arc*f*(1-f)
+  const flask=s.u.heroDefinitionId==='pippa'
+  const arc=flask?78:s.u.role==='Archer'||s.u.sniper?54:16
+  let x=s.x+dx*f,y=s.y+dy*f-4*arc*f*(1-f)
+  if(flask){
+    // Release at the glove in attack frame 4, keeping the same impact point.
+    const scale=heightOf(s.u,t)/256
+    x+=Math.sign(dx)*Math.min(Math.abs(dx),80*scale/aspect)*(1-f)
+    y+=(68-104*scale)*(1-f)
+  }
   ctx.save();effectOrigin(x,y)
+  if(flask){
+    const liquid=s.skill?'#c562ff':'#90ee38'
+    ctx.rotate(f*6.28+.45)
+    glow(0,0,25,liquid)
+    ctx.fillStyle='#bb7637';ctx.fillRect(-4,-16,8,6)
+    ctx.fillStyle='#cdfaff';ctx.fillRect(-5,-11,10,5)
+    oval(0,0,9,9,liquid)
+    oval(0,0,9,9,'#eaffff',2)
+    oval(-3,-4,3,2,'#ffffff')
+    ctx.restore();return
+  }
   if(s.u.armored){
     ctx.translate(0,45)
     glow(0,0,64,'#ff4330')
@@ -701,7 +966,13 @@ function roccoFlight(e,age){
   ctx.restore()
 }
 function castEffect(e,age,events){
-  if(e.hymn)return
+  if(e.unit.instinct==='spiritOrb'){
+    if(e.kind==='ultimate')executionSoul(e,age)
+    return
+  }
+  if(e.unit.instinct==='qinglong')return // Drawn just behind the caster.
+  if(e.unit.heroDefinitionId==='pippa')return
+  if(e.hymn||e.unit.skillReferences.active.aegis||e.unit.skillReferences.active.chain)return
   if(e.blessing){
     if(age<e.duration&&!reducedMotion.matches){
       const f=age/e.duration,x=e.x+(e.target.x-e.x)*f
@@ -858,6 +1129,7 @@ function burstOffsets(e,radius,count){
   return offsets
 }
 function burst(e,age){
+  if(e.skill&&e.source?.instinct==='qinglong'&&!reducedMotion.matches)return jadeImpact(e,age)
   const style=abilityStyle(e)
   const f=clamp(age/(e.rapidHit?.2:e.ult?style.life:.36),0,1)
   if(f>=1)return
@@ -865,14 +1137,14 @@ function burst(e,age){
   ctx.save();ctx.translate(e.x,e.y-58);ctx.scale(1/aspect,1)
   ctx.globalAlpha=(1-f)**1.5
   const radius=e.rapidHit?49:e.ult?132*style.size:e.skill?93*style.size:parry?93:62
-  const halo=e.source?.element==='Gravity'?.36:e.ult&&e.source.element==='Light'?.55:1
+  const halo=e.source?.element==='Gravity'?.36:heal&&e.source?.heroDefinitionId==='pippa'?.48:e.ult&&e.source.element==='Light'?.55:1
   const pistolHit=e.kind==='hit'&&usesFlintlock(e.source)
   const color=pistolHit?'#ff9036':e.color
   glow(0,0,radius*halo,color,true)
   if(e.skill||parry){
     if(style.tier<3||parry)oval(0,0,radius*f,radius*f,'#ffffee',4*(1-f))
     if(e.cut&&!reducedMotion.matches)cutImpact(e,f)
-    else if(e.ult&&!e.rapidHit&&!pistolHit)finisher(e,f)
+    else if(e.ult&&!e.rapidHit&&!pistolHit&&e.source.element!=='Lightning')finisher(e,f)
   }
   const sparks=reducedMotion.matches?0:e.rapidHit?6:e.skill||e.ult?style.sparks:7
   const offsets=mobileFX&&sparks?burstOffsets(e,radius,sparks):null
@@ -941,18 +1213,29 @@ function paint(scene=game,surface=canvas,t=scene.time+Math.min(scene.elapsed,TIC
   finally{mobileFX=null;ctx=null}
 }
 // Keep atmospheric particles behind warnings and out of the combat lanes.
-function roomAtmosphere(room,t){
-  if(!room||reducedMotion.matches)return
+function roomAtmosphere(room,t,storm,top){
+  if(!room)return
+  if(storm){
+    ctx.save()
+    const sky=ctx.createLinearGradient(0,top,0,640)
+    sky.addColorStop(0,'#02072dd9')
+    sky.addColorStop(1,'#09479740')
+    ctx.fillStyle=sky
+    ctx.fillRect(0,top,1200,640-top)
+    ctx.restore()
+  }
+  if(reducedMotion.matches)return
   const snow=room.particles==='snow',embers=room.particles==='embers'
   ctx.save()
-  for(let i=0;i<42;i++){
-    const speed=(embers?.22:snow?.12:.06)*(1+i%5*.19)
+  for(let i=0;i<(storm?130:42);i++){
+    const speed=(storm?.42:embers?.22:snow?.12:.06)*(1+i%5*.19)
     const f=(i*.618+t*speed)%1
-    const x=(i*317)%1200+Math.sin(i+t*.85)*(snow?26:12)
-    const y=320*(snow?f:1-f)
+    const x=storm?(i*317+1200-f*600)%1200:(i*317)%1200+Math.sin(i+t*.85)*(snow?26:12)
+    const y=storm?top+(440-top)*f:320*(snow?f:1-f)
     const r=.8+i%4*.48
     ctx.globalAlpha=Math.sin(f*Math.PI)*.78
-    oval(x,y,r,embers?r*1.85:r,room.color)
+    if(storm)streak(x,y,-6*r,4*r,.09,room.color)
+    else oval(x,y,r,embers?r*1.85:r,room.color)
     if(i%4===0&&!snow)glow(x,y,8,room.color)
   }
   ctx.restore()
@@ -974,8 +1257,9 @@ function drawScene(game,canvas,t=game.time,ending){
   ctx.clearRect(0,0,canvas.width,canvas.height)
   const sy=pixels/height
   ctx.setTransform(resolution,0,0,sy*laneHeight/580,0,sy*(field.top-view.top))
-  roomAtmosphere(game.stage.room,t)
+  roomAtmosphere(game.stage.room,t,game.stage.invasion==='hunt'&&game.foes[0]?.rage,(view.top-field.top)*580/laneHeight)
   const depth=u=>{
+    if(u.dragon)return 0
     if(circling(u,t))return cutPose(u,t-u.since).y
     if(u.action==='ultimate'&&u.until>t&&u.skillReferences?.ultimate?.barrage)return u.y+1
     return u.y
@@ -984,7 +1268,9 @@ function drawScene(game,canvas,t=game.time,ending){
   const ult=game.events.findLast(e=>e.kind==='ultimate')
   const impact=game.events.findLast(e=>!e.rapidHit&&(e.ult&&e.kind==='hit'||e.heavy||e.kind==='parry'||e.critical))
   ctx.save()
-  if(ult&&!ult.hymn)ultimateField(ult,t-ult.at,game)
+  for(const e of game.events)if(e.wrath)dragonField(e,t-e.at)
+  if(ult&&!ult.wrath&&!ult.hymn&&!ult.storm&&!ult.cocktail)ultimateField(ult,t-ult.at,game)
+  for(const e of game.events)if(e.storm)judgementField(e,t-e.at)
   for(const e of game.events)if(e.hymn)drawHymn(e,t-e.at)
   bossField(game,t)
   const gorath=game.foes[0]
@@ -1022,16 +1308,26 @@ function drawScene(game,canvas,t=game.time,ending){
   }
   for(const e of game.events)if(e.pulse)enemyImpact(e,t-e.at)
   if(impact&&!reducedMotion.matches){
-    const force=clamp(1-(t-impact.at)*6,0,1)*(impact.ult?abilityStyle(impact).shake:4)
+    const force=clamp(1-(t-impact.at)*6,0,1)*(soulExecutionHit(impact)?12:impact.ult?abilityStyle(impact).shake:4)
     ctx.translate(Math.sin(t*131)*force,Math.cos(t*97)*force)
   }
+  for(const e of game.events)if(e.kind==='stormBolt')lightningImpact(e,t-e.at)
   // Interpolate movement between 60 Hz physics ticks, including at 2x and
   // during hit slowdown. The simulation remains the only source of damage.
   const remainder=clamp(1-game.elapsed/TICK,0,1)
+  const dragonCasts=game.guardian&&game.events.filter(e=>e.unit===game.guardian&&(e.fang||e.wrath)&&t-e.at<e.duration)
+  if(dragonCasts?.length){
+    // Put the caster in front of the spirit, leaving the hands and guandao visible.
+    units.splice(units.indexOf(game.guardian),1)
+    units.push(game.guardian)
+  }
   for(const draw of [drawGround,drawUnit])for(const u of units){
+    if(draw===drawUnit&&u===game.guardian&&u.hp)for(const e of dragonCasts)if(e.wrath)dragonCast(e,t-e.at)
     ctx.save()
     if(u.hp&&u.prevX!==undefined)ctx.translate((u.prevX-u.x)*remainder,(u.prevY-u.y)*remainder)
     draw(u,t)
+    if(draw===drawUnit&&u===game.guardian&&u.hp)for(const e of dragonCasts)if(e.fang)fangThrust(e,t-e.at)
+    if(draw===drawUnit&&u.hp&&u.frozenUntil>t)drawFrozen(u,t)
     if(draw===drawUnit&&u.surge&&!reducedMotion.matches)tideSplash(u,t)
     if(draw===drawGround&&u.hp){
       const selected=u===game.selectedHero
@@ -1045,6 +1341,17 @@ function drawScene(game,canvas,t=game.time,ending){
     }
     ctx.restore()
   }
+  if(game.celestia)celestiaEffects(game,t)
+  if(gorath.hp&&gorath.shatter)drawShatterMark(gorath.shatter,t)
+  for(const e of game.events)if(e.kind==='iceBreath'&&t-e.at<.82){
+    const f=(t-e.at)/.82
+    ctx.save()
+    ctx.globalAlpha=(1-f)*.7
+    const x=e.x-.09*(portraitBattle?620:heightOf(e.unit,t)*2/aspect),y=e.y-heightOf(e.unit,t)*.28
+    const end=reducedMotion.matches?0:x*Math.max(0,1-f*3)
+    for(let i=-5;i<=5;i++)streak(x,y,end-x,24*i,.07,i%2?'#43e3ff':'#edfaff')
+    ctx.restore()
+  }
   for(const s of game.shots)projectile(s,game.result?game.time:t)
   for(const e of game.events){
     if(e.kind==='hit'&&e.source.enemy&&!e.dot&&!e.pulse)enemyImpact(e,t-e.at)
@@ -1053,14 +1360,21 @@ function drawScene(game,canvas,t=game.time,ending){
       arenaGlow(e.healer.x,e.healer.y-62,66,rgba('#68ffcf',1-f))
       arenaGlow(e.x,e.y-62,88,rgba('#68ffcf',1-f))
     }
+    if(e.kind==='jadeEcho'||e.guardian)dragonAssist(e,t-e.at)
+    if(e.kind==='spiritOrb'||e.kind==='blink')spiritEffect(e,t-e.at)
     if(e.kind==='rocco')roccoFlight(e,t-e.at)
     if(e.kind==='collapse')gravityCollapse(e,t-e.at)
     if(e.kind==='beam')prismBeam(e,t-e.at)
+    if(e.kind==='chainBolt'||e.kind==='discharge')lightningImpact(e,t-e.at)
     if(e.kind==='skill'||e.kind==='ultimate')castEffect(e,t-e.at,game.events)
-    if(e.kind==='heal'||e.skill&&!e.ult)spellImpact(e,t-e.at)
+    if(e.kind==='heal'||e.skill&&!e.ult&&!e.source?.skillReferences?.active.chain&&e.source?.instinct!=='qinglong')spellImpact(e,t-e.at)
     if(e.kind==='heal'&&e.ult&&e.source?.skillReferences?.ultimate?.hymn&&!reducedMotion.matches)hymnRipple(e,t-e.at)
   }
-  for(const e of game.events)if(['hit','heal','parry'].includes(e.kind))burst(e,t-e.at)
+  for(const e of game.events)if(['hit','heal','parry'].includes(e.kind)){
+    burst(e,t-e.at)
+    if(soulExecutionHit(e))executionImpact(e,t-e.at)
+  }
+  for(const e of game.events)if(e.kind==='divineSlam')divineImpact(e,t-e.at)
   const panels=layout?.panels??[]
   if(!layout&&game.hudPanels){
     for(const panel of game.hudPanels){
@@ -1088,7 +1402,7 @@ function drawScene(game,canvas,t=game.time,ending){
     if(e.kind==='raiseKnight'){
       label(e.unit.name,e.unit.x,e.unit.y-heightOf(e.unit)-14,e.color,18)
     }else if(e.kind==='skill'||e.kind==='parry'||e.kind==='intercept'||e.kind==='evade'){
-      label(e.text||'Parry!',clamp(e.x,103,1097),e.y-185-age*33,e.color,23)
+      label(e.text||'Parry!',clamp(e.x,e.unit?.celestial||e.text==='Last Judgment'?175:103,e.unit?.celestial||e.text==='Last Judgment'?1025:1097),e.y-185-age*33,e.color,23)
     }else if(e.n&&e.rapidHit){
       ctx.globalAlpha=clamp(((e.cut?.36:.55)-age)*7,0,1)
       const offset=e.cut?74:42

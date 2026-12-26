@@ -122,6 +122,31 @@ test('Only spare unlocked core copies yield ore and reindex all remaining gear',
   equipItem(p,0,null)
   assert.equal(dismantle(p,0),false)
 })
+test('Bulk dismantle respects filters, reserves copies and remaps equipped items atomically',()=>{
+  const {salvageChoices,dismantleBatch}=require('../tools/equipment.cjs')
+  const p=seed(),base={role:'Tank',slot:2,owner:null,rarity:0}
+  p.gear=[{...base},{...base},{...base,locked:true},{...base,slot:3},{...base,slot:3},
+    {...base,slot:4},{...base,slot:4},{...base,slot:6},{...base,slot:6},
+    {...base,rarity:3,setId:'ice-dragon'},{...base,rarity:3,setId:'ice-dragon'}]
+  equipItem(p,6,p.avatar)
+  const visible=new Set(p.gear.keys())
+  visible.delete(4)
+  const choices=()=>salvageChoices(p,visible).map(item=>item.index)
+  assert.deepEqual(choices(),[0,1,3,5])
+  visible.add(4)
+  assert.deepEqual(choices(),[0,1,4,5])
+  const before=JSON.stringify(p)
+  for(const indices of [[0,0],[0,2],[0,6],[3,4],[0,7],[0,9],[0,55]]){
+    assert.equal(dismantleBatch(p,indices),false)
+    assert.equal(JSON.stringify(p),before)
+  }
+  const worn=p.gear[6],ore=p.ore
+  assert.ok(dismantleBatch(p,choices()))
+  assert.equal(p.ore,ore+6)
+  assert.equal(p.heroes[p.avatar].equipmentIds[4],2)
+  assert.equal(p.gear[2],worn)
+  assert.deepEqual(choices(),[])
+})
 test('Flat stats precede additive city and full set percentages',()=>{
   const p=seed(),id=p.avatar
   const base=stats(p,id)

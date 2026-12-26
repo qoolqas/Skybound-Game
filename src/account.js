@@ -165,6 +165,20 @@ const SpireAccount=(()=>{
   byId('register').onclick=()=>screen('register')
   byId('back').onclick=()=>screen('')
   byId('guest').onclick=start
+  function addTestGuest(label,read){
+    const test=document.createElement('button')
+    test.className='plain'
+    test.textContent=label+' (reset tiap masuk)'
+    test.onclick=()=>{
+      saveStore={read,write:()=>true}
+      start()
+    }
+    byId('guest').after(test)
+  }
+  if(location.protocol==='file:'){
+    addTestGuest('Guest Invasion · Skyward + Ashen',invasionGuest)
+    addTestGuest('Guest Guan Yu Lv. 55 · Skyward · F60',guanYuGuest)
+  }
   form.onsubmit=async event=>{
     event.preventDefault()
     if(busy)return
@@ -265,7 +279,7 @@ const SpireAccount=(()=>{
       return data
     },
     claim:(ids,state)=>cloud.claim(ids,state),
-    status:()=>cloud?cloud.status():'Guest progress saves locally in this browser.',
+    status:()=>cloud?cloud.status():saveStore.read===guanYuGuest?'Guest Guan Yu · Progres tidak disimpan.':saveStore.read===invasionGuest?'Guest Invasion · Progres tidak disimpan.':'Guest progress saves locally in this browser.',
     async leave(){
       if(cloud){
         if(!await cloud.flush())return toast(cloud.status())

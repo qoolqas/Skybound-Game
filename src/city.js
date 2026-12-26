@@ -1,6 +1,8 @@
 
 'use strict'
 const town=$('#town'),mapView=$('#mapView'),mapWorld=$('#map')
+// Set false to restore the fountain and the day/night cycle on every island after Christmas.
+const christmasCapital=true
 // Coordinates are in the native 1672 × 941 map. Indices are stable facility IDs.
 // Each compound has a distinct centre, footprint and street entrance.
 const points=[
@@ -17,7 +19,8 @@ function districtPanel(){
   panel('City districts','<p>Each facility has a permanent home. Visit a district to see its grounds.</p>'+
     districts.map((d,k)=>list('<b>'+d.name+'</b><br><small>'+districtInfo[k]+'</small>',
       btn(hasDistrict(p,k)?'Visit':'F'+d.floor+' · Hall Lv. '+d.hall,'district '+k,'sub'))).join('')+
-    '<p>Morning, day, dusk and night repeat every '+cityCycleMinutes+' minutes. Select a hero in town to follow them.</p>','overview')
+    (christmasCapital?'<p>Christmas night lasts across all islands. Select a hero in town to follow them.</p>':
+      '<p>Morning, day, dusk and night repeat every '+cityCycleMinutes+' minutes. Select a hero in town to follow them.</p>'),'overview')
 }
 function visitDistrict(k){
   if(town.hidden)enterCity()
@@ -142,7 +145,8 @@ function paintCity(){
   paintedLevels=levels
   $('#oldTown').innerHTML=['day','night'].map(time=>{
     const layer=(level,clip='')=>'<img src="assets/capital/'+time+level+'.webp" alt="" draggable="false" style="'+(clip?'clip-path:polygon('+clip+')':'')+'">'
-    return '<div class="'+time+'">'+layer(0)+Object.entries(parcels).map(([i,shape])=>p.city[i]?layer(p.city[i],shape):'').join('')+'</div>'
+    const base=christmasCapital&&time==='night'?'<img src="assets/capital/night-christmas.jpg" alt="" draggable="false">':layer(0)
+    return '<div class="'+time+'">'+base+Object.entries(parcels).map(([i,shape])=>p.city[i]?layer(p.city[i],shape):'').join('')+'</div>'
   }).join('')
   $('#outskirts').innerHTML=[4,7,6,8].filter(i=>p.city[i]).map(i=>{
     const style=siteStyle(i)
@@ -229,6 +233,7 @@ function towerLobby(){
   closePlot()
   town.hidden=true
   $('#home').classList.add('spireMode')
+  $('#dailyPrice').textContent=dailyCost+' stamina'
   $('#towerModes').hidden=false
 }
 function positionBubble(){

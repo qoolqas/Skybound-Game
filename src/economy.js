@@ -2,7 +2,7 @@
 // Class order also indexes the two weapon rows of the loot atlas.
 const roles=['Tank','Warrior','Assassin','Archer','Mage','Support']
 const slots=['Main Hand','Off Hand','Helmet','Chest Armor','Leg Armor','Boots','Necklace','Ring']
-const rarities=['Normal','Rare','Epic']
+const rarities=['Normal','Rare','Epic','Unique']
 const setMilestones=[2,3,5,6]
 const epicSets=['Greenveil','Redrock','Fanghollow','Moonfrost','Ashen','Skyward'].map((name,i)=>({
   id:name.toLowerCase(),name,base:[10,15,24,40,64,96][i],tier:i+1,theme:chapters[i],
@@ -13,13 +13,25 @@ const epicSets=['Greenveil','Redrock','Fanghollow','Moonfrost','Ashen','Skyward'
   ring:{atk:[7,9,11,14,18,24][i],criticalRate:[1,1.4,1.8,2.2,2.6,3][i]},
   pair:{hp:[60,80,100,130,170,220][i],cooldownReduction:[2,2.5,3,3.5,4,5][i]}
 }))
-const epicSet=g=>g.rarity===2?epicSets.find(set=>set.id===(g.setId??'skyward')):null
+epicSets.push({id:'eclipse',name:'Eclipse',tier:7,theme:chapters[6],floor:70,boss:'Azrael',base:124,
+  bonuses:[{atk:35},{def:25,hp:350},{speed:8},{atkPercent:26}],
+  necklace:{hp:340,magicDef:15},ring:{atk:31,criticalRate:3.5},pair:{hp:270,cooldownReduction:5.5}})
+const iceDragonSet={
+  id:'ice-dragon',name:'Ice Dragon',tier:7,base:150,
+  bonuses:[{atk:42},{def:34,hp:420},{speed:10},{atkPercent:30,freezeResistance:15}],
+  necklace:{hp:420,magicDef:12},ring:{atk:38,criticalRate:4},pair:{hp:320,cooldownReduction:6}
+}
+const gearCollections=[...epicSets,iceDragonSet]
+function epicSet(g){
+  if(g.rarity===3&&g.setId===iceDragonSet.id)return iceDragonSet
+  return g.rarity===2?epicSets.find(set=>set.id===(g.setId??'skyward')):null
+}
 // A current Epic helps against the next boss without requiring a complete set.
 function bossGear(p,id,stage){
   if(!stage.boss||!stage.chapter)return 0
   const slots=new Set()
   for(const item of p.gear){
-    if(item.slot<6&&item.owner===id&&epicSet(item)?.tier>=stage.chapter)slots.add(item.slot)
+    if(item.slot<6&&item.owner===id&&epicSet(item)?.tier>=(stage.gearTier??stage.chapter))slots.add(item.slot)
   }
   return Math.min(bossGearBonus.limit,slots.size)
 }
@@ -28,14 +40,14 @@ function bossResistance(p,id,stage){
   if(!stage.boss||stage.chapter<3)return 0
   let best=0
   for(const g of p.gear)if(g.owner===id&&g.slot<6)best=Math.max(best,epicSet(g)?.tier??0)
-  return Math.max(0,Math.min(2,stage.chapter-1-best))*20
+  return Math.max(0,Math.min(2,(stage.gearTier??stage.chapter)-1-best))*20
 }
 const bossGearBonus={damage:.05,pulse:.05,limit:2}
 function setProgress(items){
   const counts={},bonus={hp:0,atk:0,def:0,speed:0,atkPercent:0,cooldownReduction:0}
   let pair=null
-  function add(values){for(const [k,v] of Object.entries(values))bonus[k]+=v}
-  for(const set of epicSets){
+  function add(values){for(const [k,v] of Object.entries(values))bonus[k]=(bonus[k]||0)+v}
+  for(const set of gearCollections){
     const worn=new Set(items.filter(g=>epicSet(g)===set).map(g=>g.slot))
     if(worn.has(6)&&worn.has(7)){pair=set.id;add(set.pair)}
     worn.delete(6);worn.delete(7)
@@ -50,7 +62,13 @@ const gearSets=[
   ['Astral','Star wand','Grimoire'],['Dawn','Scepter','Sacred orb']
 ]
 const gearName=g=>{
+  if(g.setId==='eclipse'&&g.slot>=6)return g.slot===6?'Halo of Dawn':'Ring of Dusk'
   const set=gearSets[roles.indexOf(g.role??'Tank')]
+  if(g.rarity===3){
+    if(g.slot>=6)return g.slot===6?'Ice Dragon Heart':'Ice Dragon Fang'
+    if(g.slot<2)return 'Ice Dragon '+[['Sword','Axe','Twin Daggers','Bow','Staff','Scepter'],
+      ['Shield','Buckler','Throwing Blade','Quiver','Grimoire','Orb']][g.slot][roles.indexOf(g.role??'Tank')]
+  }
   if(g.slot>=2)return (epicSet(g)?.name??rarities[g.rarity])+' '+slots[g.slot]
   return (epicSet(g)?.name??set[0])+' '+set[g.slot+1]
 }
@@ -65,6 +83,14 @@ function rollSubstat(g,random){
   return choices[Math.floor(random()*choices.length)]
 }
 function modifiers(g){
+  const stats=baseModifiers(g)
+  if(g.rarity!==3)return stats
+  const shield=g.slot===1&&['Tank','Warrior'].includes(g.role)
+  const extra=[{atkPercent:3},shield?{defPercent:2}:{atkPercent:2},{defPercent:2},{hpPercent:3},
+    {defPercent:2},{hpPercent:2},{hpPercent:2},{atkPercent:2}]
+  return {...stats,...extra[g.slot]}
+}
+function baseModifiers(g){
   const r=g.rarity,set=epicSet(g),base=set?.base??[3,6][r],i=roles.indexOf(g.role??'Tank')
   const n=set?set.tier+2:r+1
   if(g.slot>=6){
@@ -160,7 +186,7 @@ function forgeGate(p,rarity,set){
 }
 function recipe(slot,rarity,setId='skyward',smithLevel=1){
   const set=epicSet({rarity,setId})
-  if(!Number.isInteger(slot)||slot<0||slot>=6||rarity===2&&!set)return null
+  if(rarity>2||!Number.isInteger(slot)||slot<0||slot>=6||rarity===2&&!set)return null
   const steps=set?set.floor/10-1:0,m=[130,115,85,120,100,75][slot]
   const gold=Math.round([400,1000,1800][rarity]*1.5**steps*m*(smithLevel>=4?9:10)/1000)
   const ore=Math.round([6,12,18][rarity]*1.35**steps*m/100)
@@ -169,18 +195,53 @@ function recipe(slot,rarity,setId='skyward',smithLevel=1){
 function sameRecipe(a,b){
   return a.slot===b.slot&&a.rarity===b.rarity&&epicSet(a)===epicSet(b)&&(a.slot>=2||a.role===b.role)
 }
-function salvageOre(p,g){
-  if(!g||g.owner!==null||g.locked||g.slot>=6||!p.gear.some(x=>x!==g&&sameRecipe(g,x)))return 0
+function copyOre(g){
+  if(!g||g.rarity===3||g.owner!==null||g.locked||g.slot>=6)return 0
   return Math.round(recipe(g.slot,g.rarity,g.setId).ore/4)
 }
-function dismantle(p,index){
-  const ore=salvageOre(p,p.gear[index])
-  if(!ore)return false
-  p.gear.splice(index,1)
-  for(const h of Object.values(p.heroes))h.equipmentIds=h.equipmentIds.map(i=>i>index?i-1:i)
+function salvageOre(p,g){
+  const ore=copyOre(g)
+  return ore&&p.gear.some(x=>x!==g&&sameRecipe(g,x))?ore:0
+}
+function salvageChoices(p,visible){
+  const groups=[]
+  p.gear.forEach((g,index)=>{
+    let group=groups.find(row=>sameRecipe(row.g,g))
+    if(!group)groups.push(group={g,items:[],protected:false})
+    const ore=copyOre(g)
+    if(!ore||!visible.has(index))group.protected=true
+    else group.items.push({g,index,ore,rank:g.rarity+(epicSet(g)?.tier??0)})
+  })
+  // An equipped, locked or filtered-out copy already satisfies the reserve.
+  return groups.flatMap(group=>group.items.slice(group.protected?0:1)).sort((a,b)=>a.rank-b.rank)
+}
+function dismantleBatch(p,indices){
+  const remove=new Set(indices)
+  if(!remove.size||remove.size!==indices.length)return false
+  const kept=[],remap=[]
+  p.gear.forEach((g,i)=>{
+    if(!remove.has(i))remap[i]=kept.push(g)-1
+  })
+  let ore=0
+  for(const i of remove){
+    if(!Number.isInteger(i))return false
+    const value=salvageOre({gear:kept},p.gear[i])
+    if(!value)return false
+    ore+=value
+  }
+  p.gear=kept
+  for(const h of Object.values(p.heroes))h.equipmentIds=h.equipmentIds.map(i=>i===null?null:remap[i])
   p.ore+=ore
   return true
 }
+function dismantle(p,index){
+  return dismantleBatch(p,[index])
+}
+function availablePotion(p,preferred=p.defaultPotion??undefined){
+  if(preferred===null)return null
+  return potions[preferred]&&p[preferred]>0?preferred:Object.keys(potions).find(k=>p[k]>0)
+}
+const potionCount=p=>p.less+p.half+p.full
 const potions={
   less:{name:'Less Health Potion',rarity:0,heal:.3,icon:18,lv:1,cost:{gold:80,herbs:2},text:'Restore 30% of max HP.'},
   half:{name:'Half Health Potion',rarity:1,heal:.5,icon:19,lv:2,cost:{gold:180,herbs:4},text:'Restore 50% of max HP.'},
@@ -193,7 +254,7 @@ function pay(p,cost){
   return true
 }
 function smith(p,role,slot,rarity,setId='skyward'){
-  if(!Number.isInteger(slot)||!Number.isInteger(rarity)||!roles.includes(role)||slot>=6||!slots[slot]||!rarities[rarity])return false
+  if(!Number.isInteger(slot)||!Number.isInteger(rarity)||!roles.includes(role)||slot>=6||!slots[slot]||rarity>2||!rarities[rarity])return false
   const item={role,slot,rarity,owner:null,fresh:true}
   if(rarity===2){
     item.setId=setId
@@ -279,17 +340,36 @@ function completeSites(p,now=Date.now()){
   }
   return done
 }
-const summonRules={price:100,interval:10,eliteLimit:90,chance:[69,25,5,1]}
+const summonRules={price:100,interval:10,eliteLimit:90,divineCapPull:450,chance:[68.8,25,5,1,.2]}
 function summonOdds(p){
   const pull=p.eliteMisses+1
-  if(pull>=summonRules.eliteLimit)return [0,0,0,100]
-  const [common,uncommon,rare,base]=summonRules.chance
+  const [common,uncommon,rare,base,baseDivine]=summonRules.chance
+  const divinePull=(p.divineMisses??0)+1
+  const divine=divinePull>=summonRules.divineCapPull?15:divinePull>=426?5:divinePull>=401?2:divinePull>=376?1:divinePull>=351?0.5:baseDivine
+  if(pull>=summonRules.eliteLimit)return [0,0,0,100-divine,divine]
   const elite=pull>=86?20:pull>=81?10:pull>=76?5:pull>=71?3:base
-  if(p.pityRemaining===1)return [0,0,100-elite,elite]
-  return [common+base-elite,uncommon,rare,elite]
+  if(p.pityRemaining===1)return [0,0,100-elite-divine,elite,divine]
+  return [+(common+base-elite+baseDivine-divine).toFixed(1),uncommon,rare,elite,divine]
 }
 function poolFor(p,star){
   return Object.values(definitions).filter(h=>h.originStar===star)
+}
+function elitePool(p){
+  const entries=poolFor(p,4).map(hero=>({hero,weight:hero.id===p.lastEliteId?85:100}))
+  return {entries,total:entries.reduce((sum,entry)=>sum+entry.weight,0)}
+}
+function pickSummonHero(p,star,roll){
+  if(star!==4){
+    const pool=poolFor(p,star)
+    return pool[Math.floor(roll*pool.length)]
+  }
+  const {entries,total}=elitePool(p)
+  let target=roll*total
+  for(const {hero,weight} of entries){
+    if(target<weight)return hero
+    target-=weight
+  }
+  return entries[entries.length-1].hero
 }
 function summon(p,count,random=Math.random,ticket=false){
   if(ticket){
@@ -300,14 +380,18 @@ function summon(p,count,random=Math.random,ticket=false){
   countActivity(p,{summons:count})
   for(let k=0;k<count;k++){
     const odds=summonOdds(p)
-    let roll=random()*100,star=odds.length
-    while(star>1&&roll>=odds[star-1]){
+    // Divine occupies the top of the roll even on guaranteed pulls.
+    let roll=random()*100
+    let star=roll>=100-odds[4]?5:4
+    while(star>1&&star<5&&roll>=odds[star-1]){
       roll-=odds[star-1]
       star--
     }
-    p.eliteMisses=star===4?0:p.eliteMisses+1
+    p.eliteMisses=star===4||p.eliteMisses+1>=summonRules.eliteLimit?0:p.eliteMisses+1
+    p.divineMisses=star===5?0:(p.divineMisses??0)+1
     p.pityRemaining=p.pityRemaining===1?summonRules.interval:p.pityRemaining-1
-    const pool=poolFor(p,star),h=pool[Math.floor(random()*pool.length)]
+    const h=pickSummonHero(p,star,random())
+    if(star===4)p.lastEliteId=h.id
     const existing=heroByDefinition(p,h.id)
     const v=existing||grantHero(p,h.id)
     if(existing)addFragments(p,v)
@@ -421,8 +505,9 @@ function autoFormation(p,daily=false,now=Date.now()){
 
   // Put the strongest guard in the center, then fill the flanks.
   const order=['Tank','Warrior','Assassin','Archer','Mage','Support']
-  bestTeam.sort((a,b)=>order.indexOf(a.role)-order.indexOf(b.role)||b.bulk-a.bulk)
-  const melee=bestTeam.filter(h=>order.indexOf(h.role)<3).length
+  const priority=h=>h.role==='Mage'&&definitions[h.key].skillReferences.active.melee?2.5:order.indexOf(h.role)
+  bestTeam.sort((a,b)=>priority(a)-priority(b)||b.bulk-a.bulk)
+  const melee=bestTeam.filter(h=>priority(h)<3).length
   const front=bestTeam.splice(0,Math.min(3,Math.max(melee,size-3)))
   const slots=Array(6).fill(null)
   front.forEach((h,i)=>slots[[5,0,1][i]]=h.id)

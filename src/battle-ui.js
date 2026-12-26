@@ -10,6 +10,7 @@ function updateBattleLayout(){
 phonePortrait.addEventListener('change',updateBattleLayout)
 updateBattleLayout()
 function targetCenterY(u){
+  if(u.celestial==='azrael')return u.y-heightOf(u)*.47
   return u.y-(phonePortrait.matches?heightOf(u)*.45:55)
 }
 function selectHero(hero){
@@ -26,7 +27,8 @@ canvas.addEventListener('click',e=>{
   const hero=game.selectedHero
   const pool=hero?.hp?game.foes:game.allies
   const nearest=living(pool).sort((a,b)=>distanceTo(a)-distanceTo(b))[0]
-  const hit=nearest&&distanceTo(nearest)<Math.max(30,78*r.height/580)?nearest:null
+  const hit=nearest?.dragon&&x>580&&y>90&&y<475?nearest:
+    nearest&&distanceTo(nearest)<Math.max(30,(nearest.celestial==='azrael'?114:78)*r.height/580)?nearest:null
   if(!hero?.hp){
     if(hit)selectHero(hit)
     return
@@ -60,7 +62,14 @@ function startBattle(){
   $('#arena').hidden=false
   $('#arena').style.setProperty('--arena-art','url("'+arenaArt(stage)+'")')
   game=new Battle(p,stage)
+  if(stage.invasion==='hunt')battleImage('assets/invasion-clear.webp')
   game.foes.forEach(enemyArt)
+  if(stage.celestia){
+    for(const m of game.foes)enemySpecialArt(m)
+    for(const i of [19,20])battleImage('assets/loot/eclipse/'+i+'.webp')
+    if(stage.boss)battleImage('assets/celestia-dawn.webp')
+  }
+  if(stage.invasion)for(const id of Object.keys(invasionEnemies))enemyArt(invasionMonster(id))
   for(const id of stage.reinforcements||[])enemyArt(monsters[id])
   for(const m of game.foes)if(m.summon)enemyArt(monsters[m.summon])
   if(recordFatigue(p,game))save()
@@ -70,14 +79,14 @@ function startBattle(){
   slowUntil=impactUntil=hitStopUntil=0
   battleRate=1
   $('#battleHUD').innerHTML=`
-    <div class="objective"><small>${stage.dungeon<0?'Floor '+stage.floor:'Tier '+stage.tier}　✦　${stage.type}</small>
+    <div class="objective"><small>${stage.invasion?'Party '+(stage.boss?1:2):stage.dungeon<0?'Floor '+stage.floor:'Tier '+stage.tier}　✦　${stage.type}</small>
       <strong>${stage.name}</strong><span id="progress"></span></div>
     <div class="timepiece">${clockMark}<b id="timer"></b></div>
     <div class="battleTools">
       <div class="row"><button class="sub" data-do="auto" aria-pressed="${game.auto}" title="Automatically use skills and ultimates">Auto</button>${btn(p.speed+'×','speed','sub')}${btn('Ⅱ','pause','sub')}</div>
       <div id="ranking" aria-label="Top damage dealers">
         <div class="rankHead"><b>Top DPS</b><span>DMG</span><span>DPS</span></div>
-        ${game.allies.slice(0,3).map((_,i)=>`<div class="rankLine"><b>${i+1}</b><strong></strong><span></span><em></em></div>`).join('')}
+        <div class="rankList" tabindex="0">${game.allies.map((_,i)=>`<div class="rankLine"><b>${i+1}</b><strong></strong><span></span><em></em></div>`).join('')}</div>
       </div>
     </div>
     ${stage.boss||stage.dungeon===0?'<div class="boss"><span></span>'+bar(100)+'<small id="breakText"></small><i class="meter balanceBar"><b></b></i></div>':''}`
@@ -126,8 +135,12 @@ function advanceBattle(now,dt,background){
     if(background)continue
     if(!reducedMotion.matches){
       if(e.kind==='pulse')impactUntil=now+175
-      if(e.kind==='ultimate')slowUntil=now+abilityStyle(e).slow
-      if(e.finishingThrust||e.ult&&e.source?.element==='Gravity'){
+      if(e.kind==='ultimate'&&!e.compact)slowUntil=now+abilityStyle(e).slow
+      if(soulExecutionHit(e)){
+        hitStopUntil=now+85
+        impactUntil=now+260
+      }
+      else if(e.kind==='divineSlam'||e.finishingThrust||e.ult&&e.source?.element==='Gravity'){
         hitStopUntil=now+55
         impactUntil=now+225
       }
@@ -242,8 +255,9 @@ function updateCommands(){
     Survival:stage.swarm&&game.nextWave<stage.duration&&game.nextWave-t<=2?'Reinforcements · '+Math.ceil(game.nextWave-t)+'s':'Hold the line', 'Elite Hunt':'Defeat all elite guards', 'Boss Battle':game.foes[0].name,
     Silence:'Defeat the healer',Sealed:'Ultimates disabled',Blitz:'Clear before time runs out'
   }
-  const progress=(stage.dungeon>=0?dailyPerformance(game).text:goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+p[stage.potion]:'')
-  setText($('#progress'),progress)
+  const progress=(stage.invasion?invasionProgress(game):stage.dungeon>=0?dailyPerformance(game).text:goal[stage.type]||game.kills+' / '+stage.ids.length+' enemies')+(stage.potion?' · Potions ×'+potionCount(p):'')
+  const order=game.celestia?.steps.find(s=>s.owner.captain)
+  setText($('#progress'),order?order.owner.skill+' · '+Math.max(0,order.at-t).toFixed(1)+'s':progress)
   if(stage.dungeon===0){
     const b=game.foes[0]
     setText($('.boss span'),'Gorath · '+fmt(b.hp)+' HP · '+game.breaks+' breaks'+(b.rage?' · Rage':''))
@@ -254,13 +268,19 @@ function updateCommands(){
   if(stage.boss){
     const boss=game.foes[0]
     const left=boss.nextPulse-t
-    const danger=boss.hp>0&&left<=pulseLead
+    const mark=boss.shatter
+    const danger=boss.hp>0&&(!!mark||left<=(boss.dragon?3:pulseLead))
     $('.boss').classList.toggle('incoming',danger)
-    const status=boss.wardActive?'Break ward '+fmt(boss.barrier)+' · 2× pulse in '+Math.ceil(boss.nextPulse-t)+'s':
+    const ultimate=game.celestia?.ultimate
+    const status=ultimate?'Last Judgment · '+ultimate.target.name+' · '+(ultimate.hit?ultimate.hit+'/6':Math.max(0,ultimate.start+3-t).toFixed(1)+'s'):
+      game.celestia&&left===Infinity?(boss.wardUsed?'Black Dawn':'Crown of Light'):
+      boss.dragon?(left===Infinity?'Ice Dragon':(boss.rage?'Frozen Rage · ':'')+'Absolute Zero · '+Math.ceil(left)+'s'):
+      boss.wardActive?'Break ward '+fmt(boss.barrier)+' · 2× pulse in '+Math.ceil(boss.nextPulse-t)+'s':
       boss.armored?(boss.broken>t?'Armor broken · '+(boss.broken-t).toFixed(1)+'s':'Armored')+' · Pulse '+Math.ceil(boss.nextPulse-t)+'s':
       (boss.id===10?(foes.some(m=>m.mend)?'Shielded · ':'')+'Frost nova':
         (boss.frenzy&&boss.hp<boss.max/2?'Enraged · ':'')+pulseName(boss))+' in '+Math.ceil(boss.nextPulse-t)+'s'
-    const warning=(boss.wardActive?'2× ':'')+pulseName(boss)+' · All heroes · '+left.toFixed(1)+'s'
+    const warning=mark?'Shatter → '+mark.target.name+' · '+Math.max(0,mark.at-t).toFixed(1)+'s':
+      (boss.wardActive?'2× ':'')+pulseName(boss)+' · All heroes · '+left.toFixed(1)+'s'
     setText($('.boss span'),(danger?warning:status)+'　'+fmt(boss.hp)+' HP')
     setText($('#breakText'),boss.stun>t?'0 / 100 · Break +15% · '+(boss.stun-t).toFixed(1)+'s':'Stagger '+boss.stagger+' / 100')
     $('.balanceBar b').style.width=boss.stagger+'%'
@@ -269,7 +289,10 @@ function updateCommands(){
 }
 function recap(){
   return '<div class="recap"><b>Hero</b><b>Damage</b><b>Heal</b><b>Parry</b>'+
-    game.allies.map(h=>'<span>'+h.name+'</span><span>'+fmt(h.total)+'</span><span>'+fmt(h.healed)+'</span><span>'+(h.parryCD?h.blocked:'–')+'</span>').join('')+'</div>'
+    game.allies.map(h=>{
+      const boss=game.stage.boss?`<small class="bossDamage">Boss ${fmt(h.bossDamage)}</small>`:''
+      return `<span>${h.name}</span><span>${fmt(h.total)}${boss}</span><span>${fmt(h.healed)}</span><span>${h.parryCD?h.blocked:'–'}</span>`
+    }).join('')+'</div>'
 }
 function decidingHit(battle,won){
   // A timeout can coincide with an unrelated KO on the same tick.
@@ -291,6 +314,17 @@ function finish(now=performance.now()){
   if(ended.ending)return
   ended.ending=true
   const won=game.result==='Victory'
+  let drop
+  if(stage.invasion){
+    if(won&&!stage.boss)return dragonEntrance(ended)
+    drop=settleInvasion(p,game)
+  }else drop=settleBattle(ended,won)
+  save()
+  if(won&&stage.invasion==='hunt')return dragonVictory(ended,drop)
+  if(won&&stage.celestia&&stage.boss)$('#arena').style.setProperty('--arena-art','url("assets/celestia-dawn.webp")')
+  finalBlow(ended,won,drop,now)
+}
+function settleBattle(ended,won){
   recordFatigue(p,game,true)
   if(stage.dungeon<0)for(const unit of game.allies)p.heroes[unit.id].lastLoss=!won
   refresh(p)
@@ -305,7 +339,9 @@ function finish(now=performance.now()){
     const before=goals.find(old=>old.key===t.key)
     return before&&before.progress!==t.progress?[`<span>${t.name}</span> · <span>${before.progress}</span> → <span>${t.progress}</span>`]:[]
   })
-  save()
+  return drop
+}
+function finalBlow(ended,won,drop,now){
   const hit=decidingHit(ended,won)
   const strip=document.createElement('div')
   strip.className='finalBlow'+(won?'':' loss')
@@ -347,8 +383,10 @@ function showResult(won,drop){
   page='result'
   soundscape.select(musicScene(stage),true)
   soundscape.cue(won?'win':'loss')
+  if(stage.invasion)return invasionResult(won,drop)
   panel(game.result,`<div class="lumiHint">${p.lumi?.hidden?'':lumi.portrait(!won?'worried':stage.accessory?'gem':stage.boss?'excited':'proud')}<h3>${stage.name} · ${game.time.toFixed(1)}s</h3></div>
     ${won?growthReport(game.growth):''}
+    ${won&&stage.celestia?eclipseReward():''}
     ${won&&stage.first&&stage.floor===1&&stage.dungeon<0?welcomePrompt():''}
     <p>${game.kills} enemies defeated · ${game.parries} auto-parries</p>
     ${game.newQuests?.length?'<details class="resultQuests"><summary>✦ <span>Quests completed</span> ('+game.newQuests.length+')</summary><ul>'+game.newQuests.map(q=>'<li>'+q.name+'</li>').join('')+'</ul></details>':''}
@@ -359,7 +397,7 @@ function showResult(won,drop){
     ${won&&stage.accessory?'<h3>Rare drop · '+accessoryChance(stage.floor)+'% pool</h3>'+itemText(stage.accessory):''}
     ${recap()}
     ${stage.dungeon<0?'<small>Tower fatigue +'+towerFatigueCost+' · '+game.allies.map(h=>h.name+' '+p.heroes[h.id].fatigue+'/100').join(' · ')+'</small>':''}
-    ${stage.potion?'<p>'+potions[stage.potion].name+' · Used '+game.allies.reduce((n,h)=>n+h.drinks,0)+' · Left '+p[stage.potion]+'</p>':''}
+    ${stage.potion?'<p>Potions · Used '+game.allies.reduce((n,h)=>n+h.drinks,0)+' · Left '+potionCount(p)+'</p>':''}
     ${won&&stage.dungeon>=0?action('Repeat · '+stage.cost+' stamina','repeatDaily',p.energy<stage.cost):''}
     ${won&&stage.dungeon<0?action('Repeat Floor '+stage.floor,'repeatFloor'):''}
     <div class="between">${btn('Home','retreat','sub')}${action(!won?'Try again':stage.dungeon>=0?'Dungeons':stage.floor===lastFloor?'Tower cleared':'Next floor','next')}</div>`)
@@ -371,6 +409,8 @@ function leaveBattle(){
   cancelAnimationFrame(frame)
   clearTimeout(backgroundTimer)
   $('#arena .finalBlow')?.remove()
+  $('#arena .dragonIntro')?.remove()
+  if(game?.stage.invasion&&!game.settled){settleInvasion(p,game);save()}
   if(game&&recordFatigue(p,game,true))save()
   game=null;paused=false
   soundscape.select('home')
@@ -407,6 +447,7 @@ function battleControl(cmd,i){
   if(cmd==='next'){
     const win=game.result==='Victory'
     leaveBattle()
+    if(stage.invasion)return invasionPanel()
     if(stage.dungeon>=0){
       if(win)return go('dailies')
       stage=stageFor(p,1,stage.dungeon,stage.tier)
@@ -425,13 +466,14 @@ function battleControl(cmd,i){
     page='pause'
     soundscape.select(musicScene(stage),true)
     const targets=living(game.foes).map(m=>{
-      const target=m.cast?.summon?monsters[m.cast.summon]:m.cast?.v||m.focus||game.target(m)
+      const pending=game.celestia?.steps.find(s=>s.actor===m||s.owner===m)
+      const target=pending?.target||(m.boss&&game.celestia?.ultimate?.target)||m.shatter?.target||(m.cast?.summon?monsters[m.cast.summon]:m.cast?.v||m.focus||game.target(m))
       const grade=monsterGrades[m.grade]
-      return `<div><b style="color:${grade.color}">${grade.label}</b> · ${m.name}${m.cast?.name?' · '+m.cast.name:''} → ${target?.name||'—'}${!m.cast?.summon&&m.intent&&m.intent!==m.focus?' (protecting '+m.intent.name+')':''}</div>`
+      return `<div><b style="color:${grade.color}">${grade.label}</b> · ${m.name}${pending?' · '+pending.owner.skill:m.shatter?' · Shatter':m.cast?.name?' · '+m.cast.name:''} → ${target?.name||'—'}${!m.cast?.summon&&m.intent&&m.intent!==m.focus?' (protecting '+m.intent.name+')':''}</div>`
     }).join('')
     panel('Battle paused',`<p>${stage.hint}</p>
       <h3>Enemy targets</h3><div>${targets}</div>
-      <p>Red diamonds count attackers. Kael holds 2 enemies, or 3 with Shield Bash. Intercept the knight’s heavy strike and parry it to stop the shockwave. Auto uses skills and ultimates.</p>
+      ${stage.invasion||stage.celestia?'':'<p>Red diamonds count attackers. Kael holds 2 enemies, or 3 with Shield Bash. Intercept the knight’s heavy strike and parry it to stop the shockwave. Auto uses skills and ultimates.</p>'}
       ${audioControls()}${recap()}<div class="between">${btn('Retreat','retreat','sub')}${action('Resume','resume')}</div>`)
   }
   if(paused)return

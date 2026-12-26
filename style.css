@@ -71,6 +71,13 @@ h3{font-size:1.28em}
 .body p,.body small{color:#c6d7ed;line-height:1.5}
 .body p{margin:3px 0}
 .body p+b{display:block;margin-top:14px}
+.donate{min-width:0;padding:16px;border:1px solid #cbac735e;border-radius:12px;background:#10223e;display:grid;gap:8px}
+.donate h3 span{color:#ff98a7}
+.donate a,.donate summary{color:var(--gold);font-weight:bold;overflow-wrap:anywhere;text-underline-offset:3px}
+.donate details{background:#091832;border-radius:8px;text-align:center;padding:0 10px}
+.donate summary{cursor:pointer;padding:12px 0}
+.donate img{width:min(100%,380px);height:auto;margin:12px auto 0;border-radius:6px;pointer-events:auto}
+.donate details a{display:inline-block;padding:12px}
 hr{border:0;border-top:1px solid #cbac735e;margin:16px 0}
 input{background:#10223e;border-radius:5px;border:1px solid #af976b;padding:8px;margin-left:10px;width:55%}
 .row,.between,.cluster,.center{gap:10px}
@@ -225,6 +232,7 @@ input{background:#10223e;border-radius:5px;border:1px solid #af976b;padding:8px;
 .heroSkills .abilitiesList{border:0;padding:0;margin:10px 0}
 .heroSkills .talent>b{display:block;font:600 1.18em var(--serif);margin:5px 0}
 .heroSkills .talent .talentAction{flex-wrap:wrap}
+.resBonus,.talent .resBonus{color:#78e9ad}
 .heroSkills .talentAction strong:first-child{color:#fff}
 .statPanel{font-variant-numeric:tabular-nums;text-align:left}
 .statPanel .between span{color:#ffda85;font-weight:bold;font-size:.95em}

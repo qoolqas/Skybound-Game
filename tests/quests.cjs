@@ -8,10 +8,10 @@ const {seed,decodeSave,questBook,claimQuests,refresh,countActivity,recordQuestBa
   '\nreturn {seed,decodeSave,questBook,claimQuests,refresh,countActivity,recordQuestBattle,stageFor,Battle,complete,summon,smith,brew,startMining,recallMiner,equipItem,definitions}')()
 const get=(p,id)=>questBook(p).find(q=>q.id===id)
 const at=date=>new Date(date+'T12:00:00').getTime()
-test('six chapters of 5/8/4/3, unique IDs and locked chapter claims',()=>{
+test('seven chapters of 5/8/4/3, unique IDs and locked chapter claims',()=>{
   const p=seed(),rows=questBook(p)
   assert.equal(new Set(rows.map(q=>String(q.id))).size,rows.length)
-  for(let i=0;i<6;i++){
+  for(let i=0;i<7;i++){
     assert.deepEqual(['Main','Side','Development','Challenge','Chest'].map(t=>rows.filter(q=>q.chapter===i&&q.type===t).length),[5,8,4,3,4])
     assert.equal(rows.filter(q=>q.chapter===i&&q.type==='Main'&&!q.locked).length,i?0:1)
   }
@@ -114,16 +114,16 @@ test('only paid crafts, summons and completed mining shifts count',()=>{
   }
   for(const key of ['summons','crafted','equipped','brewed','shifts'])assert.equal(p.journal.total[key],1,key)
 })
-test('all 120 objectives and 24 chests can be completed and settled together',()=>{
+test('all 140 objectives and 28 chests can be completed and settled together',()=>{
   const p=seed(true)
-  p.clear=60
+  p.clear=70
   p.city.fill(4)
   const h=p.heroes[p.avatar]
-  h.level=20;h.skillLevels.active=10;h.ascensionRank=1
-  countActivity(p,{crafted:5,shifts:2,brewed:1,summons:1,equipped:6,setPieces:5})
+  h.level=20;h.skillLevels.active=15;h.ascensionRank=6
+  countActivity(p,{crafted:5,shifts:2,brewed:1,summons:1,equipped:6,setPieces:6})
   p.gear.push({owner:null,rarity:0})
   const allies=['Tank','Warrior','Mage','Archer','Support'].map(role=>({hp:1,role,originStar:1,drinks:0}))
-  for(let chapter=0;chapter<6;chapter++){
+  for(let chapter=0;chapter<7;chapter++){
     for(let n=0;n<10;n++){
       const stage=stageFor(p,chapter*10+(n<5?5:10))
       recordQuestBattle(p,{stage,allies:n===0?allies.slice(0,2):allies,result:'Victory',bonds:[{}],
@@ -131,9 +131,9 @@ test('all 120 objectives and 24 chests can be completed and settled together',()
     }
   }
   const journey=questBook(p).filter(q=>q.tab==='Journey')
-  assert.equal(journey.length,144)
+  assert.equal(journey.length,168)
   assert.deepEqual(journey.filter(q=>!q.done).map(q=>q.id),[])
-  assert.equal(journey.reduce((n,q)=>n+(q.loot.gems||0),0),10000)
+  assert.equal(journey.reduce((n,q)=>n+(q.loot.gems||0),0),15800)
   claimQuests(p)
   assert.ok(questBook(p).filter(q=>q.tab==='Journey').every(q=>q.claimed))
 })

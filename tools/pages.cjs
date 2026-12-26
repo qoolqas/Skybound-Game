@@ -54,7 +54,7 @@ function build(){
       const target=path.join(next,file)
       if(file.endsWith('.css'))fs.copyFileSync(file,target)
       if(!fs.statSync(target).isFile())throw Error('Missing '+file)
-      return attr+'="'+file+'?v='+version+'"'
+      return attr+'="'+file+'?v='+version+'&h='+digest(fs.readFileSync(target))+'"'
     })
     const worker=buildWorker(next)
     fs.writeFileSync(path.join(next,'index.html'),output.replace('</head>','<meta name="asset-worker" content="'+worker+'">\n</head>'))

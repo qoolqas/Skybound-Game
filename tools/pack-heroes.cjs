@@ -112,7 +112,7 @@ async function packSheet(source,target,actions){
 }
 async function packFrames(frames,target,actions,columns=actions?1:6){
   const stride=actions?288:256
-  const reference=actions?frames[1].h:frames[6].h
+  const reference=actions?frames[1].h:(frames[6]??frames[0]).h
   const layers=[]
   for(const [index,{pixels,w,h,hip,sourceScale}] of frames.entries()){
     const scale=Math.min(sourceScale??(actions?218:208)/reference,(stride-17)/h,328/w)
@@ -209,15 +209,15 @@ async function packAlsarHybrid(idleFile,motionFile,slamFile){
 
 // The wing tips and spear cross cell boundaries in the last row. Keep each
 // connected RGBA silhouette intact, including the dark ink inside the armor.
-async function valkyrieFrames(file,hips,scale){
+async function eliteSilhouettes(file,hips,scale,minSize=30000,{sheetWidth=1254,sheetHeight=1254,ignoreBelow=25,columns=4}={}){
   const {data,info:{width,height,channels}}=await sharp(file).raw().toBuffer({resolveWithObject:true})
-  if(width!==1254||height!==1254||channels!==4)throw Error('Check Savyn V2.2 sheet: '+file)
+  if(width!==sheetWidth||height!==sheetHeight||channels!==4)throw Error('Check elite sheet: '+file)
   const {labels,parts}=silhouettes(data,width,height,12)
-  const frames=Array(16).fill(null)
+  const frames=Array(hips.length).fill(null),rows=hips.length/columns
   for(const {id,left,top,right,bottom,size} of parts){
-    if(size<25)continue
-    const i=4*Math.floor(2*(top+bottom)/height)+Math.floor(2*(left+right)/width)
-    if(frames[i]||size<30000)throw Error('Check Savyn silhouette '+i)
+    if(size<ignoreBelow)continue
+    const i=columns*Math.floor(rows*(top+bottom)/(2*height))+Math.floor(columns*(left+right)/(2*width))
+    if(frames[i]||size<minSize)throw Error('Check silhouette '+i+' in '+file)
     const w=right-left+1,h=bottom-top+1,pixels=Buffer.alloc(w*h*4)
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const pos=(top+y)*width+left+x
@@ -225,15 +225,15 @@ async function valkyrieFrames(file,hips,scale){
     }
     frames[i]={pixels,w,h,hip:hips[i]-left,sourceScale:scale}
   }
-  if(frames.includes(null))throw Error('Missing Savyn pose: '+file)
+  if(frames.includes(null))throw Error('Missing pose: '+file)
   return frames
 }
 
 async function packSavyn(idleFile,motionFile,ultimateFile){
   const dest=path.join(root,'heroes/savyra')
-  const motion=await valkyrieFrames(motionFile,
+  const motion=await eliteSilhouettes(motionFile,
     [173,481,788,1101,168,480,808,1122,166,468,782,1119,176,480,797,1096],.74)
-  const ult=await valkyrieFrames(ultimateFile,
+  const ult=await eliteSilhouettes(ultimateFile,
     [183,486,803,1097,162,471,775,1117,177,455,781,1114,171,446,754,1109],.79)
   const idle=sharp(idleFile)
   const {width,height,hasAlpha}=await idle.metadata()
@@ -245,7 +245,84 @@ async function packSavyn(idleFile,motionFile,ultimateFile){
   await packFrames(ult,path.join(dest,'ultimate.webp'),false,4)
 }
 
+async function packGideon(idleFile,motionFile,avatarFile){
+  const dest=path.join(root,'heroes/gideon')
+  const motion=await eliteSilhouettes(motionFile,
+    [158,478,787,1101,158,472,801,1127,174,457,778,1106,158,472,791,1090],.75)
+  const avatar=await eliteSilhouettes(avatarFile,
+    [175,493,792,1116,174,478,801,1117,173,465,777,1097,166,475,782,1090],.75)
+  const {data:pixels,info}=await sharp(idleFile).trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
+  motion[6]={pixels,w:info.width,h:info.height,hip:811+info.trimOffsetLeft,sourceScale:208/info.height}
+  // The original casting cell has an extra mace. Use the raised windup instead.
+  motion[12]=motion[8]
+  fs.mkdirSync(dest,{recursive:true})
+  const card=sharp(path.join(root,'../docs/character-style/gideon-card-v2.png'))
+  await card.clone().resize(432,576).webp({quality:93}).toFile(path.join(dest,'card.webp'))
+  await card.webp({quality:95}).toFile(path.join(dest,'preview.webp'))
+  await packFrames(motion.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(motion.slice(12),path.join(dest,'actions.webp'),true)
+  await packFrames(avatar,path.join(dest,'ultimate.webp'),false,4)
+}
+
+async function packCassian(cardFile,idleFile,motionFile,judgementFile){
+  const dest=path.join(root,'heroes/cassian')
+  const motion=await eliteSilhouettes(motionFile,
+    [167,475,778,1098,161,470,804,1119,166,462,776,1111,177,478,785,1090],.745,28000)
+  const judgement=await eliteSilhouettes(judgementFile,
+    [179,498,801,1119,173,485,796,1109,171,484,794,1107,170,480,793,1117],.735)
+  const {data:pixels,info}=await sharp(idleFile).trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
+  motion[6]={pixels,w:info.width,h:info.height,hip:816+info.trimOffsetLeft,sourceScale:208/info.height}
+  fs.mkdirSync(dest,{recursive:true})
+  const card=sharp(cardFile)
+  await card.clone().resize(432,576).webp({quality:93}).toFile(path.join(dest,'card.webp'))
+  await card.webp({quality:95}).toFile(path.join(dest,'preview.webp'))
+  await packFrames(motion.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(motion.slice(12),path.join(dest,'actions.webp'),true)
+  await packFrames(judgement,path.join(dest,'ultimate.webp'),false,4)
+}
+
+async function packKhunPhaen(){
+  const [cardFile,idleFile,motionFile,executionFile]=['card.png','idle.png','sheet.png','execution.png']
+    .map(file=>path.join(root,'../example/assets/4star/khunphaen',file))
+  const dest=path.join(root,'heroes/khunphaen')
+  const frames=await eliteSilhouettes(motionFile,
+    [183,500,811,1130,182,510,799,1116,151,468,790,1125,180,487,806,1097],.775,23000,{ignoreBelow:300})
+  const execution=await eliteSilhouettes(executionFile,[366,977,272,937],.42,80000,{columns:2,ignoreBelow:300})
+  const {data:pixels,info}=await sharp(idleFile).trim({threshold:18}).raw().toBuffer({resolveWithObject:true})
+  frames[6]={pixels,w:info.width,h:info.height,hip:799+info.trimOffsetLeft,sourceScale:218/info.height}
+  fs.mkdirSync(dest,{recursive:true})
+  const card=sharp(cardFile)
+  await card.clone().resize(432,576).webp({quality:92}).toFile(path.join(dest,'card.webp'))
+  await card.webp({quality:94}).toFile(path.join(dest,'preview.webp'))
+  await packFrames(frames.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(frames.slice(12),path.join(dest,'actions.webp'),true)
+  await packFrames(execution,path.join(dest,'ultimate.webp'),false,4)
+}
+async function packGuanYu(){
+  const [cardFile,idleFile,motionFile,wrathFile,dragonFile]=['card.jpg','idle.png','sheet.png','wrath.png','qinglong.png']
+    .map(file=>path.join(root,'../example/assets/5star/guanyu',file))
+  const dest=path.join(root,'heroes/guanyu')
+  fs.mkdirSync(dest,{recursive:true})
+  const frames=await eliteSilhouettes(motionFile,
+    [183,562,952,1337,184,566,967,1344,193,530,949,1345,201,564,961,1345],.875,30000,
+    {sheetWidth:1536,sheetHeight:1024,ignoreBelow:500})
+  const wrath=await eliteSilhouettes(wrathFile,[249,686,1115,1553,252,665,1060,1574],.565,60000,
+    {sheetWidth:1774,sheetHeight:887,ignoreBelow:500})
+  const {data:pixels,info}=await sharp(idleFile).trim({threshold:25}).raw().toBuffer({resolveWithObject:true})
+  frames[6]={pixels,w:info.width,h:info.height,hip:674+info.trimOffsetLeft,sourceScale:208/info.height}
+  const card=sharp(cardFile)
+  await card.clone().resize(432,576).webp({quality:92}).toFile(path.join(dest,'card.webp'))
+  await card.webp({quality:96}).toFile(path.join(dest,'preview.webp'))
+  await sharp(dragonFile).resize(1152).webp({quality:90}).toFile(path.join(dest,'qinglong.webp'))
+  await packFrames(frames.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(frames.slice(12),path.join(dest,'actions.webp'),true)
+  await packFrames(wrath,path.join(dest,'ultimate.webp'),false,4)
+}
 async function build(){
+  if(process.argv[2]==='--khunphaen')return packKhunPhaen()
+  if(process.argv[2]==='--guanyu')return packGuanYu()
+  if(process.argv[2]==='--cassian')return packCassian(...process.argv.slice(3))
+  if(process.argv[2]==='--gideon')return packGideon(...process.argv.slice(3))
   if(process.argv[2]==='--savyn-v22')return packSavyn(...process.argv.slice(3))
   if(process.argv[2]==='--alsar-v25')return packAlsarHybrid(...process.argv.slice(3))
   if(['--blackwake','--black-grid'].includes(process.argv[2])){

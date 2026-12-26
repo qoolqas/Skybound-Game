@@ -41,6 +41,7 @@ function defeatAdvice(p,battle,now=Date.now()){
   else if(firstKO?.pulse||lastKO?.pulse)facts.push(healer?
     `Watch the countdown. Save ${healer.name}’s party heal for the boss ultimate.`:
     'The boss ultimate hits every hero. Bring a healer or stock up on potions.')
+  else if(s.celestia)facts.push(s.hint)
   else if(boss?.quarry)facts.push('Use Breakers against mineral armor and save ultimates for the 4s stun.')
   else if(boss?.spire&&enemies.some(m=>m.mend))facts.push('Snow Priest was still protecting the Regent. Focus the priest with area attacks.')
   else if(boss?.armored&&enemies.some(m=>m.summon))facts.push('Focus the Lich after Shield Bash to stop reinforcements.')
@@ -84,7 +85,7 @@ function defeatAdvice(p,battle,now=Date.now()){
     const set=s.boss&&s.chapter?epicSets[s.chapter-1]:null
     const priority=timeout?[0,1,3,4,2,5]:[3,4,2,5,0,1]
     const worn=(h,slot)=>p.gear[hero(h).equipmentIds[slot]]
-    const rank=g=>!g?0:g.rarity===2?2+epicSet(g).tier:g.rarity+1
+    const rank=g=>!g?0:g.rarity>=2?2+epicSet(g).tier:g.rarity+1
     const current=g=>g&&g.slot<6&&set&&epicSet(g)?.tier>=set.tier
     // Two cheap armor pieces can cap the boss bonus while the main hand is outdated.
     const primary=set&&team.find(h=>!current(worn(h,priority[0]))&&(!timeout||damageDealers.includes(h)))
@@ -133,7 +134,7 @@ function defeatAdvice(p,battle,now=Date.now()){
       suggest('Hero',`${low.name} is Lv. ${lv(low)}, ${gap} levels behind the team lead. Earn EXP in easier fights.`,'hero '+low.id)
       return
     }
-    const capped=team.find(h=>lv(h)>=capFor(hero(h))&&ascensionCost(hero(h)))
+    const capped=team.find(h=>lv(h)>=capFor(hero(h))&&!ascensionLocked(p,hero(h))&&ascensionCost(hero(h)))
     if(capped){
       const cost=ascensionCost(hero(capped))
       suggest('Ascend',`${capped.name} reached Lv. ${lv(capped)} cap. `+

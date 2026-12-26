@@ -39,3 +39,8 @@ footer{justify-content:flex-end;margin-top:18px}
 #rewards{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 #rewards label{margin:0}
 @media(max-width:680px){.card{padding:14px}header small{margin:0}nav{gap:6px}button{padding:8px 10px}.row label{flex-basis:100%}}
+
+.photos button{display:grid;justify-items:center;align-content:center;gap:10px;overflow-wrap:anywhere;padding:20px}
+.photos img,#photoDialog img{border-radius:8px}
+#photoDialog img{display:block;margin:20px auto;max-width:100%;height:auto}
+button.danger{background:#802f43;border-color:#d96b80;color:white}

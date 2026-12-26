@@ -10,16 +10,16 @@ const facilities = [
   ['Market',8,'Exchange gold for ore. Higher levels yield more.'],
   ['Airship Dock',6,'+10% gold from tower battles per level.']
 ]
-const keys={tonic:'Stamina Tonic',gold:'Gold',gems:'Diamonds',energy:'Stamina',ore:'Arcane ore',stone:'Sky stone',tomes:'Tomes',shards:'Star shards',acorns:'Verdant acorns',tusks:'War tusks',fangs:'Venom fangs',cores:'Crown cores',frost:'Frost hearts',ember:'Ember shards',herbs:'Herbs'}
+const keys={tonic:'Stamina Tonic',gold:'Gold',gems:'Diamonds',energy:'Stamina',ore:'Arcane ore',stone:'Sky stone',tomes:'Tomes',shards:'Star shards',acorns:'Verdant acorns',tusks:'War tusks',fangs:'Venom fangs',cores:'Crown cores',eclipseCores:'Eclipse Core',frost:'Frost hearts',ember:'Ember shards',herbs:'Herbs'}
 const icons={tonic:10,gold:8,gems:9,energy:10,ore:11,stone:4,tomes:5,shards:6,cores:1}
 for(const [id,potion] of Object.entries(potions))keys[id]=potion.name
-const newResources={tonic:0,acorns:0,tusks:0,fangs:0,herbs:4,frost:0,ember:0,less:0,half:0,full:0,eliteMisses:0,pityRemaining:summonRules.interval}
+const newResources={eclipseCores:0,tonic:0,acorns:0,tusks:0,fangs:0,herbs:4,frost:0,ember:0,less:0,half:0,full:0,eliteMisses:0,divineMisses:0,pityRemaining:summonRules.interval}
 const day=(now=Date.now())=>new Date(now).toLocaleDateString('sv-SE')
-const staminaCap=240
+const staminaCap=240, staminaPerTick=20, staminaInterval=300000
 const welcomeGift={gold:1500,gems:1000}
 function seed(fullRoster=false){
   const p=populateInventory({
-    version:8,mineConverted:true,fragments:{},...newResources,name:'Skyfarer', avatar:0, xp:0, gold:3000, gems:0, energy:staminaCap, ore:18, stone:12, tomes:4, shards:3, cores:0,
+    version:8,restMinutes:towerRestMinutes,mineConverted:true,fragments:{},...newResources,name:'Skyfarer', avatar:0, xp:0, gold:3000, gems:0, energy:staminaCap, ore:18, stone:12, tomes:4, shards:3, cores:0,
     clear:0, wins:0, parries:0,
     parties:[[2,0,1,3,4,null],Array(6).fill(null),Array(6).fill(null)],preset:0,
     gear:[],city:[1,0,1,0,0,0,0,0,0], gathered:0, quests:[], mail:false,
@@ -30,6 +30,42 @@ function seed(fullRoster=false){
     p.avatar=dain
     p.parties[0]=[dain,fenna,null,null,null,null]
   }
+  return p
+}
+
+function invasionGuest(){
+  return testingGuest('Ashen',60,[
+    ['gideon','cassian','savyra','nerissa','arthur',null],
+    ['original-kael','original-lyra','original-alden','original-selene','original-aria',null]
+  ],['savyra','original-lyra'])
+}
+
+function guanYuGuest(){
+  const team=['guanyu','alsar','nerissa',null,'cassian','khunphaen']
+  return testingGuest('Guan Yu',59,[team],team,55)
+}
+
+function testingGuest(name,clear,teams,skywardHeroes,levelLimit=Infinity){
+  const p=seed()
+  p.name=name
+  p.clear=clear
+  p.tutorial={off:true}
+  teams.forEach((team,i)=>{
+    p.parties[i]=team.map(key=>{
+      if(!key)return null
+      const h=grantHero(p,key),owner=h.instanceId
+      h.ascensionRank=clear>=65?6:5
+      h.level=Math.min(levelLimit,capFor(h))
+      h.skillLevels={active:12,ultimate:12,passive:12}
+      const setId=skywardHeroes.includes(key)?'skyward':'ashen'
+      for(let slot=0;slot<8;slot++){
+        h.equipmentIds[slot]=p.gear.length
+        p.gear.push({owner,slot,role:definitions[key].class,rarity:2,setId})
+      }
+      return owner
+    })
+  })
+  p.avatar=p.parties[0][0]
   return p
 }
 
@@ -50,7 +86,7 @@ function populateInventory(p,legacy=[],fullRoster=true){
       const needed=caps.findIndex(n=>n>=old.level)
       // A legacy Kael may already be level 50. Honor the earned level.
       if(needed<0)h.legacyLevelCap=old.level
-      h.ascensionRank=Math.max(old.stars-[3,2,1,5,4,3][id],needed<0?caps.length-1:needed)
+      h.ascensionRank=Math.min(5,Math.max(old.stars-[3,2,1,5,4,3][id],needed<0?5:needed))
     }
     p.heroes[id]=h
   })
@@ -183,6 +219,11 @@ function decodeSave(raw){
     p.version=7
     p.daily=[]
   }
+  const previousRest=p.version<8?6:p.restMinutes??6
+  if(previousRest>towerRestMinutes){
+    for(const h of Object.values(p.heroes))if(h.restUntil)h.restUntil-=(previousRest-towerRestMinutes)*60*1000
+  }
+  p.restMinutes=towerRestMinutes
   p.version=8
   for(const h of Object.values(p.heroes))h.skillLevels.passive??=1
   if(p.city[4]&&!p.mineConverted){
@@ -192,6 +233,7 @@ function decodeSave(raw){
   p.pityRemaining??=p.introRemaining
   if(!(p.pityRemaining>0))p.pityRemaining=summonRules.interval
   if(!Number.isInteger(p.eliteMisses)||p.eliteMisses<0||p.eliteMisses>=summonRules.eliteLimit)p.eliteMisses=0
+  if(!Number.isSafeInteger(p.divineMisses)||p.divineMisses<0)p.divineMisses=0
   delete p.introRemaining
   p.mineConverted=true
   // A player who muted the old audio should also start with music off.
@@ -224,12 +266,12 @@ function accountStore(accountId='guest',storage){
   }
 }
 let saveStore=accountStore()
-const towerRestMs=6*60*1000
+const towerRestMinutes=3, towerRestMs=towerRestMinutes*60*1000
 const towerFatigueCost=10
 const exhausted=(p,now=Date.now())=>party(p).some(id=>id!==null&&p.heroes[id].fatigue>=100&&p.heroes[id].restUntil>now)
 // All deployed heroes share the result. A retreat or interrupted run keeps the entry cost.
 function recordFatigue(p,battle,finished=false,now=Date.now()){
-  if(battle.stage.dungeon>=0||battle.settled)return false
+  if(battle.stage.invasion||battle.stage.dungeon>=0||battle.settled)return false
   for(const unit of battle.allies){
     const h=p.heroes[unit.id]
     unit.beforeFatigue??=h.restUntil>now?h.fatigue:0
@@ -275,9 +317,9 @@ function refresh(p,now=Date.now()){
   }
   if(p.date!==day(now)){p.daily=[];p.date=day(now);p.replayGems=0}
   questLog(p)
-  const gain=Math.floor((now-p.regen)/300000)
+  const ticks=Math.floor((now-p.regen)/staminaInterval)
   if(p.energy>=staminaCap)return
-  else if(gain>0){p.energy=Math.min(staminaCap,p.energy+gain);p.regen+=gain*300000}
+  if(ticks>0){p.energy=Math.min(staminaCap,p.energy+ticks*staminaPerTick);p.regen+=ticks*staminaInterval}
 }
 // Keep legacy slot IDs. The new center-front position is slot 5.
 const heroPositions=[
@@ -319,9 +361,12 @@ function gearStatsFor(p,id,adds,{counts,bonus,pair}){
     for(const key of ['physicalDef','magicDef'])s[key]+=add.def||0
     for(const key of ['hp',...specialties,'magicDef','cooldownReduction'])s[key]+=add[key]||0
   }
-  s.hp*=1+p.city[5]*.05
+  const percent=key=>adds.reduce((sum,item)=>sum+(item[key]||0),bonus[key]||0)/100
+  s.hp*=1+p.city[5]*.05+percent('hpPercent')
+  for(const key of ['physicalDef','magicDef'])s[key]*=1+percent('defPercent')
+  s.freezeResistance=bonus.freezeResistance||0
   s.attackSpeed*=1+bonus.speed/100
-  for(const key of attacks)s[key]*=1+p.city[1]*.05+bonus.atkPercent/100
+  for(const key of attacks)s[key]*=1+p.city[1]*.05+percent('atkPercent')
   for(const key of ['hp','physicalAtk','physicalDef','magicAtk','magicDef','maxMp','healingPower'])s[key]=Math.round(s[key])
   const atk=['Mage','Support'].includes(def.class)?s.magicAtk:s.physicalAtk
   const offense=def.class==='Support'?(atk+s.healingPower)/2:atk

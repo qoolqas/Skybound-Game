@@ -105,7 +105,10 @@ window.spireAssets=(()=>{
     const enemies=[...s.ids,...(s.reinforcements||[])]
     if(enemies.includes(17))enemies.push(18)
     prioritize([...heroes.map(h=>h.battle.motion),arenaArt(s),
-      ...enemies.map(id=>'assets/monsters/'+(monsters[id].sheet??id)+'.webp'),
+      ...enemies.flatMap(id=>{
+        const m=monsters[id],file='assets/monsters/'+(m.sheet??id)
+        return m.celestial?[file+'.webp',file+'-special.webp']:[file+'.webp']
+      }),
       ...heroes.flatMap(({battle,card})=>[battle.actions,battle.ultimate,battle.wave,card]),...extra])
   }
   let previous=''

@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Summon heroes, build your party, and climb the tower in this free browser RPG.">
 <meta name="twitter:image" content="https://skybound-spire.pages.dev/assets/skybound-spire.jpg">
 <meta name="twitter:image:alt" content="Alden, Lumi, and Nerissa beneath the Skybound Spire logo among floating islands.">
-<meta name="game-version" content="1.0.4">
+<meta name="game-version" content="1.0.7">
 <link rel="icon" href="assets/i4.webp">
 <link rel="preload" as="image" href="assets/spire.webp">
 <link rel="stylesheet" href="style.css">
@@ -92,9 +92,14 @@
         <span id="floor"></span>
       </span>
     </button>
-    <button class="invasion" disabled>
+    <button class="towerDaily gateBanner" style="max-width:24em" data-do="towerDaily">
+      <img src="assets/i6.webp" alt="" style="position:absolute;top:50%;left:8%;width:2.4em;transform:translateY(-50%)">
+      <strong>Daily Dungeons</strong>
+      <span id="dailyPrice"></span>
+    </button>
+    <button class="invasion" data-do="invasion" disabled>
       <strong>Invasion</strong>
-      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0zm2 4v5h2v-5z" fill="currentColor" fill-rule="evenodd"/></svg>Locked</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3h2v12H4V10zm3 0h6V7a3 3 0 0 0-6 0zm2 4v5h2v-5z" fill="currentColor" fill-rule="evenodd"/></svg>Clear F60</span>
     </button>
   </nav>
   <footer>
@@ -160,6 +165,8 @@
 <script src="src/quests.js"></script>
 <script src="src/quest-ui.js"></script>
 <script src="src/combat.js"></script>
+<script src="src/invasion.js"></script>
+<script src="src/invasion-ui.js"></script>
 <script src="src/defeat.js"></script>
 <script src="src/heroes-ui.js"></script>
 <script src="src/workshop.js"></script>

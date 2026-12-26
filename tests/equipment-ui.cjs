@@ -184,6 +184,31 @@ const assert=require('node:assert/strict')
       assert.equal(await tab.evaluate(()=>p.gear[0].owner),3)
       await play('wear 0 4')
       assert.deepEqual(await tab.evaluate(()=>[p.gear[0].owner,p.heroes[3].equipmentIds[2],p.heroes[4].equipmentIds[2]]),[4,null,0])
+      await tab.evaluate(()=>{
+        go('close')
+        p.gear=[]
+        for(const h of Object.values(p.heroes))h.equipmentIds.fill(null)
+        for(const [rarity,setId] of [[2,'skyward'],[1],[2,'greenveil'],[0]]){
+          for(let i=0;i<2;i++)p.gear.push({slot:2,role:'Tank',rarity,setId,owner:null})
+        }
+        p.ore=0
+        go('gear')
+      })
+      await play('bulkGear')
+      const picked=tab.locator('.salvageGrid [aria-pressed=true]')
+      for(const [i,label] of [/Normal/,/Rare/,/Epic · T1/,/Epic · T6/].entries()){
+        await play('autoSalvage')
+        assert.equal(await picked.count(),i+1)
+        assert.match(await picked.last().innerText(),label)
+      }
+      assert.ok(await tab.locator('.body').evaluate(el=>el.scrollWidth<=el.clientWidth))
+      await play('clearSalvage|allSalvage|toggleGear 3|reviewSalvage|back')
+      assert.equal(await picked.count(),3)
+      assert.equal(await tab.evaluate(()=>p.gear.length),8)
+      await play('reviewSalvage|finishSalvage')
+      assert.deepEqual(await tab.evaluate(()=>[p.gear.length,p.ore]),[5,8])
+      await tab.reload()
+      assert.deepEqual(await tab.evaluate(()=>[p.gear.length,p.ore]),[5,8])
       assert.deepEqual(errors,[])
       await tab.close()
       console.log(width,'Gear UI passed')

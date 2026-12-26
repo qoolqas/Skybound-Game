@@ -75,6 +75,7 @@ const themes={
 }
 function musicScene(stage){
   if(!stage)return 'home'
+  if(stage.celestia)return stage.boss?'boss5':stage.floor<65?'sky':'frost'
   return stage.boss?'boss'+stage.chapter:['sky','ember','frost','frost','ember','sky'][stage.chapter]
 }
 function scoreFor(scene){

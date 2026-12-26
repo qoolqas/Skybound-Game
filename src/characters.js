@@ -10,11 +10,11 @@ const kits={
 }
 
 const progression = {
-  caps: [null,[20,25,30,35,40,45],[25,30,35,40,45,50],[30,35,40,45,50,55],
-    [35,40,45,50,55,60],[40,45,50,55,60,65]],
+  caps: [null,...[20,25,30,35,40].map(start=>Array.from({length:7},(_,rank)=>start+5*rank))],
   ascensionGrowth:.04,
   resonance:[0,.015,.03,.045,.06,.075],
-  fragmentCosts:[1,1,2,2,3],
+  fragmentCosts:[1,1,1,2,2],
+  skillRanks:{passive:1,active:3,ultimate:4},
   skillMax:15,
   ascensionCost:(star,next)=>({gold:250*next*(next+1)*star,shards:2*star+next*(next-1)/2}),
   requiredExp:level=>100+20*(level-1),
@@ -44,11 +44,35 @@ const classAI={
   Assassin:{priority:['Support','Mage','Archer'],flank:true,preferRanged:true}
 }
 const classArt={Warrior:0,Archer:1,Tank:2,Mage:3,Support:4,Assassin:5}
-const rarityStyle=['','Common Folk','Mercenary','Veteran','Elite','Legend']
+const rarityStyle=['','Common Folk','Mercenary','Veteran','Elite','Divine']
 
 // HP, primary damage, physical defense, seconds per attack, passive, passive bonus.
 // Active and ultimate tuning is shared with the existing battle simulator.
 const heroKits={
+  khunphaen:[375,36,10,1.3,'Spirit Resonance',{},{
+    element:'Spirit',basicName:'Enchanted Blade',reach:142,factor:3.5,delay:.18,duration:.54,
+    phantom:{seconds:4,echo:.5,evasion:25,dodgeTime:3},
+    activeText:'Blink behind a priority foe and slash. Gain 25 Evasion for 3s. A shadow repeats your basic hits at 50% Physical ATK for 4s.'
+  }],
+  guanyu:[500,36,14,1.64,'Azure Dragon Spirit',{},{
+    element:'Divine',basicName:'Crescent Slash',melee:true,reach:165,scope:'area',hits:1,counter:0,
+    fang:true,factor:5.5,awakenedFactor:7.5,cost:30,cooldown:6,radius:105,delay:.42,duration:.82,
+    activeText:'Drive the guandao into a small area (radius 105), reducing Physical DEF by 20% for 5s. Awakening strengthens the thrust.'
+  }],
+  pippa:[320,23,9,1.62,'Emergency Dose',{},{
+    basicName:'Flask Toss',scaling:'magicAtk',factor:2.5,travel:true,armorBreak:5,cost:30,cooldown:8,
+    activeText:'Throw a flask at one enemy, reducing physical defense by 30% for 5s.'
+  }],
+  cassian:[410,38,11,1.48,'Static Charge',{},{
+    element:'Lightning',basicName:'Blade Wand',melee:true,reach:152,speed:232,scope:'single',
+    chain:true,hits:3,factor:5.1,stun:0,cost:35,cooldown:7,delay:.16,interval:.18,duration:.62,
+    activeText:'Strike a nearby foe and jump twice to other enemies. With two foes, return to the first. A lone foe takes all three hits.'
+  }],
+  gideon:[710,24,22,1.72,'Sacred Resolve',{},{
+    element:'Light',basicName:'Mace Strike',scope:'party',cost:30,cooldown:10,
+    aegis:true,factor:10,shieldTime:5,
+    activeText:'Shield all allies for 5s based on Gideon’s max HP. Shields refresh without stacking. Divine Avatar doubles the shield.'
+  }],
   nerissa:[345,24,10,1.75,'Ocean’s Embrace',{},{
     element:'Water',basicName:'Aqua Orb',blessing:true,cost:35,cooldown:10,factor:15,speedBonus:.10,durationBuff:6,
     activeText:'Boost the highest-DPS teammate for 6s (+15% damage, +10% basic attack speed). Use estimated DPS before the first hit.'
@@ -93,6 +117,18 @@ const selfGuard={scope:'self',factor:.78,description:'Reduce own damage taken by
 const partyGuard={scope:'party',factor:.65,description:'Reduce party damage taken by 65% for 7s.'}
 const singleUltimate=(factor,description,extra={})=>({scope:'single',factor,description,...extra})
 const recruitUltimates={
+  khunphaen:singleUltimate(12,'Strike the weakest foe once, ignoring 35% Physical DEF. Deal up to 40% more damage based on missing HP. A kill refunds 50% Energy.',
+    {target:'weakest',pierce:.35,execution:{bonus:.4,refund:.5},delay:.6,duration:1.1}),
+  guanyu:{energyCost:100,duration:3,wrath:{slash:1.55,wave:2.25,primary:4},factor:8,pierce:.3,stun:1.5,
+    description:'Become immune for 3s. Slash the target, then Qinglong bites all foes and stuns non-bosses for 1.5s. Ignore 30% Physical DEF. Awaken for 10s when the attack ends.'},
+  pippa:{factor:7,duration:1.55,cocktail:1,haste:{bonus:.05,duration:4},
+    description:'Shake a large test tube for 1s. Healing fireworks restore HP to all allies and increase basic attack speed by 5% for 4s.'},
+  cassian:{initialEnergy:50,scope:'area',radius:320,hits:9,factor:12,stun:1.5,duration:4,
+    storm:{start:1.2,interval:.25,bolts:8,factor:1,finish:3.2,reduction:.7},
+    description:'Rise for 4s, immune to control and taking 70% less damage. Call down 8 lightning strikes within 320 units, then a final bolt that stuns non-bosses for 1.5s.'},
+  gideon:{scope:'self',scaling:'physicalAtk',factor:1.5,
+    avatar:{seconds:8,speed:.3,power:4,reach:155},
+    description:'Become immune to damage and control for 8s. Reset Holy Aegis, draw enemies and gain 30% attack speed. Basic attacks deal 4× Physical ATK in an area. Every third swing adds a divine mace strike.'},
   nerissa:{energyCost:120,duration:2.5,factor:11,hymn:{start:1.5,range:900,initial:5,regen:1.5,ticks:4},
     description:'Sing for 2.5s. Sweep the first 75% of the arena without damage, pushing foes 220 units, elites 110, and bosses or minibosses 55. Heal all allies for 5× Healing Power, then 1.5× each second for 4s.'},
   renji:singleUltimate(11,'Circle one nearby enemy and slash eight times. The cuts stop when the target falls.',
@@ -128,7 +164,42 @@ const recruitUltimates={
   tarek:singleUltimate(7,'Prioritize an Elite, Miniboss or Boss and deal 30% more damage to them.',{target:'elite',eliteBonus:.3})
 }
 const blessingDamage=(ability,level)=>(ability.factor+.5*(level-1))/100
+const aegisPercent=(ability,level)=>+(ability.factor+.3*(level-1)).toFixed(1)
 const skillLevelMultiplier=level=>1+(level-1)/10
+// Only trained levels are persisted and charged for.
+function effectiveSkills(hero){
+  const levels={}
+  for(const [key,rank] of Object.entries(progression.skillRanks)){
+    levels[key]=Math.min(progression.skillMax,hero?.skillLevels[key]??1)+Number(hero?.resonanceRank>=rank)
+  }
+  return levels
+}
+const resonanceAwakenings={
+  elian:['Prism Focus','Active damage +4%'],
+  arthur:['Solar Cross','Active damage +4%'],
+  savyra:['Diamond Ray','Active damage +4%'],
+  alsar:['Dense Core','Active damage +4%'],
+  cassian:['Live Wire','Active damage +4%'],
+  nerissa:['Lingering Tide','Active buff lasts 0.5s longer'],
+  gideon:['Steadfast Faith','Holy Aegis lasts 0.5s longer'],
+  khunphaen:['Twin Spirits','Shadow attacks deal 55% instead of 50% Physical ATK'],
+  guanyu:['Enduring Dragon','Awakening after Ultimate lasts 11s instead of 10s']
+}
+function resonanceAwakening(def){
+  return def.originStar>=4?resonanceAwakenings[def.id]:null
+}
+function effectiveKit(def,rank){
+  const kit=def.skillReferences
+  if(rank!==5||!resonanceAwakening(def))return kit
+  const {active,ultimate}=kit
+  switch(def.id){
+    case 'guanyu':return {...kit,ultimate:{...ultimate,awakeningSeconds:11,description:ultimate.description.replace('10s','11s')}}
+    case 'khunphaen':return {...kit,active:{...active,phantom:{...active.phantom,echo:.55},description:active.description.replace('50%','55%')}}
+    case 'gideon':return {...kit,active:{...active,shieldTime:active.shieldTime+.5,description:active.description.replace('5s','5.5s')}}
+    case 'nerissa':return {...kit,active:{...active,durationBuff:active.durationBuff+.5,description:active.description.replace('6s','6.5s')}}
+    default:return {...kit,active:{...active,factor:active.factor*1.04}}
+  }
+}
 function skillKit(role,active,ultimate,options={},effect,bonus,finisherKit){
   const scaling=role==='Support'?'healingPower':role==='Mage'?'magicAtk':'physicalAtk'
   const defaults={
@@ -168,6 +239,11 @@ function rarityRule(star){
 }
 // A specialty is a quick guide to a kit, never a targeting restriction.
 const traits={
+  khunphaen:['DPS','spiritOrb'],
+  guanyu:['AoE','qinglong'],
+  pippa:['Support','mend'],
+  cassian:['AoE','staticCharge'],
+  gideon:['Guard','sacredResolve'],
   nerissa:['Support','embrace'],
   renji:['DPS','finish'],
   zarek:['Support','mend'],
@@ -184,6 +260,10 @@ const traits={
   'original-aria':['Support','mend','Morning Prayer'],'original-ren':['DPS','finish','Silent Verdict']
 }
 const instincts={
+  spiritOrb:['Every fifth basic hit releases the Spirit Orb for extra damage based on Physical ATK. Only direct basic hits charge the orb.',250,10],
+  qinglong:['Gain 1 Spirit on a basic hit and 2 on parry or Dragon Fang. Each grants 3% ATK and damage reduction. At 5, gain a dark jade aura for 10s with 30% ATK, 25% damage reduction, 20% attack speed and a second slash per basic attack.',60,3],
+  staticCharge:['Start battle with 50 Energy. Every third basic hit on the same foe triggers Shock, dealing damage based on Magic ATK within 145 units.',150,5],
+  sacredResolve:['Max HP restored every 5 incoming direct hits. Taunt nearby enemies for 2s.',4,.2],
   embrace:['Overhealing converted to a shield for 5s, capped at 10% of the recipient’s max HP',30,.5],
   rocco:['Every 8s Rocco marks one enemy for 5s, increasing damage from all allies',10,.3],
   gravity:['Basic attacks and Gravitational Cleave add 1 Gravity stack per hit. Each increases Alsar’s damage. At 5, explode for 1.5× Physical ATK within 145 units and reset.',5,.3],
@@ -257,13 +337,14 @@ function defineHero(data,profile,skillReferences,artIndex=classArt[data.class]){
   const battle={motion:folder+'motion.webp',actions:folder+'actions.webp',column:0,
       contact:({renji:3,scarlett:3,briska:3,garrick:2,marek:2,rovan:2,oren:2,yara:2,silas:2,veyra:3})[data.id]}
   if(skillReferences.ultimate.hymn)battle.wave=folder+'wave.webp'
-  if(skillReferences.ultimate.hymn||skillReferences.ultimate.barrage||data.id==='alsar')battle.ultimate=folder+'ultimate.webp'
+  const ult=skillReferences.ultimate
+  if(ult.execution||ult.wrath||ult.cocktail||ult.hymn||ult.barrage||ult.avatar||ult.storm||data.id==='alsar')battle.ultimate=folder+'ultimate.webp'
   const [specialty,instinct,uniqueName]=traits[data.id]
   return freezeContent({...data,specialty,instinct,line:heroLines[data.id],baseAttributes,growthAttributes,statCoefficients:classScaling[role],skillReferences,
     passiveReference:{name:passive||uniqueName,bonus:boost},
     visualReferences:{camera:'eye-level',focus:'50% 50%',style:data.original?'Original':rarityStyle[data.originStar],
-      bannerY:data.id==='savyra'?-79:data.originStar===4?-49:data.original?-58:-68},
-    assetReferences:{card,profile:card,preview,battle}})
+      bannerY:data.id==='savyra'||ult.execution?-79:data.originStar===4?-49:data.original?-58:-68},
+    assetReferences:{card,profile:card,preview,battle,...(ult.wrath?{summonDragon:folder+'qinglong.webp'}:{})}})
 }
 const originalDefinitions=originalRoster.map(([name,role,title,originStar,hp,atk,def,rate,skill,ult,effect,bonus,color],index)=>
   defineHero({id:'original-'+name.toLowerCase(),name,class:role,title,originStar,original:true,color,
@@ -274,7 +355,7 @@ const summonedDefinitions=summonedRoster.map(([id,name,title,role,originStar,ori
   const profile=heroKits[id]
   if(!recruitUltimates[id])throw Error('Missing ultimate for '+id)
   return defineHero({id,name,title,class:role,originStar,originWorld,personality,appearanceDescription,lore,gameplay,
-    element:profile[6].element,color:({nerissa:'#65edff',renji:'#ff594b',zarek:'#55dcb3',scarlett:'#ff9036',elian:'#ffe45e',arthur:'#ffb638',savyra:'#ff85be',alsar:'#bc87ff'})[id]||originalDefinitions[classArt[role]].color,
+    element:profile[6].element,color:({khunphaen:'#51ddff',guanyu:'#42ffbb',pippa:'#80ef76',cassian:'#6fcfff',gideon:'#ffcf46',nerissa:'#65edff',renji:'#ff594b',zarek:'#55dcb3',scarlett:'#ff9036',elian:'#ffe45e',arthur:'#ffb638',savyra:'#ff85be',alsar:'#bc87ff'})[id]||originalDefinitions[classArt[role]].color,
     original:false},profile,skillKit(role,skill,ult,profile[6],null,null,recruitUltimates[id]))
 })
 const definitions=freezeContent(Object.fromEntries([...originalDefinitions,...summonedDefinitions].map(h=>[h.id,h])))
@@ -312,7 +393,7 @@ function trainingCost(h,key){
   if(!Object.hasOwn(skillWeights,key))return null
   const level=h.skillLevels[key]
   if(level>=progression.skillMax)return null
-  const finalCap=progression.caps[definitions[h.heroDefinitionId].originStar].at(-1)
+  const finalCap=progression.caps[definitions[h.heroDefinitionId].originStar][5]
   const heroLevel=level<=2?1:Math.ceil((level-2)*finalCap/(progression.skillMax-3))
   const tomes=1+Math.ceil((level+Math.floor((level-1)**2/4))*skillWeights[key])
   return {heroLevel,tomes}
@@ -327,9 +408,10 @@ function ascensionCost(h){
   const star=definitions[h.heroDefinitionId].originStar
   return h.ascensionRank+1<progression.caps[star].length?progression.ascensionCost(star,h.ascensionRank+1):null
 }
+const ascensionLocked=(p,h)=>h.ascensionRank===5&&!(p.clear>=65)
 function ascend(p,id){
   const h=p.heroes[id],cost=h&&ascensionCost(h)
-  if(!cost||Object.entries(cost).some(([k,n])=>!(p[k]>=n)))return false
+  if(!cost||ascensionLocked(p,h)||Object.entries(cost).some(([k,n])=>!(p[k]>=n)))return false
   for(const [k,n] of Object.entries(cost))p[k]-=n
   h.ascensionRank++
   return true
@@ -347,7 +429,7 @@ function dismantleFragment(p,id){
   return true
 }
 // Percentage of one level, indexed by fragment rarity then target rarity.
-const fusionRates=[[10,8,6,5],[20,16,12,10],[50,40,30,25],[100,80,60,50]]
+const fusionRates=[[10,8,6,5,4],[20,16,12,10,8],[50,40,30,25,20],[100,80,60,50,40],[200,160,120,100,80]]
 function fragmentExp(target,source){
   const rate=fusionRates[definitions[source].originStar-1][definitions[target.heroDefinitionId].originStar-1]
   return Math.round(progression.requiredExp(target.level)*rate/100)

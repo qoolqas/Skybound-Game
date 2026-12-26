@@ -5,7 +5,8 @@ const chapters=[
   {name:'Fanghollow Cave',art:'assets/fanghollow.webp',material:'fangs'},
   {name:'Moonfrost Sanctum',art:'assets/frost.webp',material:'frost'},
   {name:'Ashen Caldera',art:'assets/ember.webp',material:'ember'},
-  {name:'Skyward Citadel',art:'assets/arena.webp',material:'cores'}
+  {name:'Skyward Citadel',art:'assets/arena.webp',material:'cores'},
+  {name:'Fallen Celestia',art:'assets/celestia-gates.webp',material:'eclipseCores'}
 ]
 // Keyed by boss ID so the arena follows the encounter when chapters move.
 const bossRooms={
@@ -52,6 +53,62 @@ for(const [name,hp,atk,rate,sprite,grade='normal',family=monsters.length] of [
   ['Broodmother',395,52,3.2,4,'miniboss',36]
 ])monsters.push({id:monsters.length,name,hp,atk,rate,sprite,grade,family,
   ...(grade==='miniboss'?{sheet:family}:{})})
+// Keep IDs 0–41 stable for older chapters and Invasion.
+const celestiaIds={}
+for(const [key,name,role,weight,atk,rate,sprite,def,reach,speed,skill] of [
+  ['guardian','Fallen Guardian','Tank',165,3750,3.2,4,48,155,123,'Wingwall'],
+  ['paladin','Corrupted Paladin','Warrior',120,4280,2.9,1,35,155,182,'Sundering Cleave'],
+  ['executioner','Blackwing Executioner','Assassin',78,3380,2.6,3,22,129,303,'Dusk Ambush'],
+  ['valkyrie','Fallen Valkyrie','Archer',82,3750,2.95,2,22,670,142,'Piercing Volley'],
+  ['seraph','Eclipse Seraph','Mage',85,4200,3.3,2,23,642,137,'Totality'],
+  ['priestess','Corrupted Priestess','Support',80,2550,3.6,2,21,640,145,'Last Prayer'],
+  ['rovanis','Rovanis','Warrior',265,4750,2.8,4,42,172,190,'Sundered Oath'],
+  ['edda','Edda','Support',230,3650,3.4,4,34,660,145,'Final Litany'],
+  ['cael','Cael','Mage',150,4100,3.35,4,33,650,145,'Eclipse Edict'],
+  ['azrael','Azrael','Warrior',690,5850,2.85,5,40,195,178,'Crown of Light']
+]){
+  const id=celestiaIds[key]=monsters.length
+  const captain=['rovanis','edda','cael'].includes(key)
+  monsters.push({id,family:id,name,role,hp:weight,atk,rate,sprite,def,reach,speed,skill,captain,
+    celestial:key,sheet:'celestia/'+key,flanker:key==='executioner',
+    grade:key==='azrael'?'boss':captain?'miniboss':'normal'})
+}
+for(const [name,base,skill] of [
+  ['Brannoc','guardian','Wingwall'],['Vela','valkyrie','Twin Volley'],
+  ['Sable','executioner','Black Feather'],['Iria','priestess','Last Prayer'],
+  ['Orris','seraph','Echo of Night'],['Garron','guardian','Twin Aegis'],['Lyss','valkyrie','Dusk Hunt']
+]){
+  const id=celestiaIds[name]=monsters.length,m=monsters[celestiaIds[base]]
+  monsters.push({...m,id,name,skill,captain:true,grade:'miniboss',hp:m.hp*1.85,atk:m.atk*1.16,def:m.def+6})
+}
+// Pairs are formation indices, never species IDs. The first Guardian and the
+// second Guardian can have different duties even when they share a sheet.
+const celestiaRooms=[
+  ['Shattered Halo','Brannoc paladin executioner seraph priestess',[1,3,5,6,8],null,1.15,
+    'Brannoc takes half the damage aimed at the Mage for 5s. Focus the Priestess while the wings are closed.'],
+  ['Broken Quiver','guardian paladin executioner Vela valkyrie priestess',[1,3,5,6,7,8],[4,3],1.25,
+    'Vela and her archer fire in sequence at the farthest hero. Shield the target or stop one shooter.'],
+  ['Stair of Feathers','guardian paladin Sable valkyrie seraph',[1,3,5,6,8],[1,2],1.30,
+    'Sable marks the hero with the lowest HP ratio. Taunt her before the archer fires.'],
+  ['Chapel of Mercy','guardian guardian paladin executioner Iria seraph',[0,2,3,5,6,8],[0,4],1.40,
+    'Iria restores 15% HP to the weakest Guardian. Interrupt her or finish the target first.'],
+  ['Oath of the Hundredth Gate','guardian rovanis executioner seraph valkyrie priestess',[1,3,5,6,7,8],[0,1],1.55,
+    'Rovanis orders a shield bash and a flank attack 2s later. Kill the Executioner first. Clear to unlock A6.'],
+  ['Choir of Shadows','guardian paladin executioner Orris seraph priestess',[1,3,5,6,7,8],[4,3],1.65,
+    'Orris locks the densest group. The second Mage echoes the blast 1.5s later. Spread out.'],
+  ['The Folded Wings','Garron guardian paladin executioner valkyrie seraph',[0,2,3,5,6,8],[1,4],1.75,
+    'Garron and his Guardian cover the archer for 3s each. Save burst for the opening or focus the Mage.'],
+  ['Hunt at Vespers','guardian paladin executioner executioner Lyss priestess',[1,4,3,5,6,8],[2,4],1.85,
+    'Lyss sends two Assassins after the same hero, 2s apart. Intercept or silence Lyss.'],
+  ['The Book of Names','guardian guardian paladin executioner edda seraph valkyrie',[0,2,3,5,6,7,8],[2,6],1.95,
+    'Edda heals a Guardian below 40% HP. Otherwise the red arrow orders two shots. Watch the scales.'],
+  ['Throne of the Eclipse','azrael guardian executioner cael valkyrie priestess',[0,2,5,6,7,8],[1,3],2.10,
+    'Defeat Azrael to win. Stop Cael to cancel orders. Break the ward in 4s at 50% HP. At 30%, Break Last Judgment or shield the marked hero.']
+].map(([name,group,cells,grace,budget,hint],i)=>{
+  const ids=group.split(' ').map(key=>celestiaIds[key])
+  return {name,ids,cells,grace,budget,hint,weight:ids.reduce((n,id)=>n+monsters[id].hp,0),
+    art:'assets/celestia-'+(i<4?'gates':i<9?'cathedral':'throne')+'.webp'}
+})
 const floors = [
   ['Goblin Trail','Elimination',[1,3],'Defeat the Goblin and Dire Wolf.'],
   ['Briar Bridge','Hunt',[1,3,25],'Hunt the Dire Wolf before it reaches your backline.'],
@@ -114,17 +171,18 @@ const floors = [
   ['Hall of Echoes','Elite Hunt',[38,4,4,2,37,37,2,2,38],'Defeat both Stone Golems.'],
   ['The Black Crown','Boss Battle',[5,16,37,37,38,38,2,17],'Parry Crown Cleaver to open armor for 6s. After Shield Bash, target the Lich to stop Hollow Knight summons. Crown Pulse hits all every 12s.']
 ]
+for(const room of celestiaRooms)floors.push([room.name,room===celestiaRooms.at(-1)?'Boss Battle':'Elimination',room.ids,room.hint])
 const lastFloor=floors.length
 const nextFloor=p=>Math.min(p.clear+1,lastFloor)
 const dailyTier=p=>Math.min(6,1+Math.floor(p.clear/10))
 // Keep the original gems save key. Regional rewards follow the floor being played,
 // while repeatable quests follow the highest completed chapter.
 const diamondRewards={
-  first:[100,200,350,600,1000,1750],
-  replay:[10,15,22,32,48,70],
-  bossQuest:[0,250,400,700,1200,2040],
-  chest:[50,100,160,270,440,700],
-  daily:[30,45,65,95,140,210,300],
+  first:[100,200,350,600,1000,1750,2000],
+  replay:[10,15,22,32,48,70,95],
+  bossQuest:[0,250,400,700,1200,2040,2800],
+  chest:[50,100,160,270,440,700,1000],
+  daily:[30,45,65,95,140,210,300,300],
   treasury:[[25,40],[38,60],[50,80],[63,100],[88,140],[125,200],[175,280]],
   achievement:[100,200,400,800]
 }
@@ -132,9 +190,9 @@ const clearedChapters=p=>Math.min(chapters.length,Math.floor(p.clear/10))
 // Training follows the party on every Tower win. Extra supplies come from
 // first clears and boss replays, so short ordinary replays keep their base loot.
 const towerRewards={
-  training:[1,1.25,1.85,2.9,5,5],
-  gold:[1,1,1.25,1.6,4,4],
-  ore:[1,1,2,3,4,5]
+  training:[1,1.25,1.85,2.9,5,5,6],
+  gold:[1,1,1.25,1.6,4,4,5],
+  ore:[1,1,2,3,4,5,6]
 }
 const dailyCost=20
 // Stable indices preserve saved daily completions and inventory shortcuts.
@@ -236,13 +294,22 @@ function stageFor(p,floor=nextFloor(p),dungeon=-1,tier=dailyTier(p)){
   const swarm=type==='Survival'&&chapter?{
     interval:[0,15,13,11,10,8][chapter],limit:Math.min(9,5+chapter)
   }:null
-  const duration=type==='Survival'?[30,50,60,70,80,90][chapter]:({14:28,22:24,28:30,34:28,42:24,48:30,58:35})[floor]||120
+  const celestia=celestiaRooms[floor-61]
+  const duration=celestia&&floor>=65?140:type==='Survival'?[30,50,60,70,80,90][chapter]:({14:28,22:24,28:30,34:28,42:24,48:30,58:35})[floor]||120
   const drop=party(p).some(id=>id!==null)&&first&&(floor%3===0||boss)?
-    {rarity:boss?2:1,...(boss?{setId:epicSets[chapter].id}:{}),slot:Math.floor(floor/3)%6,owner:null,role:definitionOf(p,party(p).filter(id=>id!==null)[0]).class}:null
+    {rarity:boss?2:1,...(boss?{setId:epicSets[chapter].id}:{}),slot:floor===70?3:Math.floor(floor/3)%6,owner:null,role:definitionOf(p,party(p).filter(id=>id!==null)[0]).class}:null
+  if(celestia)return {floor,dungeon,tier,boss,loot,cost:0,chapter,theme,first,drop,duration,name,type,ids,
+    celestia,art:celestia.art,room:boss?{art:celestia.art,particles:'gold',color:'#d9a7ff'}:null,hint}
   return {floor,dungeon,tier,boss,loot,cost:0,chapter,theme,first,drop,
     duration,swarm,quota:chapter?3:2,name,type,ids,reinforcements,huntId:type==='Hunt'?ids[1]:null,room:boss?bossRooms[ids[0]]:null,
     hint:swarm?hint+' Survive '+duration+'s. Reinforcements every '+swarm.interval+'s, up to '+swarm.limit+' enemies.':
       boss?hint+' Defeat the boss to win. At half HP, break the ward in 4s or take double area damage.':hint}
+}
+function chooseEclipse(p,role){
+  if(!p.eclipseChoice||p.clear<65||!roles.includes(role))return false
+  p.gear.push({rarity:2,setId:'eclipse',role,slot:0,owner:null,fresh:true})
+  p.eclipseChoice=false
+  return true
 }
 function accessoryChance(floor){return floor%10===0?5:floor%5===0?3:2}
 function reward(p,loot){for(const [key,n] of Object.entries(loot))p[key]+=n}
@@ -265,6 +332,7 @@ function complete(p,stage,random=Math.random){
   p.xp+=25;p.wins++
   for(const id of party(p))if(id!==null)grantExperience(p.heroes[id],progression.victoryExp(stage,p))
   if(stage.dungeon>=0){if(!p.daily.includes(stage.dungeon))p.daily.push(stage.dungeon);return}
+  if(stage.floor===65&&stage.first&&p.clear<65)p.eclipseChoice=true
   p.clear=Math.max(stage.floor,p.clear)
   if(stage.drop)p.gear.push({...stage.drop,fresh:true})
   stage.accessory=null

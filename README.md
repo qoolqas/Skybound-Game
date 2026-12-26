@@ -1,5 +1,46 @@
 # Skybound Spire
 
+<a id="roadmap-tower"></a>
+
+## Roadmap Tower F61–100 dan kelanjutan cerita
+
+Fallen Celestia sudah bisa dimainkan di build lokal sampai F70. Save yang sudah mengalahkan F60 bisa langsung masuk F61. F71–100 masih dalam tahap perencanaan.
+
+**Sebelum rilis** jalankan [migrasi Hall of Fame](supabase/leaderboard_celestia.sql) pada database yang sudah memakai leaderboard Tower dan Ice Dragon. Perubahan ini mengizinkan catatan pemain F61–70. Untuk instalasi baru gunakan skrip leaderboard lengkap yang sudah diperbarui.
+
+**Progres Chapter 7** — F61–64 berdurasi 120 detik dan F65–70 berdurasi 140 detik. F65 membuka Ascension A6 dan pilihan senjata Eclipse. F70 memberi Chest Armor dan membuka resep Eclipse di Blacksmith Lv.4. [Hasil simulasi dan cara menguji](docs/rencana-tower-61-70.md#uji-celestia).
+
+| Lantai | Chapter | Arah pengembangan |
+|---|---|---|
+| 61–70 | **Fallen Celestia** · Kerajaan malaikat yang jatuh | Satu miniboss di setiap lantai, regu dengan enam peran, pewarisan kekuatan saat malaikat gugur. Boss Azrael, The Fallen Archangel. Equipment Eclipse. [Rancangan lengkap F61–70](docs/rencana-tower-61-70.md). |
+| 71–80 | **Belum ditentukan** | Pilih tema, penghubung cerita, boss, dan equipment saat merancang Chapter 8. |
+| 81–90 | **Abyssal Legion** · Kerajaan demon | Pasukan demon memakai curse, pengorbanan HP, dan bala bantuan. Boss Mordrath, The Demon Emperor. Equipment Abyssal. |
+| 91–100 | **Astral Sanctuary** · Wilayah para dewa | Para penjaga konstelasi memperkuat regunya selama masih hidup. Boss Asterion, God of the Firmament. Equipment Celestial. |
+
+### Konsep tiap wilayah
+
+**Fallen Celestia.** Di atas Skyward Citadel, para malaikat penjaga gerbang pulang telah dirusak oleh gerhana. Fallen Guardian dan Corrupted Paladin menahan garis depan, Blackwing Executioner memburu barisan belakang, sementara Fallen Valkyrie, Eclipse Seraph, dan Corrupted Priestess memberi dukungan dari jauh. Pemain melewati gerbang surga yang runtuh, katedral berkristal gelap, lalu singgasana di bawah gerhana. Palet putih, emas, ungu gelap, dan hitam.
+
+**Keputusan Chapter 7.** A6 terbuka setelah pemain menuntaskan F65. Batas level skill tetap 15. Setiap miniboss memiliki mekanik tersendiri sesuai role. Tujuh kapten memakai versi elite dari monster dasar, sedangkan kapten F65, F69, dan F70 punya desain unik. [Lihat animasi enam monster dasar](docs/fallen-celestia/preview.html).
+
+**Abyssal Legion.** Ide penghubung yang bisa dikembangkan setelah F71–80 dipilih adalah segel yang selama ini dijaga Dread Knight. Dampak retaknya segel baru terlihat kemudian. Horned Juggernaut, Demon Gladiator, Succubus, Hellfire Archer, Abyss Warlock, dan Dark Priestess mengorbankan HP sesama demon untuk menguatkan pasukan. Arena bergerak dari benteng yang terkontaminasi menuju kubu berantai dan singgasana di depan gerbang Abyss. Palet hitam, merah menyala, dan ungu.
+
+**Astral Sanctuary.** Di atas langit, pulau-pulau terapung mengelilingi altar para dewa. Taurus Guardian, Leo Champion, Scorpio Reaper, Sagittarius Hunter, Aquarius Oracle, dan Virgo Priestess membawa berkat konstelasi yang berbeda. Urutan target menentukan berkat mana yang hilang dahulu. Arena bergerak dari tangga marmer di antara bintang, melewati kuil konstelasi, hingga altar dengan planet bercincin. Palet navy, emas, violet, dan biru kosmik. Wilayah ini bisa mengungkap asal Star Summon dan alasan para hero dipanggil.
+
+<details>
+<summary><strong>Spoiler cerita · Janji pulang dan kejadian setelah F100</strong></summary>
+
+**Arah lore.** Para hero dan Lumi percaya bahwa setelah menuntaskan lantai 100, mereka akhirnya bisa pulang ke dunia masing-masing. Mereka sungguh memercayai janji itu. Setelah F100 ditaklukkan, harapan itu runtuh. Di balik ujung Tower masih ada **Other Gods** yang harus mereka kalahkan. Identitas para dewa itu, siapa yang membuat janji, dan bentuk perjalanan setelah F100 masih terbuka.
+
+**Usulan penyampaian cerita**
+
+- **F61–70** melanjutkan pertanyaan Player di prolog tentang jalan pulang. Lumi menemukan janji tertulis dan bukti bahwa gerbang mengenali dunia asal para hero. Simpan pengungkapan Other Gods sampai F100.
+- **F81–90** memberi ruang untuk memperlihatkan apa yang ingin dilakukan para hero saat tiba di rumah. Misalnya, Dain ingin menyelesaikan pekerjaannya menebang pohon yang terputus saat ia dipanggil.
+- **F91–99** membuat janji itu terasa dekat. Di peta Lumi, nama dunia asal para hero menyala satu per satu menjelang lantai terakhir.
+- **Sesudah kemenangan F100**, biarkan pemain menerima hadiah dan menyaksikan kepulangan yang tampak tinggal selangkah lagi. Dari balik gerbang, Dain mendengar kampaknya menghantam pohon di Dunfell. Lalu sebuah tangan dari sisi lain menutup gerbang itu. Di balik langit yang tersibak, para Other Gods menatap ke bawah. Kemenangan melawan Asterion tetap tercatat. Perjuangan untuk pulang berlanjut.
+
+</details>
+
 ## Rilis Cloudflare di Windows
 
 Dengan Node.js terpasang, klik dua kali `release-cloudflare.bat`. Setelah berhasil, unggah isi `dist/` ke Cloudflare Pages. Script mengganti seluruh folder itu. Simpan aset asli di `assets/`. Build tidak mengunggah game atau mengubah `dist-live/`.
@@ -96,7 +137,7 @@ Tes lokal Chrome dan SDK Supabase JS 2.49.4 dengan API simulasi lulus untuk gues
 
 ## Gerbang Tower · 21 Desember 2026
 
-Lobi memakai `assets/tower-gate.webp` agar pemain terasa sudah di depan gerbang. Challenge Tower dan nomor lantai menjadi satu pilihan utama. Invasion tetap terkunci. Tombol Floating City di kiri atas mengembalikan pemain ke kota beserta profil dan resource. Gambar lama `assets/spire.webp` tetap dipakai prolog dan disimpan untuk rencana login/welcome.
+Lobi memakai `assets/tower-gate.webp` agar pemain terasa sudah di depan gerbang. Challenge Tower dan nomor lantai menjadi satu pilihan utama. Invasion terbuka setelah pemain menuntaskan lantai 60. Tombol Floating City di kiri atas mengembalikan pemain ke kota beserta profil dan resource. Gambar lama `assets/spire.webp` tetap dipakai prolog dan disimpan untuk rencana login/welcome.
 
 Tes tutorial Chrome lulus pada lebar 1280 dan 390 px. Tampilan dan navigasi kembali diperiksa pada 1366×768, 390×844 dan 740×360 di browser. Belum diuji di HP fisik.
 
@@ -182,7 +223,9 @@ Keputusan 19 Desember 2026. Enam set Epic, tanpa Gloves. Main Hand dan Off Hand 
 
 Save v1–v7 dimigrasi saat dibaca. Urutan tas dan owner dipertahankan. Aksesori lama Warrior dan Archer menjadi Ring sesuai ikon lama, lainnya Necklace. Item Normal/Rare lama tetap bisa dipakai. Roll migrasi stabil bila snapshot yang sama dimuat ulang. Target resep armor yang setara digabung, target crafting aksesori dihapus. Quest Battle Ready terakhir cukup enam slot inti. Set dan bonus boss mengabaikan kedua aksesori.
 
-**Gear** menyediakan filter class, slot, region, rarity dan status, tab Accessories, label NEW, serta perbandingan stat akhir termasuk bonus yang hilang atau aktif saat transfer. Lock melindungi dari dismantle. Hanya duplikat resep inti yang tidak dipakai dan tidak dikunci dapat dibongkar setelah konfirmasi. Pemain mendapat 25% ore dibulatkan ke unit terdekat, tanpa gold atau material boss. Aksesori dilindungi karena tiap roll bisa berbeda.
+**Gear** menyediakan filter class, slot, region, rarity dan status, tab Accessories, label NEW, serta perbandingan stat akhir termasuk bonus yang hilang atau aktif saat transfer.
+
+**Gear → Urai** mengikuti filter aktif. Tiap ketukan **Pilih Otomatis** menambahkan kelompok berikutnya yang tersedia, dari Normal ke Rare lalu Epic T1 (Greenveil) hingga T6 (Skyward). Pemain bisa memilih semua atau mengubah pilihan satu per satu sebelum meninjau total Ore dan memberi konfirmasi. Minimal satu salinan per resep tetap tersimpan, termasuk yang sedang dipakai atau dikunci. Item terpasang, terkunci, Unique dan aksesori tidak bisa diurai. Setiap duplikat menghasilkan 25% Ore resep dibulatkan ke unit terdekat, tanpa gold atau material boss.
 
 ### Stat dan sumber
 
@@ -304,9 +347,13 @@ Prototipe RPG single-player berdasarkan GDD v0.2 dengan Character System v0.4. B
 
 ![Floating City](docs/cityStart.jpg)
 
-## Elite 4★ · Lumien, Arthur, Savyn, Alsar dan Nerissa
+## Divine 5★ · Guan Yu
 
-Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum summon. Nerissa berasal dari Thalassia dan menggunakan Water. Empat hero dari Solenne menggunakan Gravity (Alsar) dan Light (Lumien, Arthur, Savyn). Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
+Buka **Heroes → 5★ Divine → Guan Yu → kartu → Ultimate** untuk melihat Qinglong tanpa perlu memiliki hero. [Panduan Guan Yu](docs/guan-yu.md) memuat mekanik, kartu pilihan pemain, sumber sprite, dan cara menjalankan tes.
+
+## Elite 4★ · Lumien, Arthur, Savyn, Alsar, Nerissa, Gideon, Cassian dan Khun Phaen
+
+Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum Summon. Khun Phaen berasal dari Siam Kuno dan menggunakan Spirit. Nerissa berasal dari Thalassia dan menggunakan Water. Enam hero dari Solenne menggunakan Gravity (Alsar), Light (Lumien, Arthur, Savyn, Gideon) dan Lightning (Cassian). Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
 
 | Hero | Class | Active | Passive | Ultimate |
 | --- | --- | --- | --- | --- |
@@ -315,12 +362,17 @@ Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Atta
 | [Savyn](assets/heroes/savyra/preview.webp) | Warrior DPS | Dawnpiercer menembus jalur sepanjang 720 unit | Diamond Edge memperkuat tusukan yang menembus setidaknya dua musuh | Celestial Onslaught menyerang satu musuh delapan kali lalu menembus barisan |
 | [Alsar](assets/heroes/alsar/preview.webp) | Warrior AoE | Gravitational Cleave menarik musuh di depan | Crushing Weight meledak pada stack kelima | Event Horizon mengumpulkan musuh lalu menghabiskan stack untuk damage tambahan |
 | [Nerissa](assets/heroes/nerissa/preview.webp) | Support | Siren’s Blessing memperkuat rekan dengan DPS tertinggi | Ocean’s Embrace mengubah kelebihan heal menjadi perisai | Hymn of the Endless Sea memulihkan tim dan mendorong musuh dengan ombak |
+| [Gideon](assets/heroes/gideon/preview.webp) | Tank | Holy Aegis memberi perisai ke seluruh tim | Sacred Resolve memulihkan HP dan memancing musuh setiap 5 serangan masuk | Divine Avatar memberi kekebalan, serangan area dan perisai ganda selama 8 detik |
+| [Cassian](assets/heroes/cassian/preview.webp) | Mage jarak dekat | Chain Lightning menyambar tiga kali, termasuk saat hanya ada satu musuh | Static Charge meledak setiap tiga serangan dasar pada musuh yang sama | Judgement mengangkat Cassian ke udara dan memanggil badai petir di sekelilingnya selama 4 detik |
+| [Khun Phaen](assets/heroes/khunphaen/preview.webp) | Assassin | Phantom Step berpindah ke belakang musuh dan memanggil bayangan | Spirit Resonance melepas orb setiap lima hit dasar | Soul Execution menembus separuh DEF fisik dan mengembalikan 50 Energy jika target tumbang |
 
-Peluang 4★ di Star Summon untuk pull 1–70 sebesar 1%, 71–75 sebesar 3%, 76–80 sebesar 5%, 81–85 sebesar 10%, 86–89 sebesar 20% dan pull 90 dijamin 4★. Setiap 4★ termasuk duplikat langsung mereset penghitung 4★. Save lama mulai dari nol untuk penghitung ini. Setiap tarikan ke-10 menjamin minimal 3★. Tarikan satuan dan ×10 memakai penghitung yang sama. Hero baru tidak otomatis masuk inventaris save lama.
+Peluang 4★ di Star Summon untuk pull 1–70 sebesar 1%, 71–75 sebesar 3%, 76–80 sebesar 5%, 81–85 sebesar 10%, 86–89 sebesar 20% dan pull ke-90 menjamin minimal 4★. Setiap pull ke-10 menjamin minimal 3★. Hero baru tidak otomatis masuk inventaris save lama.
+
+Soft pity 5★ memakai penghitung terpisah mulai dari nol untuk save lama. Peluang 5★ pada pull 1–350 sebesar 0,2%, 351–375 sebesar 0,5%, 376–400 sebesar 1%, 401–425 sebesar 2%, 426–449 sebesar 5% dan mulai pull ke-450 tetap 15% sampai mendapat 5★. Tidak ada jaminan 5★. Summon satuan, ×10 dan tiket menghitung setiap pull. Kenaikan mengambil porsi 1★ pada pull biasa, 3★ pada jaminan ke-10 dan 4★ pada jaminan ke-90. Hasil 5★ lebih awal tetap menambah progres 4★. Setiap 4★ atau pull ke-90 mengulang hitungan 4★.
 
 ## Floating City dan progres awal
 
-Target pemain adalah 100 lantai dengan fase awal 1–30 yang cepat dan tetap membutuhkan upgrade. Saat ini tersedia 60 lantai. Invasion masih terkunci. Enhancement dan Enhancement Ore ditunda sampai mekanik setelah lantai 30 ditentukan.
+Target pemain adalah 100 lantai dengan fase awal 1–30 yang cepat dan tetap membutuhkan upgrade. Saat ini tersedia 70 lantai. Setelah F60, dua tim dapat menghadapi Ice Dragon di [Invasion](docs/invasion.md). Enhancement dan Enhancement Ore ditunda sampai mekanik setelah lantai 30 ditentukan.
 
 ### Perkembangan bangunan dan wilayah
 
@@ -457,9 +509,9 @@ Party awal tanpa upgrade bisa menyelesaikan lantai 1–3 dan keempat variasi Dai
 
 ### Fatigue dan auto potion
 
-- **Fatigue per hero** dimulai dari 0/100. Setiap Challenge Floor menambah +10 sekali untuk semua hero dalam party, baik menang, kalah, KO maupun mundur. Biaya disimpan saat masuk agar reload tidak menghapusnya. Meter kembali ke nol setelah 6 menit sejak percobaan Tower terakhir masing-masing hero. Waktu istirahat tetap berjalan saat game ditutup. Daily bebas fatigue.
+- **Fatigue per hero** dimulai dari 0/100. Setiap Challenge Floor menambah +10 sekali untuk semua hero dalam party, baik menang, kalah, KO maupun mundur. Biaya disimpan saat masuk agar reload tidak menghapusnya. Meter kembali ke nol setelah 3 menit sejak percobaan Tower terakhir masing-masing hero. Waktu istirahat tetap berjalan saat game ditutup. Daily bebas fatigue.
 - Pada 100/100, ganti hero yang lelah atau tunggu timer di Formation, detail hero dan briefing. Pergantian preset tidak mereset meter. Daily tetap dapat dimainkan berulang kali dengan stamina dan tidak mengubah waktu istirahat. Ini memberi pilihan farming saat hero inti beristirahat. Risiko terbesar pada akun baru adalah dua kekalahan berturut-turut saat belum ada cadangan. Pertimbangkan keringanan pada lantai awal bila ini sering menghentikan sesi bermain.
-- **Auto potion** default Off untuk setiap percobaan. Di [briefing](docs/potion.jpg), pilih satu jenis dan ambang HP 10% atau 20%. Hero yang masih hidup sesudah menerima damage dan HP-nya berada pada atau di bawah ambang otomatis minum satu dosis jika stok ada. Maksimal dua dosis per hero per stage. Stok dibagi seluruh party, tanpa penggantian otomatis ke jenis lain. Dosis terpakai saat diminum, tetap habis bila kalah atau mundur, dan tidak dapat menghidupkan hero. Jumlah pemakaian muncul di bar MP, sisa stok di HUD dan ringkasan battle.
+- **Auto potion** aktif otomatis jika tersedia. Prioritas mengikuti pilihan pemain, lalu Less, Half, Full. Pilih Off untuk bertempur tanpa potion. Di [briefing](docs/potion.jpg), pilih satu jenis dan ambang HP 10% atau 20%. Hero yang masih hidup sesudah menerima damage dan HP-nya berada pada atau di bawah ambang otomatis minum satu dosis jika stok ada. Maksimal dua dosis per hero per stage. Stok dibagi seluruh party, otomatis beralih saat satu jenis habis. Dosis terpakai saat diminum, tetap habis bila kalah atau mundur, dan tidak dapat menghidupkan hero. Jumlah pemakaian muncul di bar MP, sisa stok di HUD dan ringkasan battle.
 
 | Potion | Rarity | Pemulihan HP maks. | Workshop | Biaya |
 | --- | --- | ---: | ---: | --- |
@@ -470,7 +522,7 @@ Party awal tanpa upgrade bisa menyelesaikan lantai 1–3 dan keempat variasi Dai
 ### Summon, koleksi dan Gear
 
 - Referensi pemain untuk tempo animasi adalah Wuthering Waves dan Genshin Impact. [Animasi summon](docs/flight.jpg) memiliki langit dan menara Skybound, lintasan komet per hasil, warna sesuai rarity, suara bertahap, [reveal hero](docs/arrival.jpg), Skip dan dukungan reduced motion. [summon.js](src/summon.js) menyimpan hasil sebelum animasi agar Skip atau reload tidak mengulang undian.
-- **Satu hero per identitas.** Summon ulang memberi satu fragment hero itu. Buka Inventory atau Heroes → Resonance untuk memakai 1, 1, 2, 2, dan 3 fragment untuk R1 sampai R5. Stok tetap bertambah setelah R5. Di Inventory → Fragments, Dismantle menukar satu fragment menjadi 3 × bintang Star shards. Nama bebas nomor salinan. Party mendukung hingga lima hero berbeda.
+- **Satu hero per identitas.** Summon ulang memberi satu fragment hero itu. Buka Inventory atau Heroes → Resonance untuk memakai 1, 1, 1, 2, dan 2 fragment untuk R1 sampai R5. Stok tetap bertambah setelah R5. Di Inventory → Fragments, Dismantle menukar satu fragment menjadi 3 × bintang Star shards. Nama bebas nomor salinan. Party mendukung hingga lima hero berbeda.
 - Heroes menggunakan lima kartu per baris dengan tinggi area tetap saat filter berubah. Formation memakai kartu penuh, lima per baris, filter class, label Front/Back, tap dan drag. Gear memakai ikon helm Skyward. Back dari equipment kembali ke Gear bila masuk lewat Gear, atau ke detail hero bila masuk lewat Heroes.
 - [Blacksmith → Epic](docs/moonforge.jpg) menampilkan pilihan tema, class, slot, resep kompatibel, biaya, jumlah yang dimiliki dan sumber material. Lihat [Equipment v8](#equipment-v8) untuk harga, bonus dan aturan aktif.
 
@@ -494,7 +546,7 @@ Buka **Heroes → pilih hero → ketuk kartu → Skill / Ultimate**. Gunakan Rep
 | 1★ | Gerakan senjata ringkas, percikan kecil, nama ultimate di atas hero dan suara dasar sesuai class. |
 | 2★ | Tambahan jejak serangan, benturan berlapis, sapuan suara dan banner portrait ukuran sedang. |
 | 3★ | Banner tiga bintang, efek arena sesuai class, cahaya dan suara berlapis dengan aksen nada saat ultimate. |
-| 4★ | Banner empat bintang, efek Light, Gravity atau Water, penanda area dan suara khas ultimate. |
+| 4★ | Banner empat bintang, efek Light, Gravity, Water atau Lightning, penanda area dan suara khas ultimate. |
 
 Alden memicu pusaran tebasan merah, Lyra hujan panah, Kael dinding perisai, Selene gerhana, Aria lingkar cahaya pelindung dan Ren bilah yang mengerucut ke sasaran. Kekuatan visual mengikuti `originStar` milik pengguna skill, termasuk saat menerima heal dari hero lain. Simulasi damage dan biaya skill tetap sama. Kecepatan presentasi sesaat mengikuti tier. Preferensi reduced motion pada perangkat mengurangi efek gerak dan meniadakan guncangan serta perlambatan sinematik.
 
@@ -530,7 +582,7 @@ Aturan baru berada di [economy.js](src/economy.js) melalui `sharedGear`, `gearCl
 
 ## 03 · Tower Content
 
-Tower berisi 60 lantai. Gunakan **Enter Tower → Floors** untuk memilih ulang lantai terbuka. Layar persiapan menampilkan tujuan, musuh, hadiah aktual, EXP dan potion. Setelah lantai 60 peta tetap dapat dimainkan ulang.
+Tower berisi 70 lantai. Gunakan **Enter Tower → Floors** untuk memilih ulang lantai terbuka. Layar persiapan menampilkan tujuan, musuh, hadiah aktual, EXP dan potion. Setelah lantai 70 peta tetap dapat dimainkan ulang.
 
 | Lantai | Tema | Miniboss Survival | Boss | Pengawal |
 | --- | --- | --- | --- | --- |
@@ -569,11 +621,11 @@ Arena boss mengikuti identitas boss di `src/tower.js`. Latar khusus tampil saat 
 Pengguna meminta progres berbasis farming, gacha, gear khusus class bergambar dan berdeskripsi, crafting di Blacksmith dan Alchemy Workshop, pembangunan Floating City, drag and drop, serta upgrade hero dengan efek dan informasi lebih jelas. Angka berikut merupakan pilihan awal implementasi untuk diuji.
 
 - **Hero awal.** Profil baru mendapat 2 hero 1★ sebagai starter, yaitu **Dain** (Warrior) dan **Fenna** (Archer), dengan formasi awal keduanya. Alden, Lyra, Kael, Selene, Aria dan Ren semuanya 3★ permanen dan tersedia melalui Summon. Kartu yang belum dimiliki bisa ditinjau di Heroes.
-- **Summon.** Profil baru mulai dengan 0 gems. Biaya 100 per tarikan, pilihan ×1 atau ×10. Peluang dasar 1★ 69%, 2★ 25%, 3★ 5%, 4★ 1%. Peluang antarhero setara dalam rarity masing-masing. Setiap tarikan ke-10, 20, 30 dan seterusnya memberi minimal 3★ dengan peluang 4★ mengikuti progres pity. Mendapat hero langka lebih awal tidak mereset siklus 10 pull. Save lama melanjutkan garansi yang belum selesai atau memulai siklus baru. Tidak ada transaksi uang asli.
-- **Heroes.** Detail menunjukkan biaya dan hasil berikutnya, termasuk level, skill, cap, pertumbuhan dan jumlah fragment yang bisa digunakan. Efek cahaya dan suara menandai keberhasilan. Level bertambah melalui Hero Fusion atau EXP dari kemenangan di Challenge Floor dan Daily. Hero Lodge memberi tambahan 5% EXP pertempuran per level bangunan. Dari level skill n, kalikan n + floor((n−1)² / 4) dengan 0,90 untuk Active, 1,20 untuk Ultimate dan 0,65 untuk Passive, lalu bulatkan ke atas dan tambah 1. Total sampai Lv.15 masing-masing 297, 390 dan 220 tomes (907 per hero). Dua upgrade pertama bebas syarat level. Setelah itu, level hero minimal ceil((n−2) × cap A5 / 12). Upgrade lama tetap berlaku. Damage dan healing skill bertambah 10% dari nilai dasar per level, durasi ultimate Tank bertambah 0,3 detik. Pengali dasar 1★ / 2★ / 3★ / 4★ sebesar 100% / 115% / 132% / 152%, dengan growth per level 8,2% / 8,7% / 9,2% / 9,7% di A0.
+- **Summon.** Profil baru mulai dengan 0 gems. Biaya 100 per tarikan, pilihan ×1 atau ×10. Peluang dasar 1★ 68,8%, 2★ 25%, 3★ 5%, 4★ 1%, 5★ 0,2%. Dalam pool 4★, hero terakhir dari Summon 4★ berbobot 85 dan yang lain 100. Pengurangan tidak menumpuk. Bobot berpindah setiap kali mendapat hero 4★ berbeda, termasuk di tengah ×10 atau tiket. Save lama memakai bobot setara sampai mendapat 4★ pertama setelah pembaruan. Peluang rarity tetap sama. Setiap tarikan ke-10, 20, 30 dan seterusnya memberi minimal 3★ dengan peluang 4★ mengikuti progres pity. Mendapat hero langka lebih awal tidak mereset siklus 10 pull. Save lama melanjutkan garansi yang belum selesai atau memulai siklus baru. Tidak ada transaksi uang asli.
+- **Heroes.** Detail menunjukkan biaya dan hasil berikutnya, termasuk level, skill, cap, pertumbuhan dan jumlah fragment yang bisa digunakan. Efek cahaya dan suara menandai keberhasilan. Level bertambah melalui Hero Fusion atau EXP dari kemenangan di Challenge Floor dan Daily. Hero Lodge memberi tambahan 5% EXP pertempuran per level bangunan. Dari level skill n, kalikan n + floor((n−1)² / 4) dengan 0,90 untuk Active, 1,20 untuk Ultimate dan 0,65 untuk Passive, lalu bulatkan ke atas dan tambah 1. Total sampai Lv.15 masing-masing 297, 390 dan 220 tomes (907 per hero). Dua upgrade pertama bebas syarat level. Setelah itu, level hero minimal ceil((n−2) × cap A5 / 12). Upgrade lama tetap berlaku. Damage dan healing skill bertambah 10% dari nilai dasar per level, durasi ultimate Tank bertambah 0,3 detik. Pengali dasar 1★ / 2★ / 3★ / 4★ / 5★ sebesar 100% / 115% / 132% / 152% / 175%, dengan growth per level 8,2% / 8,7% / 9,2% / 9,7% / 10,2% di A0.
 - **Formation.** Seret hero dari cadangan ke posisi tujuan atau tukar dua slot. Bisa juga ketuk posisi lalu pilih hero. Tiga preset tetap tersimpan.
 - **Inventory** menampilkan wallet, material dan potion beserta gambar, kegunaan dan sumber. **Gear** menggantikan Forge di menu utama. Filter class lalu seret item ke portrait. Di **Heroes → Equipment**, seret gear yang cocok ke slotnya atau ketuk item untuk membandingkan, memasang atau memindahkannya. Gear yang diganti kembali ke Gear. Senjata dan off hand memakai ikon per class. Armor dan aksesori memakai ikon universal per slot dan region.
-- **City → Blacksmith → Craft gear.** Tersedia 42 kombinasi class dan slot. Normal, Rare dan Epic memerlukan Blacksmith level 1, 2 dan 3. Level 4 memberi diskon gold 10%. Unique dinonaktifkan. Pilih Epic untuk melihat enam set babak dengan 42 kombinasi per set.
+- **City → Blacksmith → Craft gear.** Tersedia 42 kombinasi class dan slot. Normal, Rare dan Epic memerlukan Blacksmith level 1, 2 dan 3. Level 4 memberi diskon gold 10%. Set Unique Ice Dragon hanya tersedia dari Invasion. Pilih Epic untuk melihat enam set babak dengan 42 kombinasi per set.
 - **Floating City → Vacant land.** Pilih lahan, pratinjau bangunan lalu tekan Build. Profil baru punya Town Hall dan Blacksmith. Naikkan Town Hall untuk membuka fasilitas lain. Masing-masing dari sembilan bangunan punya empat level. Pilih bangunan untuk melihat manfaat dan kebutuhan konstruksi.
 - **Alchemy Workshop.** Buat Less, Half atau Full Health Potion. Pilih jenis dan batas HP pada briefing. Biaya dan mekanik ada di bagian Fatigue dan auto potion.
 
@@ -637,23 +689,23 @@ Deskripsi fisik lengkap, kepribadian, dan lore untuk tiap hero ada di [roster.js
 
 ### Aturan progres dan balance yang diterapkan
 
-- `originStar` permanen pada definisi yang dibekukan. Tidak ada field bintang di instance atau fitur Star Evolution. A0–A5 dan R0–R5 terpisah.
+- `originStar` permanen pada definisi yang dibekukan. Tidak ada field bintang di instance atau fitur Star Evolution. A0–A6 dan R0–R5 terpisah. A6 terbuka setelah F65.
 - Biaya ke level berikutnya dalam EXP = `100 + 20 × (level − 1)`. Kemenangan Tower termasuk replay memberi `30 + 5 × lantai`, Daily memberi `60 × tier` untuk tiap hero dalam formasi yang belum mencapai cap. Cadangan tidak menerima EXP. Sisa EXP dibawa ke level berikutnya sampai cap, lalu dibuang. Hero Lodge menambah bonus EXP sebelum pembulatan. Adventurer tetap mendapat 25 XP terpisah per kemenangan.
 - Ascension dapat dilakukan sebelum cap. Untuk rank tujuan r, biaya `250 × r × (r+1) × originStar` gold dan `2 × originStar + r × (r−1) / 2` shards. Tiap rank menambah 4% pada pertumbuhan per level. Tambahkan sumber daya lain lewat `progression.ascensionCost`. Tidak ada unlock passive tambahan pada milestone untuk tahap ini.
 - **Heroes → Hero Fusion.** Pilih satu atau beberapa bintang fragment. Auto Select menargetkan satu kenaikan level per klik dari preview terakhir, mulai dari bintang terendah. Fragment 3★ dan 4★ terkunci untuk Fusion secara default. Lock tersimpan per hero. Consume menerapkan preview tanpa biaya Gold. Saat mencapai cap, sisa EXP fragment terakhir hilang sesuai peringatan.
 - EXP per fragment dihitung ulang setelah naik level, dibulatkan ke bilangan bulat terdekat. Untuk target 1★ / 2★ / 3★ / 4★, fragment 1★ memberi 10% / 8% / 6% / 5% dari kebutuhan EXP level tersebut. Fragment 2★, 3★ dan 4★ masing-masing memberi 2×, 5× dan 10× persentase itu.
-- Resonance membutuhkan total sembilan fragment dengan heroDefinitionId yang sama (1/1/2/2/3). Setiap rank menambah 1,5% hingga R5 sebesar 7,5% pada atribut inti sebelum gear dan bonus kota. Level, A dan bintang tidak ikut naik.
+- Resonance membutuhkan total tujuh fragment dengan heroDefinitionId yang sama (1/1/1/2/2). Setiap rank menambah 1,5% hingga R5 sebesar 7,5% pada atribut inti sebelum gear dan bonus kota. Level hero, A dan bintang tidak ikut naik. R1 memberi Passive +1 Lv., R3 Active +1 Lv., R4 Ultimate +1 Lv. Bonus gratis ini terpisah dari latihan (maksimal Lv.15, efektif Lv.16). Hanya hero 4★ dan 5★ mendapat Resonance Awakening di R5.
 - STR berkontribusi ke Physical ATK/DEF. INT berkontribusi ke Magic ATK/DEF, Max MP dan Healing Power. Setiap hasil = basis + atribut × koefisien class. `classScaling` mengatur koefisien. HP, kecepatan serang, regen, crit, akurasi, evasion, healing bonus, shield strength, cooldown reduction dan threat memiliki basis serta growth sendiri. Power pada UI tetap estimasi lama.
 - Skill fisik, magic, heal dan shield merujuk statistik sesuai jenis. Ketiga skill naik terpisah dengan tomes sampai level 15. Assassin memakai `classAI` untuk prioritas Support/Healer → Mage → Archer → lainnya, dengan jalur flank. Taunt, bodyguard, intercept, zona proteksi serta aturan boss dapat mengubah sasaran. Prioritas ini mencakup Snow Priest, Rimecaller, Pyre Seer dan Bone Archer. Ultimate Ren tetap mengincar HP terendah.
 - Delapan slot v8 mencakup Main Hand, Off Hand, Helmet, Chest Armor, Leg Armor, Boots, Necklace dan Ring. Gear memengaruhi stat, kalkulasi dan panel item. Ilustrasi, kostum, dan sprite konsisten setelah gear diganti.
 
-| Rarity | A0 | A1 | A2 | A3 | A4 | A5 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1★ | 20 | 25 | 30 | 35 | 40 | 45 |
-| 2★ | 25 | 30 | 35 | 40 | 45 | 50 |
-| 3★ | 30 | 35 | 40 | 45 | 50 | 55 |
-| 4★ | 35 | 40 | 45 | 50 | 55 | 60 |
-| 5★ | 40 | 45 | 50 | 55 | 60 | 65 |
+| Rarity | A0 | A1 | A2 | A3 | A4 | A5 | A6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1★ | 20 | 25 | 30 | 35 | 40 | 45 | 50 |
+| 2★ | 25 | 30 | 35 | 40 | 45 | 50 | 55 |
+| 3★ | 30 | 35 | 40 | 45 | 50 | 55 | 60 |
+| 4★ | 35 | 40 | 45 | 50 | 55 | 60 | 65 |
+| 5★ | 40 | 45 | 50 | 55 | 60 | 65 | 70 |
 
 ### Target desain untuk gelombang berikutnya
 
@@ -783,7 +835,7 @@ Sebelum membuat aset, baca [standar gaya karakter](docs/character-style.md) dan 
 
 ## Cakupan prototipe
 
-- Enam class, 29 hero, level, Ascension A0–A5, Resonance R0–R5, dan skill upgrade. Angka biaya, hadiah, dan keseimbangan masih untuk uji coba.
+- Enam class, 29 hero, level, Ascension A0–A6, Resonance R0–R5, dan skill upgrade. Angka biaya, hadiah, dan keseimbangan masih untuk uji coba.
 - Tower berhenti di lantai 60. Seluruh sistem fase 03 dan 04 di atas berjalan lokal. Peta kota memakai posisi fasilitas tetap dan ilustrasi yang sama untuk semua level bangunan. Pembangunan bebas, pulau tambahan, eksplorasi airship dan awakening masih di luar cakupan.
 - Progres lokal memakai `localStorage` dengan key `skybound-spire:guest:v1`. Gunakan browser, profil, dan lokasi file yang sama. Memindahkan file atau membersihkan data browser dapat menghilangkan akses ke save. Battle aktif tidak dilanjutkan saat reload. Belum ada akun atau cloud save.
 
@@ -932,7 +984,7 @@ Tujuan perubahan ini adalah membatasi upgrade awal walau pemain sudah punya bany
 
 Hall minimum untuk pembangunan awal tetap berlaku. Mine, Archive dan Lodge perlu Hall 2. Market dan Dock perlu Hall 3. Fasilitas di distrik mengikuti batas yang paling tinggi antara level tujuan, minimum Hall dan wilayah. South Terrace tetap bebas dikunjungi. Kota tidak memakai material boss.
 
-Blacksmith Lv. 1 membuka Normal. Lv. 2 membuka Rare dan Epic untuk wilayah F1–30. Lv. 3 mencakup F31–60. Lv. 4 disiapkan untuk F61+ dan tetap menghemat 10% Gold. Tower saat ini berakhir di F60. Set Epic juga membutuhkan kemenangan atas boss set itu sendiri (F10, F20, F30, F40, F50, F60) dan satu material regional per item. Drop dan pemakaian item tidak dibatasi aturan crafting.
+Blacksmith Lv. 1 membuka Normal. Lv. 2 membuka Rare dan Epic untuk wilayah F1–30. Lv. 3 mencakup F31–60. Lv. 4 mencakup F61–70 dan tetap menghemat 10% Gold. Set Epic juga membutuhkan kemenangan atas boss set itu sendiri (F10, F20, F30, F40, F50, F60, F70) dan satu material regional per item. Drop dan pemakaian item tidak dibatasi aturan crafting.
 
 #### Rumus biaya
 

@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url')
       p.seenUpdate=releaseNotes.id
       go('challenge')
       p.less=1
-      chosenPotion='less'
+      go('brief')
       go('fight')
     })
     for(let i=0;i<3;i++){
@@ -30,8 +30,8 @@ const {pathToFileURL}=require('node:url')
       assert.ok(result.gold>0)
       assert.equal(result.gold,result.loot)
       await page.locator('[data-do="repeatFloor"]').click({timeout:5000})
-      assert.deepEqual(await page.evaluate(()=>[stage.floor,p.clear,!!game]),[1,1,i===0])
-      if(i===1)await page.locator('[data-do="fight"]').click()
+      assert.deepEqual(await page.evaluate(()=>[stage.floor,p.clear,!!game]),[1,1,i<2])
+
     }
     assert.ok(await page.locator('[data-do="fight"]').isDisabled())
     console.log('Tower repeat, replay rewards and exhaustion passed')

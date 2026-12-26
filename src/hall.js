@@ -7,19 +7,19 @@ function hallBattleStats(s){
   const {hp,maxMp,physicalAtk,magicAtk,healingPower,physicalDef,magicDef,criticalRate}=s
   return {hp,maxMp,physicalAtk,magicAtk,healingPower,physicalDef,magicDef,criticalRate}
 }
-function hallParty(state){
-  return state.parties[0].flatMap((key,slot)=>{
+function hallParty(state,index=0){
+  return state.parties[index].flatMap((key,slot)=>{
     if(key==null)return []
     const h=state.heroes[key]
     const gear=state.gear.filter(g=>g.owner===key).sort((a,b)=>a.slot-b.slot)
       .map(hallGear)
     const battle=stats(state,key)
     return [{slot,id:h.heroDefinitionId,level:h.level,power:battle.power,battle:hallBattleStats(battle),
-      ascension:h.ascensionRank,resonance:h.resonanceRank,skills:h.skillLevels,gear}]
+      ascension:h.ascensionRank,resonance:h.resonanceRank,skills:{...h.skillLevels},gear}]
   })
 }
 const trophyIcon='<svg class="cup" viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="#e4a34a" stroke-width="4" d="M13 10H4Q4 26 18 25M35 10H44Q44 26 30 25"/><path fill="#ffd67a" stroke="#794322" stroke-width="1.5" d="M10 5H38Q38 26 27 30L28 36L36 39V44H12V39L20 36L21 30Q10 26 10 5Z"/><path fill="#945329" d="M24 9L26 15L33 15L28 19L30 25L24 21L18 25L20 19L15 15L22 15Z"/></svg>'
-const hallTabs={power:'Party Power',floor:'Top Floor',pulls:'Most Pulls'}
+const hallTabs={power:'Party Power',floor:'Top Floor',pulls:'Most Pulls',dragon:'Ice Dragon'}
 const hallCache=new Map()
 let hallCategory='power',hallRequest=0
 const hallText=value=>String(value??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -35,16 +35,16 @@ function hallFace(id,photo){
 const hallCollection=row=>'Hero '+hallNumber(row.owned)+'/'+catalog.length
 function hallRow(row,mine=false){
   const medal=row.place<=3?'medal'+row.place:''
-  const score=(hallCategory==='floor'?'F':'')+hallNumber(row.score)
+  const score=hallCategory==='dragon'?dragonTime(row.score):(hallCategory==='floor'?'F':'')+hallNumber(row.score)
   const collection=hallCategory==='pulls'?'<small>'+hallCollection(row)+'</small>':''
-  return btn(`<b>#${row.place}</b>${hallFace(row.portrait,row.photo)}<strong>${hallText(row.username)}${row.mine?' · You':''}</strong><b class="hallScore">${score}${collection}</b><span>›</span>${hallCategory==='power'?hallPartyPreview(row.party):''}`,
+  return btn(`<b>#${row.place}</b>${hallFace(row.portrait,row.photo)}<strong>${hallText(row.username)}${row.mine?' · You':''}</strong><b class="hallScore">${score}${collection}</b><span>›</span>${hallCategory==='power'?hallPartyPreview(row.party):hallCategory==='dragon'?hallDragonTeams(row.dragonTeams):''}`,
     'hallPlayer '+row.username,`hallRow ${hallCategory} ${medal} ${mine?'myRank':''}`)
 }
 function hallList(data){
   const tabs=Object.entries(hallTabs).map(([id,label])=>btn(label,'hall '+id,'sub '+(hallCategory===id?'active':''))).join('')
   const rows=data.rows.filter(r=>r.place>=1&&r.place<=20)
   const me=data.rows.find(r=>r.mine)
-  const info={power:'Best recorded Party 1 · Tap a player for builds',floor:'Highest floor cleared',pulls:'Lifetime summons · Each 10× counts as 10'}
+  const info={power:'Best recorded Party 1 · Tap a player for builds',floor:'Highest floor cleared',pulls:'Lifetime summons · Each 10× counts as 10',dragon:'Fastest total time · Waves + Ice Dragon'}
   panel('Hall of Fame',`<div class="hallTabs">${tabs}</div><small>${info[hallCategory]}</small>
     <div class="hallRows" aria-label="Top 20">${rows.map(r=>hallRow(r)).join('')||'<p>No ranked players yet.</p>'}</div>
     ${me?hallRow(me,true):SpireAccount.online?'<small>Your rank · Unranked</small>':''}
@@ -74,7 +74,8 @@ function hallHero(h){
   const def=definitions[h.id],[front,row]=heroPositions[h.slot]
   const skills=['active','ultimate','passive'].map(k=>{
     const skill=k==='passive'?def.passiveReference:def.skillReferences[k]
-    return `<p>${k} · ${hallText(skill.name)} · Lv. ${hallNumber(h.skills?.[k])}</p>`
+    const bonus=h.skills?.[k]&&h.resonance>=progression.skillRanks[k]?' <strong class="resBonus">+1</strong>':''
+    return `<p>${k} · ${hallText(skill.name)} · Lv. ${hallNumber(h.skills?.[k])}${bonus}</p>`
   }).join('')
   const fields=['hp','maxMp',def.skillReferences.active.scaling,'physicalDef','magicDef','criticalRate']
   const statsPanel=h.battle&&fields.every(key=>Number.isFinite(h.battle[key]))&&Number.isFinite(h.power)
@@ -94,6 +95,25 @@ function hallPartyPreview(party=[]){
   })
   return '<i class="hallPartyPreview">'+cards.join('')+'</i>'
 }
+function hallDragonTeams(teams){
+  if(!Array.isArray(teams)||teams.length!==2)return '<small class="hallTeamsMissing">Teams unavailable for this record</small>'
+  return '<i class="hallDragonTeams">'+teams.map((party,i)=>
+    '<small>Party '+(i+1)+'</small>'+hallPartyPreview(party)).join('')+'</i>'
+}
+function hallPartyDetails(team,index,power){
+  const party=(team??[]).filter(h=>Object.hasOwn(definitions,h.id)&&Number.isInteger(h.slot)&&heroPositions[h.slot]).slice(0,5)
+  if(!party.length)return '<p>No Party 1 record yet.</p>'
+  const total=power??party.reduce((sum,h)=>sum+h.power,0)
+  return `<section class="hallTeam" data-party="${index+1}">
+    <h3><span>Party ${index+1}</span> · <span>${hallNumber(total)} power</span></h3>
+    ${hallFormation(party)}${party.map(hallHero).join('')}</section>`
+}
+function hallDragonDetails(data){
+  const preview=hallDragonTeams(data.dragonTeams)
+  if(!data.dragonTeams)return preview
+  if(!data.dragonBuilds)return preview+'<p>Hero details unavailable for this record</p>'
+  return preview+data.dragonBuilds.map((team,i)=>hallPartyDetails(team,i)).join('')
+}
 async function hallAction(cmd,arg){
   const request=++hallRequest
   const profile=cmd==='hallPlayer'?arg:null
@@ -111,13 +131,11 @@ async function hallAction(cmd,arg){
       return hallList(data)
     }
     if(!data)return panel('Adventurer','<p>Profile unavailable.</p>',prev)
-    const party=(data.party??[]).filter(h=>Object.hasOwn(definitions,h.id)&&Number.isInteger(h.slot)&&heroPositions[h.slot]).slice(0,5)
     panel('Adventurer',`<div class="hallIdentity">${hallFace(data.portrait,data.photo)}
       <h3>${hallText(data.username)} · Lv. ${hallNumber(data.level)}</h3>
-      <p>Floor ${hallNumber(data.floor)} · ${hallNumber(data.pulls)} pulls · ${hallCollection(data)}</p></div>
-      <h3>Party 1 · ${hallNumber(data.power)} power</h3>
-      ${party.length?hallFormation(party):''}
-      ${party.map(hallHero).join('')||'<p>No Party 1 record yet.</p>'}`,prev)
+      <p>Floor ${hallNumber(data.floor)} · ${hallNumber(data.pulls)} pulls · ${hallCollection(data)}</p>
+      ${data.dragon?'<p>Ice Dragon · '+dragonTime(data.dragon)+'</p>':''}</div>
+      ${hallCategory==='dragon'?hallDragonDetails(data):hallPartyDetails(data.party,0,data.power)}`,prev)
   }catch{
     if(request===hallRequest&&page==='hall')panel('Hall of Fame','<p>Online rankings unavailable. Please try again later.</p>'+btn('Retry','hall '+hallCategory,'sub'),prev)
   }

@@ -2,6 +2,14 @@
 
 Untuk semua sprite hero baru dan revisi, ikuti [standar chibi Nerissa V2](character-style.md). Gunakan catatan di bawah untuk format file, urutan pose, dan pengemasan.
 
+## Pippa 3★
+
+Acuan pose untuk [sprite Pippa](../assets/heroes/pippa/motion.webp) adalah sel pertama baris kedua. Tinggi idle 193 piksel dalam sel 340 × 256. Gunakan [Nerissa V2](character-style/nerissa-v2.png) untuk proporsi dan [Aria](character-style/aria.png) untuk detail kain.
+
+```text
+Pippa, a petite alchemist facing right. Match the idle pose's round brass glasses, two visible teal eyes, copper bob in broad curls, small side bun with a teal ribbon and gold leaf, gold-edged teal cape, yellow scarf and brown apron with a cream hem. Keep just two waist vials, red and blue, and a simple gold leaf motif on the skirt. Present one green flask in the forward hand, then toss it underhand. For Cocktail, grip a large green test tube with both hands, shake it up and down, then lift it upright with the cork off. Keep glasses on throughout. No airborne flask, glow or fireworks in the art.
+```
+
 ## Elite 4★
 
 [Master PNG dan prompt](elite-art.md) menggunakan satu kartu dan satu lembar transparan 4 × 4 per hero. Jalankan `node tools/pack-heroes.cjs --elite` dengan Sharp untuk membuat empat WebP per hero. Pengemas mengatur titik pinggul tiap pose secara manual dan menghasilkan ukuran sel yang sama dengan 1★ dan 2★.

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fallen Celestia · Gerakan kapten dan Azrael</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#282340,#0d0d19 82%);color:#f9f2e7;font:15px system-ui;min-height:100vh}
+main{max-width:1240px;margin:auto;padding:24px 20px}header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer{justify-content:space-between}h1{font:normal 34px Georgia;margin:5px 0 12px}
+small{color:#f1c77d;font-weight:700;letter-spacing:.18em}a{color:#ffd793}
+button,select{font:inherit;color:inherit;background:#232238;border:1px solid #6b5a74;padding:9px 13px;border-radius:8px;cursor:pointer;max-width:100%}
+button[aria-pressed=true],#play{background:#ffdc9b;color:#2e1c33;border-color:#fff1ce}
+button:hover,select:hover{border-color:#ffd793}
+canvas{width:100%;display:block;margin:13px 0;border-radius:12px;outline:1px solid #997e60}
+input{accent-color:#f8cc82}#seek{flex:1;min-width:90px}output{font-variant-numeric:tabular-nums;color:#f7d78e}
+footer{margin-top:14px;color:#cec8e1;line-height:1.55}label{cursor:pointer}
+#note{max-width:840px;margin:0}
+@media(max-width:680px){main{padding:16px 9px}body{font-size:13px}h1{font-size:26px}button,select{padding:7px}nav{gap:6px}#actions{margin-top:8px}#seek{order:1;flex-basis:100%}}
+</style>
+<main>
+<header><div><small>FALLEN CELESTIA　/　<span id="floor"></span></small><h1 id="title">Animasi battle</h1></div>
+<nav id="units" aria-label="Karakter"></nav></header>
+<nav id="actions"><select id="clip" aria-label="Gerakan"></select>
+<label><input type="checkbox" id="break"> Simulasi interupsi</label>
+<label><input type="checkbox" id="fx" checked> Efek</label>
+<label><input type="checkbox" id="zoom"> Perbesar karakter</label></nav>
+<canvas id="art" width="1200" height="600" aria-label="Preview animasi battle"></canvas>
+<nav><button id="play">Putar</button><button id="prev" aria-label="Pose sebelumnya">‹</button>
+<input id="seek" type="range" min="0" max="10" value="0" aria-label="Waktu">
+<button id="next" aria-label="Pose berikutnya">›</button><output id="time"></output>
+<select id="speed" aria-label="Kecepatan"><option value=".25">0,25×</option><option value=".5">0,5×</option><option selected value="1">1×</option><option value="2">2×</option></select></nav>
+<footer><p id="note" role="status">Memuat atlas…</p><a href="preview.html">Lihat arena dan formasi</a></footer>
+</main>
+<script src="motion.js"></script>
+</html>

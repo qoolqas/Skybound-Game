@@ -76,6 +76,11 @@ const chapterMissions=[
     side:[['full',5],['casts',20],['blocks',15],['diverse',6],['bonded',5],['clean',5],['guard',3],['boss',3]],
     develop:[['hall',4],['equipped',6],['setPieces',5],['skill',10]],
     challenge:[['broken',1],['perfect',1],['swift',4]]
+  },{
+    lore:'A black-tipped feather lands on the map. A golden line leads to Fallen Celestia.',
+    side:[['full',5],['casts',25],['blocks',20],['diverse',6],['bonded',5],['clean',5],['guard',4],['boss',3]],
+    develop:[['smith',4],['skill',15],['ascension',6],['setPieces',6]],
+    challenge:[['elite',1],['broken',1],['perfect',1]]
   }
 ]
 const accountGoals={
@@ -124,7 +129,7 @@ function questBook(p){
     const rows=book.length
     for(const offset of [1,3,5,8,10]){
       const floor=start+offset,boss=offset===10
-      const id=boss?4+i:floor===1?0:floor===5?3:prefix+'floor'+floor
+      const id=boss?(i===6?'eclipse-floor70':4+i):floor===1?0:floor===5?3:prefix+'floor'+floor
       const loot=boss?{[set.theme.material]:i===0?3:2,...(i===0?{shards:8}:{gems:diamondRewards.bossQuest[i]})}:
         floor===1?{gold:600,gems:50,tonic:1}:floor===5?{stone:30,gems:200}:{gold:200*(i+1)}
       const previous={1:0,3:1,5:3,8:5,10:8}[offset]

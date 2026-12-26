@@ -24,13 +24,17 @@
       return {slot,id:def.id,level,power,gear:items.map(hallGear),ascension,resonance,battle,
         skills:{active:rank,ultimate:Math.max(1,rank-1),passive:Math.max(1,rank-2)}}
     })
-    return {username,portrait,owned:Math.max(5,catalog.length-Math.floor((2450-pulls)/120)),level:60-Math.floor(i/2),floor,pulls,party:group,
+    return {username,portrait,owned:Math.max(5,catalog.length-Math.floor((2450-pulls)/120)),level:60-Math.floor(i/2),floor,pulls,dragon:7235+i*47,party:group,
       power:group.reduce((sum,h)=>sum+h.power,0),mine:i===27}
+  })
+  players.forEach((player,i)=>{
+    player.dragonBuilds=[player.party,players[(i+1)%players.length].party]
+    player.dragonTeams=player.dragonBuilds.map(team=>team.map(({id,level})=>({id,level})))
   })
   const updated=new Date().toISOString()
   SpireAccount.ranking=async(category,_batch,profile)=>{
     if(profile)return players.find(r=>r.username===profile)
-    const rows=[...players].sort((a,b)=>b[category]-a[category])
+    const rows=[...players].sort((a,b)=>category==='dragon'?a.dragon-b.dragon:b[category]-a[category])
       .map((r,i)=>({...r,place:i+1,score:r[category]}))
       .filter(r=>r.mine||r.place<=20)
     return {preview:true,updated,rows}

@@ -14,9 +14,21 @@ const {pathToFileURL}=require('node:url')
       p.autoBattle=true
       p.treasuryWins=3
     })
-    for(const width of [1366,390,320]){
+    for(const width of [2535,1366,390,320]){
       await tab.setViewportSize({width,height:844})
-      await tab.evaluate(()=>go('dailies'))
+      await tab.evaluate(()=>{go('close');go('home')})
+      assert.equal(await tab.locator('#quick [data-do="dailies"]').count(),0)
+      await tab.locator('.enter[data-do="tower"]').click({timeout:3000})
+      const daily=tab.locator('#towerModes [data-do="towerDaily"]')
+      assert.ok(await daily.isVisible())
+      assert.match(await daily.innerText(),/20 stamina/i)
+      assert.ok(await daily.evaluate(el=>{
+        const title=el.querySelector('strong').getBoundingClientRect()
+        return el.offsetWidth<=document.querySelector('.towerChallenge').offsetWidth+1 &&
+          el.querySelector('img').getBoundingClientRect().right<=title.left &&
+          el.querySelector('#dailyPrice').getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom
+      }))
+      await daily.click({timeout:3000})
       assert.equal(await tab.locator('.dailyChoice').count(),3)
       assert.ok(await tab.evaluate(async()=>{
         await Promise.all([...document.querySelectorAll('.dailyArt')].map(img=>img.decode()))

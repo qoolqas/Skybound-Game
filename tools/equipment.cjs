@@ -1,7 +1,7 @@
 const fs=require('node:fs')
 const code=['originals','roster','characters','tower','economy','model','combat','quests']
   .map(n=>fs.readFileSync(__dirname+'/../src/'+n+'.js','utf8')).join('\n')
-const api=new Function(code+'\nreturn {seed,grantHero,party,definitionOf,stageFor,epicSets,Battle,equipItem,autoEquip,recipe,rollSubstat,stats,complete,decodeSave,smith,dismantle,accessoryChance,gearIcon,questLog}')()
+const api=new Function(code+'\nreturn {seed,grantHero,party,definitionOf,stageFor,epicSets,Battle,equipItem,autoEquip,recipe,rollSubstat,stats,complete,decodeSave,smith,dismantle,dismantleBatch,salvageChoices,accessoryChance,gearIcon,questLog}')()
 module.exports=api
 {
   const {seed,grantHero,party,definitionOf,stageFor,epicSets,Battle,equipItem,recipe,rollSubstat}=api

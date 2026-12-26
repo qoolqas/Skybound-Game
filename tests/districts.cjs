@@ -59,7 +59,7 @@ const path=require('node:path')
       p.city=[2,4,1,3,1,2,1,2,1];save()
       await Promise.all([...document.querySelectorAll('#oldTown img,#outskirts img')].map(el=>el.decode()))
     })
-    assert.deepEqual(await read(()=>Array.from(document.querySelectorAll('#oldTown .night img'),img=>img.getAttribute('src').split('/').pop())),['night0.webp','night2.webp','night4.webp','night1.webp','night3.webp','night2.webp'])
+    assert.deepEqual(await read(()=>Array.from(document.querySelectorAll('#oldTown .night img'),img=>img.getAttribute('src').split('/').pop())),[await read(()=>christmasCapital)?'night-christmas.jpg':'night0.webp','night2.webp','night4.webp','night1.webp','night3.webp','night2.webp'])
     assert.ok(await read(()=>Array.from({length:4},(_,i)=>i+1).every(l=>new Set(facilities.map((_,i)=>siteArt(i,l))).size===9)))
     assert.ok(await read(async()=>{
       const images=facilities.flatMap((_,i)=>[1,2,3,4].map(l=>{const img=new Image();img.src=siteArt(i,l);return img.decode()}))
@@ -72,9 +72,17 @@ const path=require('node:path')
       return true
     }))
     await page.addStyleTag({content:'#outskirts img{transition:none!important}'})
+    if(await read(()=>christmasCapital)){
+      assert.ok(await read(()=>[0,6,12,18,23].every(h=>{
+        updateLight(h*30000)
+        return $('#cityClock').textContent.startsWith('Night · 22:00')&&
+          mapWorld.style.getPropertyValue('--night')==='1'&&
+          document.querySelectorAll('#oldTown .winterSquare').length===0
+      })))
+    }
     for(const hour of [5.25,18.75]){
       assert.deepEqual(await page.evaluate(h=>{
-        updateLight(h*30000)
+        updateLight(h*30000,false)
         return Array.from(document.querySelectorAll('#outskirts img'),el=>Number(getComputedStyle(el).opacity))
       },hour),[1,.5,1,.5,1,.5,1,.5])
     }
@@ -82,9 +90,9 @@ const path=require('node:path')
     await page.waitForFunction(()=>residents.size>0)
     assert.ok(await read(()=>[...residents.keys()].every(id=>ownedIds().includes(id))))
     assert.ok(await read(()=>roads.every((_,i)=>route(19,i).length>0)))
-    assert.deepEqual(await read(()=>[6,12,18,23].map(h=>{updateLight(h*30000);return $('#cityClock').textContent.split(' ')[0]})),['Morning','Day','Dusk','Night'])
+    assert.deepEqual(await read(()=>[6,12,18,23].map(h=>{updateLight(h*30000,false);return $('#cityClock').textContent.split(' ')[0]})),['Morning','Day','Dusk','Night'])
     assert.deepEqual(await read(()=>[0,500,719999,720000].map(ms=>{
-      updateLight(ms)
+      updateLight(ms,false)
       return $('#cityClock').textContent.match(/\d\d:\d\d/)[0]
     })),['00:00','00:01','23:59','00:00'])
     await page.setViewportSize({width:390,height:844})

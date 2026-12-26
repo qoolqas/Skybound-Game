@@ -45,9 +45,10 @@ function hud(book=questBook(p)){
    `<button class="round" aria-label="Settings" data-do="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 1h4l.7 3 2 .9 2.7-1.5 2.8 3-1.7 2.5.6 1.7 2.9 1v3.3l-3 1-1 1.7 1.2 2.5-3 2.3-2.5-1.7-1.6.6-.8 2.6H9.5l-.8-3-1.8-.8-2.6 1.2-2.5-2.8 1.6-2.5-.6-1.7-2.7-1V10l3-1 .8-1.7L2.7 5l2.8-2.5L8 4l1.5-.6ZM12 7.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg></button></div>`
   $('.who strong').textContent=playerName()
   $('#floor').textContent='Floor '+nextFloor(p)
-  $('#quick').innerHTML=[['Quests',icon(5),'quests',book.some(canClaimQuest)],['Dailies',icon(6),'dailies'],['Summon','<img src="assets/summon-star.svg" alt="">','summon'],['Mail',icon(7),'mail',!p.mail||mailRows.some(m=>!m.claimed)]].map(menu).join('')
+  updateInvasionClock()
+  $('#quick').innerHTML=[['Quests',icon(5),'quests',book.some(canClaimQuest)],['Summon','<img src="assets/summon-star.svg" alt="">','summon'],['Mail',icon(7),'mail',!p.mail||mailRows.some(m=>!m.claimed)]].map(menu).join('')
   $('#quick').insertAdjacentHTML('beforeend',btn(trophyIcon+'Ranks','hall power','menu hallMenu'))
-  $('#quick').insertAdjacentHTML('beforeend',menu(['Event',eventIcon,'events',eventReady(p,'journey')||eventReady(p,'login')]))
+  $('#quick').insertAdjacentHTML('beforeend',menu(['Event',eventIcon,'events',eventReady(p,'journey')||eventReady(p,'login')||eventReady(p,'christmas')]))
   $('#dock').innerHTML=[['Heroes',icon(0),'heroes'],['Formation',icon(1),'formation'],['Inventory',icon(2),'inventory'],['Gear','<img class="dockHelm" src="assets/loot/skyward/12.webp" alt="">','gear']].map(menu).join('')
 }
 $('.motes').innerHTML=Array.from({length:30},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100+15}%;animation-delay:-${Math.random()*9}s"></i>`).join('')
@@ -83,7 +84,7 @@ function fatigueInfo(){
       <div class="between"><h3>Tower fatigue</h3><button class="sub" popovertarget="fatigueHelp" popovertargetaction="hide" aria-label="Close fatigue help">×</button></div>
       <p>All heroes in the party gain fatigue together, even if one is knocked out.</p>
       <div class="between">Each Tower attempt <b>+${towerFatigueCost}</b></div>
-      <p>At 100/100, swap out tired heroes or let them rest. Fatigue resets to zero 6 minutes after each hero’s last Tower attempt. Daily battles never add fatigue or interrupt rest.</p>
+      <p>At 100/100, swap out tired heroes or let them rest. Fatigue resets to zero 3 minutes after each hero’s last Tower attempt. Daily battles never add fatigue or interrupt rest.</p>
     </section>`
 }
 function formationRoster(slots){
@@ -118,7 +119,7 @@ function formationUnit(h,level){
 let formationFilter=-1,smithBack='',beforeAuto=null,formationScroll=0
 function toggleAutoFormation(){
   const current=party(p)
-  const next=beforeAuto??autoFormation(p,stage?.dungeon>=0)
+  const next=beforeAuto??autoFormation(p,!!stage?.invasion||stage?.dungeon>=0)
   if(!next)return toast('No available heroes · Check other parties, mining and fatigue')
   if(next.every((id,i)=>id===current[i]))return toast('Recommended formation already active')
   beforeAuto=beforeAuto?null:current
@@ -162,15 +163,20 @@ function formation(resetScroll=false){
   modal.classList.add('formationView')
   $('.rosterScroll').scrollTop=top
 }
+function eclipseReward(){
+  if(!p.eclipseChoice)return ''
+  return '<section><h3>F65 · Eclipse</h3><p>Choose one Main Hand. Your choice stays available in the Tower until claimed.</p><div class="cluster">'+
+    roles.map((role,i)=>btn(gearImage({slot:0,role,rarity:2,setId:'eclipse'})+role,'eclipseGift '+i,'sub')).join('')+'</div></section>'
+}
 function towerMap(){
-  panel('Tower · '+p.clear+' / '+lastFloor,chapters.map((theme,c)=>
+  panel('Tower · '+p.clear+' / '+lastFloor,eclipseReward()+chapters.map((theme,c)=>
     `<section class="chapter" style="--scene:url(${theme.art})">
       ${heading(theme.name,resourceIcon(theme.material)+' '+keys[theme.material])}
       <div class="floorGrid">${floors.slice(c*10,c*10+10).map(([name,type,ids],i)=>{
         const n=c*10+i+1
         const peak=ids.map(id=>monsterGrades[monsters[id].grade]).reduce((a,b)=>a.rank>b.rank?a:b)
         const number=peak.rank?`<b style="color:${peak.color}">${'◆'.repeat(peak.rank)} ${n}</b>`:`<b>${n}</b>`
-        return btn(number+'<small>'+type+'</small>','browse '+n,n===stage.floor?'active':n<=p.clear?'cleared':'',n>nextFloor(p))
+        return btn(number+'<small>'+type+'</small>','browse '+n,n===stage?.floor?'active':n<=p.clear?'cleared':'',n>nextFloor(p))
       }).join('')}</div></section>`).join('')+
     gradeLegend()+
     '<p>Choose an unlocked floor to preview rewards. Farm every fifth floor for Diamonds and shards. Every tenth floor grants a rare crafting material, even on replays.</p>','brief',true)
@@ -180,7 +186,7 @@ function gradeLegend(){
     `<span style="color:${g.color}">${'◆'.repeat(g.rank)} ${g.label} · HP ×${g.hp} · ATK ×${g.atk} · DEF +${g.def}</span>`).join('')+'</small>'
 }
 function encounterStats(s){
-  const growth=s.dungeon<0?towerGrowth(s.floor):dailyGrowth(s)
+  const growth=s.celestia?null:s.dungeon<0?towerGrowth(s.floor):dailyGrowth(s)
   const rows=[...new Set([...s.ids,...(s.reinforcements||[])])].map(id=>{
     const m=s.dungeon>=0?dailyMonster(id,s):monsters[id],stats=monsterStats(m,s)
     return `<tr><th style="color:${monsterGrades[m.grade].color}">${m.name}</th><td>${fmt(stats.hp)}</td><td>${fmt(stats.atk)}</td><td>${stats.def}</td></tr>`
@@ -197,6 +203,17 @@ function enemyRoster(stage){
       const m=monsters[ids[i]],grade=monsterGrades[m.grade]
       cells[cell]='<span style="color:'+grade.color+'"><small>'+grade.label+'</small>'+m.name+'</span>'
     })
+    if(stage.celestia){
+      const pair=stage.celestia.grace
+      if(pair)pair.forEach((index,k)=>{
+        const cell=stage.celestia.cells[index]
+        cells[cell]=cells[cell].replace('</small>',(k?' ◯':' <img width="15" height="15" src="assets/loot/eclipse/19.webp" alt="Fallen Grace">')+'</small>')
+      })
+      if(stage.boss){
+        for(const cell of [1,3,4])cells[cell]=''
+        cells[0]='<span style="grid-area:2/1/4/3;color:#ffdf95;border-color:#ffbf56"><small>Boss · 2 × 2</small>Azrael</span>'
+      }
+    }
     if(stage.floor===60)cells[7]='<span><small>Summon</small>Hollow Knight</span>'
     return '<div class="foeGrid"><b>Front</b><b>Middle</b><b>Back</b>'+cells.join('')+'</div>'
   }
@@ -238,21 +255,24 @@ function bossGearSummary(s){
     }).join('')}</div></details>`
 }
 function briefing(){
+  if(stage.invasion)return invasionPanel()
   // Recompute the first-clear equipment class after formation edits.
   if(stage.dungeon<0)stage=stageFor(p,stage.floor)
   window.spireAssets?.encounter(p,stage)
   const s=stage
   const tower=s.dungeon<0
-  if(chosenPotion===undefined)chosenPotion=p.defaultPotion&&p[p.defaultPotion]?p.defaultPotion:null
-  if(chosenPotion&&!p[chosenPotion])chosenPotion=null
+  chosenPotion=availablePotion(p,chosenPotion)
   panel(tower?'Floor '+s.floor+' · '+s.name:s.name+' · Tier '+s.tier,`
   <div class="chapter" style="--scene:url(${arenaArt(s)})">
     ${heading((tower?s.theme.name:s.duration+'s')+' · '+s.type,tower?btn('Floors · '+s.floor+' / '+lastFloor,'floors','sub'):'Tier '+s.tier)}
     <section class="lumiHint">${p.lumi?.hidden?'':lumi.portrait(s.boss?'think':'map')}<p>${s.hint}</p></section><small>Tap a hero portrait, then an enemy. Repeat to release.${s.boss?' Breakers drain double stagger. At 0, interrupt attacks and deal +15% damage for 2.5s.':''}</small>
+    ${s.celestia?'<small style="display:block;margin-top:5px">'+s.duration+'s · '+monsters[s.ids.find(id=>monsters[id].captain)].skill+(s.celestia.grace?' · Fallen Grace <img style="display:inline-block;vertical-align:middle" width="15" height="15" src="assets/loot/eclipse/19.webp" alt=""> '+s.celestia.grace.map(i=>monsters[s.ids[i]].name).join(' → ')+' ◯':'')+'</small>':''}
     ${enemyRoster(s)}${encounterStats(s)}${bossGearSummary(s)}
   </div>
   <div class="between partySummary"><h3>Party · ${fmt(power(p))} power</h3><div class="cluster">${tower?fatigueInfo():''}${btn('Edit formation','edit','link')}</div></div>
   <div class="squad">${party(p).filter(id=>id!==null).map(id=>'<div>'+card(id,'edit')+(tower?fatigueBadge(id):'')+'</div>').join('')}</div>
+  ${s.floor===65&&s.first?'<p>First clear · A6 + Eclipse Main Hand</p>':''}
+  ${tower?eclipseReward():''}
   ${heading(tower?s.first?'First clear':'Replay rewards':'Base rewards','+'+progression.victoryExp(s,p)+' hero EXP')}
   ${tower&&!s.first&&s.floor%5===0?'<small>Diamond rewards on replays of every fifth floor · '+Math.max(0,5-(p.replayGems||0))+'/5 left today across the tower</small>':''}
   ${tower?'<small>'+epicSets[s.chapter].name+' Necklace or Ring · '+accessoryChance(s.floor)+'% per win · equal chance, including replays</small>':''}
@@ -260,7 +280,7 @@ function briefing(){
   ${heading('Auto potion',btn('Alchemy','prepare','link'))}
   <div class="cluster filters potionRow">${btn('Off','potion off','sub '+(!chosenPotion?'active':''))}
     ${Object.entries(potions).map(([k,v])=>btn(resourceIcon(k)+'<span class="r'+v.rarity+'">'+v.name.split(' ')[0]+'</span> · '+v.heal*100+'% ×'+p[k],'potion '+k,'sub '+(chosenPotion===k?'active':''),!p[k])).join('')}</div>
-  ${chosenPotion?'<div class="cluster">Drink at HP ≤ '+[10,20].map(n=>btn(n+'%','threshold '+n,'sub '+(potionThreshold===n?'active':''))).join('')+'</div><small>'+potions[chosenPotion].name+' · '+potions[chosenPotion].text+' Two doses per hero, shared stock. Cannot revive.</small>':'<small>Off · No potions will be used.</small>'}
+  ${chosenPotion?'<div class="cluster">Drink at HP ≤ '+[10,20].map(n=>btn(n+'%','threshold '+n,'sub '+(potionThreshold===n?'active':''))).join('')+'</div><small>'+potions[chosenPotion].name+' · '+potions[chosenPotion].text+' Auto-switches when empty. Two doses per hero, shared stock. Cannot revive.</small>':'<small>Off · No potions will be used.</small>'}
   <div class="between battleLaunch"><div>${tower?btn('‹','browse '+(s.floor-1),'sub',s.floor<=1)+' Floor '+s.floor+' '+btn('›','browse '+(s.floor+1),'sub',s.floor>=nextFloor(p)):rich({energy:p.energy})}</div>
   ${partyMining(p)?btn('Recall miners','mine','sub'):''}
   ${action(!power(p)?'Choose heroes':partyMining(p)?'Mining · edit party':tower&&exhausted(p)?'Rest or swap heroes':'Start Battle'+(s.cost?' · '+s.cost+' stamina':''),'fight',!power(p)||partyMining(p)||p.energy<s.cost||tower&&exhausted(p))}</div>`,tower?'':'dailies',true)
@@ -331,7 +351,16 @@ function go(command){
       return miningPanel()
     }
     case 'zoom':return zoomMap(i)
+    case 'eclipseGift':
+      if(chooseEclipse(p,roles[i])){
+        save()
+        if(game)leaveBattle()
+        go('floors');toast(gearName(p.gear.at(-1)))
+      }
+      return
     case 'tower':return towerLobby()
+    case 'invasion':if(p.clear>=60)return invasionPanel();return
+    case 'raidParty':p.preset=i;save();return go('edit')
     case 'challenge':stage=stageFor(p);return go('brief')
     case 'floors':page='floors';return towerMap()
     case 'threshold':
@@ -340,7 +369,7 @@ function go(command){
       $('.body').scrollTop=$('.body').scrollHeight
       return
     case 'potion':
-      chosenPotion=potions[arg]&&chosenPotion!==arg?arg:null
+      chosenPotion=potions[arg]?arg:null
       go('brief')
       $('.body').scrollTop=$('.body').scrollHeight
       return
@@ -413,7 +442,7 @@ function go(command){
       if(cmd==='train'){
         if(!trainSkill(p,i,b))return
         message=b==='passive'?heroFor(i).passiveReference.name:heroFor(i).skillReferences[b].name
-        message+=' Lv. '+v.skillLevels[b]
+        message+=' Lv. '+effectiveSkills(v)[b]
       }else if(cmd==='ascend'){
         if(!ascend(p,i))return toast('Check ascension materials and rank')
         message='Ascended · A'+v.ascensionRank+' · Cap '+capFor(v)
@@ -524,31 +553,35 @@ function go(command){
       return go(p.mail?'summon':'mail')
     case 'skipSummon':return revealPull()
     case 'repeatFloor':
-      if(page!=='result'||game?.result!=='Victory'||stage.dungeon>=0)return
+      if(page!=='result'||game?.result!=='Victory'||stage.invasion||stage.dungeon>=0)return
       leaveBattle()
       chosenPotion=stage.potion
       stage=stageFor(p,stage.floor)
-      if(exhausted(p)||partyMining(p)||(chosenPotion&&!p[chosenPotion]))return go('brief')
+      if(exhausted(p)||partyMining(p))return go('brief')
       return go('fight')
     case 'repeatDaily':
       if(page!=='result'||game?.result!=='Victory'||stage.dungeon<0)return
       leaveBattle()
       chosenPotion=stage.potion
       stage=stageFor(p,1,stage.dungeon,stage.tier)
-      if(p.energy<stage.cost||partyMining(p)||(chosenPotion&&!p[chosenPotion]))return go('brief')
+      if(p.energy<stage.cost||partyMining(p))return go('brief')
       return go('fight')
     case 'buy':
       if(p.city[7]&&spend({gold:500})){p.ore+=p.city[7]*4;save();toast('Ore purchased')}
       else toast('Not enough gold')
       return
     case 'fight':
+      if(stage.invasion){
+        if(page!=='invasion'||game||!beginInvasion(p))return
+        stage=invasionStage()
+        save();return startBattle()
+      }
       if(!power(p))return go('edit')
       if(partyMining(p))return toast('Recall or swap mining heroes first')
       if(stage.dungeon<0&&exhausted(p))return toast('Rest or swap exhausted heroes')
-      if(chosenPotion&&!p[chosenPotion])return toast('Potion unavailable')
       if(!spend({energy:stage.cost}))return
       if(stage.cost)countActivity(p,{stamina:stage.cost})
-      stage.potion=chosenPotion
+      stage.potion=availablePotion(p,chosenPotion)
       stage.threshold=potionThreshold
       chosenPotion=undefined
       save();return startBattle()
@@ -593,12 +626,24 @@ function go(command){
       </div></section>${audioControls()}
       <p>Skybound Spire v${document.querySelector('meta[name="game-version"]').content}</p>
       ${btn('Lumi · Guide settings','lumi options','sub')}
+      <section class="donate">
+        <h3><span aria-hidden="true">♥</span> Donate</h3>
+        <p>Thanks for climbing the Spire with me! Your donations help me keep developing Skybound Spire.</p>
+        <p><strong>Skybound Spire is free to play.</strong> Donations are optional and give no in-game rewards or advantages.</p>
+        <details>
+          <summary>Show QRIS</summary>
+          <p>Scan the code or save it to your phone. Check that the recipient is GEMARSTORE before paying.</p>
+          <img src="assets/donate-qris.jpeg" alt="QRIS · GEMARSTORE" width="1129" height="1600">
+          <a href="assets/donate-qris.jpeg" download="Skybound-Spire-QRIS.jpeg">Save QRIS</a>
+        </details>
+        <p>Got an idea or feedback? Share it with me on <a href="https://www.threads.com/@skybound_spire" target="_blank" rel="noopener noreferrer">Threads @skybound_spire</a>.</p>
+      </section>
       <h3>Battle controls</h3><p>Heroes move and attack automatically. Select a hero portrait, then tap an enemy to focus it even on Auto. Repeat to release. Ranged heroes move into range and may draw melee attacks. Breakers drain double stagger. At 0 stagger a boss is interrupted and takes 15% extra damage for 2.5s. Toggle Auto to cast skills and ultimates, or use 1–5 for skills and Shift + 1–5 for ultimates. Only Tanks and Warriors auto-parry. Their shield shows the cooldown. A successful parry blocks 75% of the hit on every floor. Press Esc for tactics and pause.</p>
       <p id="saveStatus">${SpireAccount.status()}</p>
       <p>Battles in progress are not saved.</p>${btn('Player profile','profile','sub')}
       ${btn(SpireAccount.online?'Log out':'Return to welcome','account','sub')}`)
     case 'resource':return panel(keys[arg],`<div>${rich({[arg]:p[arg]})}</div>`+({
-      energy:'<p>Recover 1 stamina every 5 minutes, up to '+staminaCap+'. Each Daily attempt costs 20 stamina.</p>'+rich({tonic:p.tonic})+action('Use 1 tonic · +'+Math.min(60,staminaCap-p.energy)+' stamina','refill',p.energy>=staminaCap||!p.tonic)+btn('Quests','quests','sub'),
+      energy:'<p>Recover '+staminaPerTick+' stamina every 5 minutes, up to '+staminaCap+'. Each Daily attempt costs 20 stamina.</p>'+rich({tonic:p.tonic})+action('Use 1 tonic · +'+Math.min(60,staminaCap-p.energy)+' stamina','refill',p.energy>=staminaCap||!p.tonic)+btn('Quests','quests','sub'),
       gold:'<p>Earn gold from tower battles, quests and the Treasury.</p>'+action('Daily dungeons','dailies'),
       gems:'<p>Earn Diamonds from Tower clears, milestone replays, Treasury, quests and achievements. Daily and Weekly rewards grow every 10 floors cleared.</p>'+action('Daily dungeons','dailies')
     })[arg])
@@ -609,6 +654,7 @@ function go(command){
     case 'resonate':return resonancePanel(i)
     case 'mail':renderMail();return fetchMail()
     case 'quests':return questPanel()
+    case 'towerDaily':
     case 'dailies':tier=dailyTier(p);return dailyPanel()
     case 'inventory':return inventoryPanel()
     case 'viewOwner':
@@ -623,6 +669,8 @@ function go(command){
       gearTarget=null
       return go((cmd==='pickForged'?'craftedItem ':'item ')+i)
     case 'gear':return gearPanel()
+    case 'bulkGear':case 'toggleGear':case 'autoSalvage':case 'allSalvage':case 'clearSalvage':
+    case 'reviewSalvage':case 'editSalvage':case 'finishSalvage':return salvagePanel(cmd,i)
     case 'equip':return heroEquipment(i)
     case 'craftedItem':case 'item':return gearDetails(i)
     case 'forge':return forgePanel()
@@ -709,6 +757,7 @@ setInterval(()=>{if(!modal.open&&!$('#home').hidden)save()},60000)
 // Update timers without replacing the panel during a drag or losing scroll.
 setInterval(()=>{
   updateCityTimers()
+  if(!game||page==='result'&&stage.invasion)updateInvasionClock()
   if(page==='quests'&&modal.open&&p.date!==day()){save();questPanel()}
   if(page==='events'&&modal.open&&p.date!==day()){save();showEvents(eventTab)}
   if(page==='mine'&&modal.open)for(const node of modal.querySelectorAll('[data-shift]')){
@@ -728,7 +777,7 @@ setInterval(()=>{
     node.classList.toggle('exhausted',h.fatigue>=100)
   }
   const fight=modal.querySelector('[data-do="fight"]')
-  if(fight&&stage.dungeon<0&&fight.disabled&&!partyMining(p)&&!exhausted(p)){
+  if(fight&&!stage.invasion&&stage.dungeon<0&&fight.disabled&&!partyMining(p)&&!exhausted(p)){
     fight.disabled=false
     fight.textContent='Start Battle'
   }

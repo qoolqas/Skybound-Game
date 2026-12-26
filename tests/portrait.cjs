@@ -31,7 +31,7 @@ const path=require('node:path')
         return issues
       })
       assert.deepEqual(issues,[],width+'×'+height+' '+issues)
-      for(const cmd of ['overview','heroes','formation','inventory','gear','quests','dailies','summon']){
+      for(const cmd of ['overview','heroes','formation','inventory','gear','quests','summon']){
         await tap(cmd)
         assert.ok(await page.locator('dialog .body').evaluate(el=>el.scrollWidth<=el.clientWidth+1),cmd+' '+width)
         await tap('close')

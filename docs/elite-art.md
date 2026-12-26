@@ -6,10 +6,23 @@ Dibuat dengan ImageGen bawaan. Referensi gaya kartu memakai [Alden](../assets/he
 
 | Hero | Sumber | Hasil di game |
 | --- | --- | --- |
+| Khun Phaen | [Kartu V2](../example/assets/4star/khunphaen/card.png) · [Idle](../example/assets/4star/khunphaen/idle.png) · [Prompt dan pengemasan](khun-phaen-art.md) | [card](../assets/heroes/khunphaen/card.webp) · [preview](../assets/heroes/khunphaen/preview.webp) · [motion](../assets/heroes/khunphaen/motion.webp) · [actions](../assets/heroes/khunphaen/actions.webp) · [ultimate](../assets/heroes/khunphaen/ultimate.webp) |
 | Lumien | [Kartu](../example/assets/4star/elian/card.png) · [16 pose](../example/assets/4star/elian/sheet.png) | [card](../assets/heroes/elian/card.webp) · [preview](../assets/heroes/elian/preview.webp) · [motion](../assets/heroes/elian/motion.webp) · [actions](../assets/heroes/elian/actions.webp) |
 | Arthur | [Kartu](../example/assets/4star/arthur/card.png) · [16 pose](../example/assets/4star/arthur/sheet.png) | [card](../assets/heroes/arthur/card.webp) · [preview](../assets/heroes/arthur/preview.webp) · [motion](../assets/heroes/arthur/motion.webp) · [actions](../assets/heroes/arthur/actions.webp) |
 | Alsar | [Kartu dan dua lembar 16 pose](#alsar) | [card](../assets/heroes/alsar/card.webp) · [preview](../assets/heroes/alsar/preview.webp) · [motion](../assets/heroes/alsar/motion.webp) · [actions](../assets/heroes/alsar/actions.webp) · [ultimate](../assets/heroes/alsar/ultimate.webp) |
 | Savyn | [Idle V2.2 dan dua lembar 16 pose](#sprite-savyn-v22) | [card](../assets/heroes/savyra/card.webp) · [preview](../assets/heroes/savyra/preview.webp) · [motion](../assets/heroes/savyra/motion.webp) · [actions](../assets/heroes/savyra/actions.webp) · [ultimate](../assets/heroes/savyra/ultimate.webp) |
+
+## Cassian
+
+[Kartu V1](../assets/heroes/cassian/preview.webp) menjadi acuan rambut putih platinum, jubah hitam berlapis biru dan Blade Wand perak. Proporsi pose idle mengikuti [Nerissa V2](character-style/nerissa-v2.png) dan diperiksa pada tinggi 110 piksel. ImageGen bawaan menghasilkan dua lembar transparan 4 × 4 dari pose tersebut.
+
+Kemas dengan `node tools/pack-heroes.cjs --cassian cassian-card-v1.png cassian-idle.png cassian-motion.png cassian-judgement.png` menggunakan Sharp. Pengemas memasukkan pose idle ke awal baris kedua [Motion](../assets/heroes/cassian/motion.webp) dan memisahkan empat pose [Actions](../assets/heroes/cassian/actions.webp). Enam belas pose [Judgement](../assets/heroes/cassian/ultimate.webp) menampilkan Cassian melayang, merentangkan tangan, lalu mendarat. Game menggambar petir dan gelombang radial sesuai waktu dan posisi sasaran.
+
+## Gideon
+
+[Kartu V2](character-style/gideon-card-v2.png) dan pose idle pilihan pemain menjadi acuan identitas. ImageGen bawaan menghasilkan dua lembar transparan 4 × 4 dengan Nerissa V2 untuk proporsi dan Alden untuk zirah. Kemas dengan `node tools/pack-heroes.cjs --gideon gideon-idle-v1.png gideon-motion.png gideon-avatar.png` menggunakan Sharp. Pengemas menyisipkan idle pilihan pemain di awal baris kedua dan memakai pose angkat gada untuk mengganti sel casting yang memuat dua gada.
+
+[Motion](../assets/heroes/gideon/motion.webp) dan [Actions](../assets/heroes/gideon/actions.webp) memakai format standar. [Divine Avatar](../assets/heroes/gideon/ultimate.webp) menyimpan 6 pose lari, 6 pose serang termasuk idle, lalu 4 aksi dalam sel 340 × 256. Renderer memakai indeks yang sama selama transformasi, dengan ukuran 125%, aura emas, dan gada cahaya setiap ayunan ketiga.
 
 ## Kartu
 

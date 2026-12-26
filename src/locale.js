@@ -5,6 +5,9 @@ window.SpireLocale=(()=>{
   try{if(localStorage.getItem(key)==='en')language='en'}catch{}
   const hit=(enemy,attack)=>attack.replace('basic attack','serangan biasa')+' dari '+enemy
   const patterns=[
+    [/^(.+) Epic or higher$/,'$1 Epic atau lebih tinggi'],
+    [/^(\d+\/\d+) heroes boosted$/,'$1 hero mendapat bonus'],
+    [/^(\d+) resisted$/,'Damage $1 hero berkurang'],
     [/^(\d+) breaks$/,'$1 Break'],
     [/^([\d/]+) pts$/,'$1 poin'],
     [/^Wave (\d+\/3)$/,'Gelombang $1'],
@@ -40,6 +43,7 @@ window.SpireLocale=(()=>{
     [/^(.+ Lv\. \d+ → \d+)\. Costs (\d+) tomes\.$/,'$1. Biaya $2 Tome.'],
     [/^(.+ Lv\. \d+ → \d+)\. Farm tomes in Material \((\d+\/\d+)\)\.$/,'$1. Cari Tome di dungeon Material ($2).'],
     [/^No healer deployed\. Select (.+) at 20% HP before retrying\.$/,'Tim belum punya penyembuh. Pilih $1 dengan ambang 20% HP sebelum mencoba lagi.'],
+    [/^Christmas night lasts across all islands\. Select a hero in town to follow them\.$/,'Selama Natal, semua pulau selalu malam. Pilih hero di kota untuk mengikutinya.'],
     [/^Morning, day, dusk and night repeat every (\d+) minutes\. Select a hero in town to follow them\.$/,'Siklus pagi, siang, senja, dan malam berulang tiap $1 menit. Pilih hero di kota untuk mengikutinya.'],
     [/^Forge (.+) Epic gear\. Defeat (.+) on floor (\d+)\.$/,'Untuk menempa perlengkapan Epic $1. Kalahkan $2 di lantai $3.'],
     [/^Continue at (\d+)$/,'Lanjut di $1'],
@@ -50,12 +54,11 @@ window.SpireLocale=(()=>{
     [/^Tower F(\d+) cleared$/,'Menara F$1 selesai'],
     [/^City cap (\d+)/,'Batas kota $1'],
     [/^Not built → (.+)$/,'Belum dibangun → $1'],
-    [/^Recover 1 stamina every 5 minutes, up to (\d+)\. Each Daily attempt costs 20 stamina\.$/,'Pulih 1 stamina tiap 5 menit hingga $1. Tiap percobaan dungeon harian memakai 20 stamina.'],
+    [/^Recover 20 stamina every 5 minutes, up to (\d+)\. Each Daily attempt costs 20 stamina\.$/,'Pulih 20 stamina tiap 5 menit hingga $1. Tiap percobaan dungeon harian memakai 20 stamina.'],
     [/^Summoning (.+) again gives a fragment\. Spend ([\d /]+) fragments for R1–R5 respectively to gain \+1\.5% core stats per rank, up to \+7\.5%\. Rarity stays the same\.$/,'Summon $1 lagi memberi satu fragmen. Gunakan $2 fragmen berturut-turut untuk R1–R5. Statistik dasar naik 1,5% tiap peringkat, maksimal 7,5%. Kelangkaan tetap sama.'],
     [/^Use (\d+) fragments?$/,'Gunakan $1 fragmen'],
     [/^Shield all allies from 65% damage for ([\d.]+)s\.$/,'Lindungi semua sekutu dari 65% kerusakan selama $1 detik.'],
-    [/^Boost the highest-DPS teammate for 6s \(\+([\d.]+)% damage, \+10% basic attack speed\)\. Use estimated DPS before the first hit\.$/,'Perkuat rekan dengan DPS tertinggi selama 6 detik (+$1% kerusakan, +10% kecepatan serangan dasar). Sebelum serangan pertama, gunakan perkiraan DPS.'],
-    [/^4★ odds by pull: (.+)\. Singles and ×10 share both counters\. Heroes of the same rarity have equal odds\. Each 4★ hero has about a ([\d.]+)% chance on the next pull\. Duplicates give one hero fragment for Resonance or Hero Fusion\. Dismantle in Inventory for 3 shards per star\.$/,'Peluang 4★ berdasarkan urutan Summon: $1. Kedua hitungan berlaku bersama untuk Summon tunggal dan ×10. Peluang tiap hero dengan kelangkaan sama setara. Tiap hero 4★ berpeluang sekitar $2% pada Summon berikutnya. Duplikat memberi satu fragmen untuk Resonansi atau Fusi Hero. Urai di Tas untuk mendapat 3 Shard per bintang.'],
+    [/^Boost the highest-DPS teammate for ([\d.]+)s \(\+([\d.]+)% damage, \+10% basic attack speed\)\. Use estimated DPS before the first hit\.$/,'Perkuat rekan dengan DPS tertinggi selama $1 detik (+$2% kerusakan, +10% kecepatan serangan dasar). Sebelum serangan pertama, gunakan perkiraan DPS.'],
     [/^Floor (\d+)$/,'Lantai $1'],
     [/^Floors$/,'Lantai'],
     [/^Preview floor (\d+)$/,'Lihat lantai $1'],
@@ -70,7 +73,7 @@ window.SpireLocale=(()=>{
     [/^Move (.+) from Party (\d+) to Party (\d+)\?$/,'Pindahkan $1 dari Tim $2 ke Tim $3?'],
     [/^([\d,]+) power$/,'Kekuatan $1'],
     [/^([\d/]*\s*)Power ([\d,]+)$/,'$1Kekuatan $2'],
-    [/^Fatigue (\d+\/100)$/,'Kelelahan $1'],
+    [/^Fatigue (\d+\/100)$/,'Lelah $1'],
     [/^(.+) hero EXP$/,'$1 EXP hero'],
     [/^(.+) EXP per hero$/,'$1 EXP per hero'],
     [/^(.+) Necklace or Ring$/,'Kalung atau Cincin $1'],
@@ -87,6 +90,7 @@ window.SpireLocale=(()=>{
     [/^(\d+ \/ \d+) heroes$/,'$1 hero'],
     [/^Consume (\d+) fragments?$/,'Gunakan $1 fragmen'],
     [/^([\d/]+) fragments?$/,'$1 fragmen'],
+    [/^(.+) fragments$/,'Fragmen $1'],
     [/^(\w+) fragment$/,'Fragmen $1'],
     [/^(.+) EXP at Lv\. (\d+)$/,'$1 EXP di Lv. $2'],
     [/^(\d+) owned$/,'$1 dimiliki'],
@@ -95,7 +99,7 @@ window.SpireLocale=(()=>{
     [/^(\d+ \/ \d+) relics$/,'$1 relik'],
     [/^Hunt the (.+)$/,'Buru $1'],
     [/^Potions ×(\d+)$/,'Ramuan ×$1'],
-    [/^Tower fatigue \+(\d+)$/,'Kelelahan Menara +$1'],
+    [/^Tower fatigue \+(\d+)$/,'Lelah +$1'],
     [/^\+(\d+) Adventurer XP$/,'+$1 XP Petualang'],
     [/^\+(\d+) EXP per party hero below cap$/,'+$1 EXP per hero tim yang belum mencapai batas level'],
     [/^Used (\d+)$/,'Terpakai $1'],
@@ -107,7 +111,7 @@ window.SpireLocale=(()=>{
     [/^Find (\d+)$/,'Cari $1'],
     [/^Summon ×(\d+)$/,'Summon ×$1'],
     [/^(\d+) pulls? left$/,'$1 Summon lagi'],
-    [/^4★ chance next pull: (.+)\. Odds rise from pull 71\. Any 4★ resets this counter\.$/,'Peluang 4★ berikutnya $1. Peluang naik mulai Summon ke-71. Setiap 4★ mengulang hitungan ini.'],
+
     [/^Choose target for (.+)$/,'Pilih target untuk $1']
   ]
   function part(value){

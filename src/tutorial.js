@@ -1,15 +1,26 @@
 'use strict'
 // Change the id and highlights together when shipping a new release.
 const releaseNotes={
-  id:'roster-36-fusion-1',
+  id:'fallen-celestia-christmas-1',
   highlights:[
-    ['7 new heroes · 29 → 36','4★ Nerissa (Support) empowers your top damage dealer and heals the party. 3★ Renji (Assassin) finishes foes with Thousand Cuts.'],
-    ['Meet the Blackwake Pirates','Captain Drazek (3★ Warrior) leads Scarlett (2★ Archer), Boran (2★ Tank), Zarek (2★ Support) and Finn (1★ Assassin).'],
-    ['Hero Fusion','Turn spare fragments into EXP for any hero at no Gold cost. Preview the result before consuming them. 3★ and 4★ fragments start locked.'],
-    ['Hall of Fame','Open Ranks to see the Top 20. Tap a player to inspect their first party, equipment and battle stats.'],
-    ['Gear and crafting','Pick an item in Gear to choose who wears it. At the Blacksmith, equip your new gear or craft another copy.'],
-    ['Repeat Floor','After a Tower victory, replay the floor with the same formation and potions. Replay rewards and fatigue apply.'],
-    ['Battle visuals','See new sprites and ultimate animations for Nerissa, Alsar and Savyn.']
+    ["Chapter 7 · Fallen Celestia","Clear F60 to continue the story on F61–70. Take on new quests and fight your way to Azrael, the Fallen Archangel."],
+    ["Fallen Grace","Watch the golden feather. A fallen angel can shield or strengthen another enemy. Choose your first target carefully and save heavy attacks to break Azrael’s ward during Total Eclipse."],
+    ["Ascension A6 and Eclipse gear","Clear F65 to unlock A6 and choose an Eclipse weapon. Clear F70 to earn Eclipse Chest Armor and unlock Eclipse recipes at Blacksmith Lv.4."],
+    ["Christmas in Skybound","Open Events to claim Lumi’s gift of 500 Diamonds. Collect all eight gifts for 4,000 Diamonds in total. For the Ice Dragon gift, reach Dragon Hunt during the event, win or lose."],
+    ["Khun Phaen · 4★ Assassin","Khun Phaen blinks behind his target and summons a shadow that echoes his basic attacks for 4 seconds. His Ultimate targets the weakest enemy and refunds 50% Energy on a kill."],
+    ["Gear filters and bulk dismantling","Filter gear by class, slot, set, rarity or status. In Dismantle, tap Auto Select to add Normal, then Rare, then one Epic tier per tap. One copy of each recipe is kept. Review your selection before confirming."],
+    ["Support Skybound Spire","Settings now includes an optional QRIS donation. Donations give no in-game rewards or advantages."],
+    ["Guan Yu · First Divine hero","Guan Yu starts at 0.2% with soft pity up to 15%. At five Spirit, Guan Yu gains a dark jade aura for 10s. Guardian of Honor saves a teammate from a lethal hit once per battle."],
+    ["Ice Dragon Invasion","After Floor 60, open Invasion in the Tower lobby. Party 2 has 120 seconds to repel three waves. Party 1 then has 180 seconds to defeat Ice Dragon."],
+    ["Defend Skybound","Fight in a half-frozen city. Shield the marked hero before Shatter or interrupt it with Break. At 30% HP, Frozen Rage intensifies the blizzard and speeds up attacks."],
+    ["Invasion rewards","Win both battles for 1,500 Diamonds on your first clear and 500 on each later win. Party 2 earns one Unique armor piece and Party 1 earns one Unique Main Hand or Off Hand. Each win also has a 5% chance to drop a necklace or ring."],
+    ["Ice Dragon set","Collect six pieces to shorten Freeze by 15%. Watch the dragon shatter, the city thaw and your rewards appear. You can skip the entrance and victory scenes."],
+    ["Invasion attempts","Invasion uses no stamina or potions and adds no fatigue. A win or three losses starts a 15-minute cooldown. Retreating or closing the game counts as a loss. Each attempt starts at Wave 1."],
+    ["Hall of Fame · Ice Dragon","Race for the fastest combined time across both battles. Inspect both teams from a record run, including their gear and skills. Pauses and cutscenes do not count."],
+    ["More recruits · Gideon, Cassian & Pippa","4★ Gideon shields the team and draws enemy attacks. 4★ Cassian fights up close with Chain Lightning and Judgement. 3★ Pippa weakens enemy armor, heals allies and boosts attack speed."],
+    ["Tower and Daily Dungeons","Find Daily Dungeons in the Tower lobby. Recover 20 stamina every 5 minutes, up to 240. Tower fatigue now resets after 3 minutes of rest instead of 6."],
+    ["Auto potions","Potions are on by default when available. Choose a preferred potion and a 10% or 20% HP threshold, or turn them off. Heroes switch potions when supplies run out, with a limit of two doses per hero per stage."],
+    ["Battle reports","Scroll through Top DPS to see the whole party. After a boss fight, check how much damage each hero dealt to the boss."]
   ]
 }
 function showUpdateNotes(resume){
@@ -17,13 +28,22 @@ function showUpdateNotes(resume){
   page='updateNotes'
   panel('Update Notes',releaseNotes.highlights.map(([title,copy])=>
     '<section><h3>'+title+'</h3><p>'+copy+'</p></section>').join('')+action('Got it','close'))
-  p.seenUpdate=releaseNotes.id
-  save()
-  modal.addEventListener('close',resume,{once:true})
+  modal.addEventListener('close',()=>{
+    p.seenUpdate=releaseNotes.id
+    save()
+    resume()
+  },{once:true})
 }
 // Keep all checkpoints on this account. Replays deliberately have no checkpoint.
 const tutorial=(()=>{
   const t=p.tutorial??={legacy:true}
+  // Older saves used five scene indices, including two pre-battle previews.
+  if(t.story>=8&&!t.celestiaCast){
+    const floor=({9:63,10:65,12:70})[t.story]
+    t.story=floor?skyStory.sceneIndex(floor):null
+    t.celestiaCast={}
+    t.pos=0
+  }
   t.seen??={}
   t.levels??=[...p.city]
   const seen=t.seen
@@ -132,15 +152,24 @@ const tutorial=(()=>{
   function play(){
     const index=t.intro?0:t.story
     skyStory.play(index,()=>{
+      if(!index)t.prologueAnswer=t.answer
       t.intro=false;t.story=null;t.pos=t.answer=0
       if(!index&&!p.clear){t.route=true;formationFilter=-1;enterCity();walk()}
-      else if(index>1){t.home=index;home()}
+      else if(index>1&&index<8){t.home=index;home()}
       save()
     },(pos,answer)=>{t.pos=pos;t.answer=answer;save()},t.pos,t.answer)
   }
   function completed(won,s){
     if(t.off||s.dungeon>=0)return
     if(!won){t.loss=!seen.loss;return}
+    if(s.first&&s.celestia){
+      // Keep the speakers even if the player changes formation after the win.
+      t.celestiaCast??={}
+      t.celestiaCast[s.floor]=skyStory.speakers(s.floor,game.allies.map(h=>h.heroDefinitionId))
+      t.story=skyStory.sceneIndex(s.floor)
+      t.pos=0;t.answer=t.prologueAnswer??0
+      return
+    }
     if(s.first&&(s.floor===1||s.floor%10===0)){
       t.story=s.floor===1?1:1+s.floor/10
       t.pos=t.answer=0
@@ -175,7 +204,7 @@ const tutorial=(()=>{
     if(game&&!paused&&!game.result){lastTime=performance.now();frame=requestAnimationFrame(loop)}
   }
   function battle(g){
-    if(t.off||g.stage.dungeon>=0||g.time<.35)return false
+    if(t.off||g.stage.invasion||g.stage.dungeon>=0||g.time<.35)return false
     const f=g.stage.floor,boss=g.foes.find(m=>m.boss)
     function hint(key,target,title,body,label='Continue',tap=null){
       seen[key]=true;save()
@@ -303,7 +332,7 @@ const tutorial=(()=>{
       (p.clear>=10?btn('Show city expansion','learn city','gold'):'')+
       (!p.clear?btn('Practice first formation','learn walk','sub'):'')+
       '<h3>Story memories</h3><div class="lumiTopics">'+skyStory.titles.map((title,i)=>{
-        const floor=i?(i===1?1:(i-1)*10):0
+        const floor=i>=8?skyStory.celestia[i-8].floor:i?(i===1?1:(i-1)*10):0
         return btn(p.clear<floor?'Clear F'+floor:title,'learn replay '+i,'sub',p.clear<floor)
       }).join('')+'</div><h3>Lessons</h3><div class="lumiTopics">'+
       Object.entries(lessons).map(([key,[name]])=>btn(name,'learn lesson '+key,'sub')).join('')+
@@ -314,7 +343,7 @@ const tutorial=(()=>{
   function command(cmd,arg){
     if(cmd==='archive')return archive()
     if(cmd==='lesson')return teach(arg)
-    if(cmd==='replay')return skyStory.play(Number(arg),noop)
+    if(cmd==='replay')return skyStory.play(Number(arg),noop,null,0,t.prologueAnswer??0)
     if(cmd==='city'){enterCity();if(!cityTour(true))go('districts');return}
     if(cmd==='walk'){enterCity();formationFilter=-1;walk();return}
     if(cmd==='practice'){

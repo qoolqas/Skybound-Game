@@ -4,9 +4,9 @@ const assert=require('node:assert/strict')
 const {readFileSync,existsSync}=require('node:fs')
 const {join}=require('node:path')
 const code=['originals','roster','characters','tower','economy','model','combat'].map(name=>readFileSync(join(__dirname,'../src',name+'.js'),'utf8')).join('\n')
-const {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,
+const {seed,party,poolFor,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,
   createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,planFusion,fuseFragments,dismantleFragment,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}=new Function(code+
-  '\nreturn {seed,party,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,planFusion,fuseFragments,dismantleFragment,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}')()
+  '\nreturn {seed,party,poolFor,stageFor,Battle,complete,stats,definitions,originalDefinitions,summonedDefinitions,createInstance,grantHero,grantExperience,trainingCost,trainSkill,ascend,resonate,addFragments,planFusion,fuseFragments,dismantleFragment,progression,capFor,derivedStats,accountStore,decodeSave,equipItem}')()
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b)
 
 test('Every hero has a complete identity and a distinct line of dialogue',()=>{
@@ -18,12 +18,12 @@ test('Every hero has a complete identity and a distinct line of dialogue',()=>{
   }
   assert.equal(new Set(heroes.map(h=>h.line)).size,heroes.length)
 })
-test('Six originals, twelve Common Folk, eleven Mercenaries, two additional Veterans and five Elites',()=>{
+test('Six originals, twelve Common Folk, eleven Mercenaries, three additional Veterans, eight Elites and one Divine',()=>{
   assert.deepEqual(originalDefinitions.map(h=>[h.name,h.originStar]),
     [['Alden',3],['Lyra',3],['Kael',3],['Selene',3],['Aria',3],['Ren',3]])
-  assert.equal(Object.keys(definitions).length,36)
+  assert.equal(Object.keys(definitions).length,41)
   assert.deepEqual(summonedDefinitions.filter(h=>h.originStar===4).map(h=>[h.name,h.class,h.element]),
-    [['Lumien','Mage','Light'],['Arthur','Warrior','Light'],['Savyn','Warrior','Light'],['Alsar','Warrior','Gravity'],['Nerissa','Support','Water']])
+    [['Lumien','Mage','Light'],['Arthur','Warrior','Light'],['Savyn','Warrior','Light'],['Alsar','Warrior','Gravity'],['Nerissa','Support','Water'],['Gideon','Tank','Light'],['Cassian','Mage','Lightning'],['Khun Phaen','Assassin','Spirit']])
   const common=summonedDefinitions.filter(h=>h.originStar===1)
   const mercenaries=summonedDefinitions.filter(h=>h.originStar===2)
   assert.deepEqual(mercenaries.map(h=>h.name),'Garrick Sella Rovan Marek Silas Veyra Briska Tarek Scarlett Boran Zarek'.split(' '))
@@ -39,7 +39,8 @@ test('Star premiums scale core stats once and growth stays linear before Ascensi
     ['dain',475,31,12,1,.082,2],['rovan',485,32,13,1.15,.087,2],
     ['original-alden',490,32,13,1.32,.092,0],['original-selene',298,41,6,1.32,.092,0],
     ['elian',310,42,7,1.52,.097,0],['arthur',500,34,14,1.52,.097,0],['savyra',440,38,11,1.52,.097,0],['alsar',470,36,12,1.52,.097,0],
-    ['nerissa',345,24,10,1.52,.097,0]
+    ['nerissa',345,24,10,1.52,.097,0],['gideon',710,24,22,1.52,.097,0],['cassian',410,38,11,1.52,.097,0],['guanyu',500,36,14,1.75,.102,0],
+    ['khunphaen',375,36,10,1.52,.097,0]
   ]){
     const d=definitions[key],h=createInstance(key,0)
     for(const [level,ascensionRank] of [[1,0],[20,0],[45,5]]){
@@ -70,7 +71,7 @@ test('Power gaps survive class differences and identical Ashen gear',()=>{
         p.gear.push({role,slot,rarity:2,setId:'ashen',owner:null})
         assert.ok(equipItem(p,p.gear.length-1,h.instanceId))
       }
-      const tiers=groups[role]??=[[],[],[],[]]
+      const tiers=groups[role]??=[[],[],[],[],[]]
       tiers[originStar-1].push(stats(p,h.instanceId).power)
     }
     for(const [role,[common,mercenary,original,elite]] of Object.entries(groups)){
@@ -161,10 +162,10 @@ test('Resonance spends matching fragments and caps at R5 without changing rarity
   const p=seed(true),h=p.heroes[6],hp=derivedStats(definitions.brann,h).hp
   assert.equal(grantHero(p,'brann'),h)
   assert.equal(resonate(p,6),false)
-  addFragments(p,h,9)
+  addFragments(p,h,7)
   const shards=p.shards
   assert.equal(addFragments(p,h),1)
-  assert.equal(p.fragments.brann,10)
+  assert.equal(p.fragments.brann,8)
   assert.ok(dismantleFragment(p,6))
   assert.equal(p.shards,shards+3)
   assert.equal(resonate(p,7),false)
@@ -172,7 +173,7 @@ test('Resonance spends matching fragments and caps at R5 without changing rarity
     assert.ok(resonate(p,6))
     assert.equal(h.resonanceRank,i)
     close(derivedStats(definitions.brann,h).hp,hp*(1+.015*i))
-    assert.equal(p.fragments.brann,[8,7,5,3,0][i-1])
+    assert.equal(p.fragments.brann,[6,5,4,2,0][i-1])
   }
   assert.equal(resonate(p,6),false)
   assert.equal(h.ascensionRank,0)
@@ -237,7 +238,7 @@ test('Gear, owner replacement and eight slots change stats without touching any 
 test('All definitions resolve local card, preview and chibi assets',()=>{
   for(const h of Object.values(definitions)){
     const {card,preview,profile,battle}=h.assetReferences
-    if(h.skillReferences.ultimate.barrage)assert.ok(existsSync(join(__dirname,'..',battle.ultimate)))
+    if(h.skillReferences.ultimate.barrage||h.skillReferences.ultimate.avatar||h.skillReferences.ultimate.storm||h.skillReferences.ultimate.execution)assert.ok(existsSync(join(__dirname,'..',battle.ultimate)))
     const folder='assets/heroes/'+h.id+'/'
     assert.equal(battle.motion,folder+'motion.webp')
     assert.equal(battle.actions,folder+'actions.webp')
@@ -301,7 +302,10 @@ test('New hero active skills use the configured effects and correct source stat'
       continue
     }
     assert.ok(b.use(a.id))
-    if(a.role==='Support')assert.equal(a.healed,Math.min(100,a.healingPower*active.factor))
+    if(active.aegis){
+      assert.equal(b.shots.length,0)
+      assert.equal(a.aegisHp,Math.round(a.max*.1))
+    }else if(active.scaling==='healingPower')assert.equal(a.healed,Math.min(100,a.healingPower*active.factor))
     else{
       assert.equal(b.shots.length,active.hits*(a.name==='Selene'?3:1))
       close(b.shots[0].raw,a[active.scaling]*active.factor/active.hits)
@@ -355,6 +359,7 @@ test('Roadblock grants 8% max HP while Gate Brace keeps 14%, including Vanguard 
 
 function sirenBattle(){
   const p=seed()
+  p.autoBattle=false
   p.parties[0]=[grantHero(p,'nerissa').instanceId,6,7,null,null]
   const b=new Battle(p,{...stageFor(p,1),ids:[0,4,17,5]})
   const [h,a,c]=b.allies
@@ -462,18 +467,518 @@ test('Hymn scales the initial heal and four recovery ticks once each, without gr
   assert.equal(h.healed,242)
 })
 
-function lightBattle(key){
+test('Resonance grants free skill levels at R1, R3 and R4 without changing saved training',()=>{
+  const p=seed(),v=grantHero(p,'brann'),id=v.instanceId
+  p.parties[0]=[id,null,null,null,null]
+  v.skillLevels={active:15,ultimate:15,passive:15}
+  addFragments(p,v,7)
+  for(let rank=0;rank<=5;rank++){
+    if(rank)assert.ok(resonate(p,id))
+    const [h]=new Battle(p,stageFor(p,1)).allies
+    assert.deepEqual(h.skillLevels,{passive:rank>=1?16:15,active:rank>=3?16:15,ultimate:rank>=4?16:15})
+    assert.equal(trainingCost(v,'active'),null)
+  }
+  assert.deepEqual(decodeSave(JSON.stringify(p)).heroes[id].skillLevels,{active:15,ultimate:15,passive:15})
+})
+test('R5 changes only the intended skill for each Elite or Divine hero',()=>{
+  for(const def of Object.values(definitions)){
+    const p=seed(),v=grantHero(p,def.id)
+    p.parties[0]=[v.instanceId,null,null,null,null]
+    const kit=rank=>{
+      v.resonanceRank=rank
+      return new Battle(p,stageFor(p,1)).allies[0].skillReferences
+    }
+    const base=kit(4),max=kit(5)
+    assert.equal(base,def.skillReferences)
+    if(def.originStar<4)assert.equal(max,base)
+    else if(def.id==='guanyu')assert.equal(max.ultimate.awakeningSeconds,11)
+    else if(def.id==='khunphaen')assert.equal(max.active.phantom.echo,.55)
+    else if(def.id==='gideon')assert.equal(max.active.shieldTime,5.5)
+    else if(def.id==='nerissa')assert.equal(max.active.durationBuff,6.5)
+    else close(max.active.factor,base.active.factor*1.04)
+  }
+})
+test('R5 Guan Yu extends only the Awakening from Ultimate',()=>{
+  const {b,h}=lightBattle('guanyu',null,5)
+  b.awakenDragon(h)
+  close(h.awakenedUntil-b.time,10)
+  h.energy=h.energyCost
+  assert.ok(b.use(h.id,true))
+  b.step(3.02)
+  close(h.awakenedUntil-b.time,11)
+})
+function lightBattle(key,ally,rank=0){
   const p=seed()
-  p.parties[0]=[grantHero(p,key).instanceId,null,null,null,null]
+  p.autoBattle=false
+  p.parties[0]=[grantHero(p,key).instanceId,ally?grantHero(p,ally).instanceId:null,null,null,null]
+  p.heroes[p.parties[0][0]].resonanceRank=rank
   const b=new Battle(p,{...stageFor(p,1),ids:[1,1,1]})
   const [h]=b.allies
   h.x=450;h.y=400;h.crit=0;h.energy=100
   for(const [i,m] of b.foes.entries()){
     m.x=570+160*i;m.y=400;m.hp=m.max=5000
   }
-  for(const u of [h,...b.foes]){u.next=Infinity;u.speed=0}
+  for(const u of [...b.allies,...b.foes]){u.next=Infinity;u.speed=0}
   return {b,h}
 }
+test('Khun Phaen counts direct basic hits across targets, never dodges, skills or echoes',()=>{
+  const {b,h}=lightBattle('khunphaen'),[a,c]=b.foes
+  a.def=c.def=0
+  a.evasion=100
+  const hit=v=>b.impact({u:h,v,raw:100})
+  hit(a)
+  a.evasion=0
+  b.impact({u:h,v:a,raw:100,skill:true})
+  assert.equal(h.orbHits||0,0)
+  hit(a);hit(a);hit(c);hit(c)
+  assert.equal(h.total,580)
+  assert.equal(h.orbHits,4)
+  hit(c)
+  assert.equal(h.total,930)
+  assert.equal(b.events.filter(e=>e.kind==='spiritOrb').length,1)
+  assert.equal(h.orbHits,5)
+})
+test('Khun Phaen blinks behind the selected foe, evades for 3s and shadows basic hits for 4s',()=>{
+  const {b,h}=lightBattle('khunphaen'),target=b.foes[1]
+  h.order=target
+  target.def=0
+  const mp=h.mp
+  assert.ok(b.use(h.id))
+  assert.equal(h.mp,mp-30)
+  assert.equal(h.cd,5)
+  assert.equal(h.face,-1)
+  assert.ok(h.x>target.x)
+  b.step(.25)
+  assert.equal(h.total,Math.round(h.physicalAtk*3.5))
+  const total=h.total
+  b.roll=()=>20
+  const hp=h.hp
+  b.impact({u:target,v:h,raw:100})
+  assert.equal(h.hp,hp)
+  b.step(3)
+  b.impact({u:target,v:h,raw:100})
+  assert.ok(h.hp<hp)
+  b.impact({u:h,v:target,raw:100})
+  assert.equal(h.total,total+150)
+  b.step(1)
+  b.impact({u:h,v:target,raw:100})
+  assert.equal(h.total,total+250)
+  assert.equal(h.orbHits,2)
+})
+test('Khun Phaen on Auto closes a long gap at the arena edge and resumes basic attacks',()=>{
+  const {b,h}=lightBattle('khunphaen')
+  const target=b.foes[2]
+  target.x=1100
+  target.role='Support'
+  h.energy=0
+  h.next=.1
+  b.auto=true
+  b.autoCast()
+  assert.equal(h.target,target)
+  assert.ok(h.x<target.x&&h.x>=target.x-h.reach)
+  b.step(1)
+  assert.ok(h.orbHits>0)
+  assert.ok(h.total>0)
+})
+test('Khun Phaen executes once at range, scaling with missing HP and ignoring 35% of DEF',()=>{
+  const {b,h}=lightBattle('khunphaen'),target=b.foes[2]
+  target.hp=target.max/2
+  target.physicalDef=100
+  assert.ok(b.use(h.id,true))
+  assert.equal(b.shots[0].v,target)
+  b.step(.59)
+  assert.equal(h.total,0)
+  b.step(.1)
+  assert.equal(h.total,Math.round(h.physicalAtk*12*1.20*50/(50+65)))
+  assert.equal(h.energy,0)
+  assert.equal(b.events.filter(e=>e.kind==='hit').length,1)
+})
+test('Khun Phaen refunds half the energy only for his own lethal Soul Execution',()=>{
+  for(const stolen of [false,true]){
+    const {b,h}=lightBattle('khunphaen'),target=b.foes[0]
+    target.hp=1
+    b.auto=true
+    b.autoCast()
+    assert.equal(b.ultimates,1)
+    if(stolen)target.hp=0
+    b.step(.7)
+    assert.equal(h.energy,stolen?0:50)
+    assert.equal(b.kills,stolen?0:1)
+  }
+})
+test('Guan Yu on Auto uses both skills and still fights after the cut-in',()=>{
+  const {b,h}=lightBattle('guanyu')
+  b.auto=true;h.energy=h.energyCost;h.next=.1
+  b.step(1)
+  assert.equal(b.events.find(e=>e.wrath)?.compact,true)
+  b.step(9)
+  assert.ok(h.awakenedUntil>b.time)
+  assert.ok(h.turn>=2&&h.cd>5&&h.total>0)
+  assert.ok(!b.result)
+})
+test('Divine fragments are locked by default and give valid EXP in both fusion directions',()=>{
+  const p=seed(),id=grantHero(p,'guanyu').instanceId
+  p.fragments={guanyu:2,dain:2}
+  assert.equal(planFusion(p,6,{guanyu:1}),null)
+  assert.equal(planFusion(p,id,{dain:1}).exp,4)
+  p.fusionLocks={guanyu:false}
+  assert.ok(fuseFragments(p,6,{guanyu:1}))
+  assert.ok(p.heroes[6].level>=2)
+  const saved=decodeSave(JSON.stringify(p))
+  assert.equal(saved.fragments.guanyu,1)
+  assert.ok(resonate(saved,id))
+  assert.equal(saved.heroes[id].resonanceRank,1)
+  saved.heroes[id].ascensionRank=5
+  assert.equal(capFor(saved.heroes[id]),65)
+  const {battle,summonDragon}=definitions.guanyu.assetReferences
+  assert.equal(battle.qinglong,undefined)
+  for(const file of [battle.ultimate,summonDragon])assert.ok(existsSync(join(__dirname,'..',file)))
+})
+test('Guan Yu cleaves once per swing, builds Spirit once per group and echoes only after awakening',()=>{
+  const {b,h}=lightBattle('guanyu'),[a,side,far]=b.foes
+  assert.equal(h.originStar,5)
+  assert.equal(h.basicName,'Crescent Slash')
+  for(const foe of b.foes)foe.physicalDef=0
+  side.x=a.x+105
+  h.atk=h.physicalAtk=100
+  function swing(){
+    h.cast={v:a,name:h.basicName}
+    b.release(h)
+    b.step(.04)
+  }
+  swing()
+  assert.deepEqual([a.max-a.hp,side.max-side.hp,far.max-far.hp,h.spirit],[100,60,0,1])
+  swing()
+  const before=a.hp
+  swing()
+  assert.equal(before-a.hp,159)
+  assert.equal(h.spirit,3)
+  b.impact(b.makeStrike(a,h,1))
+  assert.equal(h.spirit,0)
+  assert.equal(h.awakenedUntil,b.time+10)
+  swing()
+  assert.ok(b.events.some(e=>e.kind==='jadeEcho'&&e.target===a))
+  const hp=a.hp
+  b.step(.21)
+  assert.equal(hp-a.hp,78)
+  assert.equal(h.spirit,0)
+  b.step(10)
+  assert.ok(h.awakenedUntil<=b.time)
+})
+test('Dragon Fang strikes once at the locked tip, awards two Spirit and respects stronger DEF breaks',()=>{
+  const {b,h}=lightBattle('guanyu'),[a,side,out]=b.foes
+  h.physicalAtk=100
+  h.order=a
+  side.exposedUntil=5
+  for(const foe of b.foes)foe.physicalDef=50
+  assert.ok(b.use(h.id))
+  b.step(.4)
+  assert.equal(a.hp,a.max)
+  // Move into the radius during the wind-up. A foe still in line but beyond it is safe.
+  side.x=a.x+90
+  out.x=a.x+205
+  b.step(.04)
+  assert.equal(h.spirit,2)
+  assert.deepEqual([a.max-a.hp,side.max-side.hp,out.max-out.hp],[306,324,0])
+  assert.ok(a.fangUntil>b.time)
+  assert.ok(!out.fangUntil)
+  b.step(6)
+  b.awakenDragon(h)
+  assert.ok(b.use(h.id))
+  const hp=a.hp
+  b.step(1)
+  assert.equal(hp-a.hp,542)
+  assert.equal(out.hp,out.max)
+  assert.equal(h.spirit,0)
+})
+test('Dragon Fang scales once per level and can miss if the target leaves the circle',()=>{
+  const {b,h}=lightBattle('guanyu'),[a]=b.foes
+  h.physicalAtk=100
+  h.skillLevels.active=2
+  assert.ok(b.use(h.id))
+  assert.equal(b.shots[0].fangArea.radius,105)
+  assert.equal(Math.round(b.shots[0].raw),605)
+  a.y+=130
+  b.step(1)
+  assert.equal(a.hp,a.max)
+  assert.equal(h.spirit,0)
+})
+test('Guardian of Honor cancels one lethal hit after shields, cannot save its owner and expires',()=>{
+  const {b,h}=lightBattle('guanyu','dain'),ally=b.allies[1],foe=b.foes[0]
+  ally.physicalDef=foe.crit=0
+  ally.hp=20
+  ally.aegisUntil=1;ally.aegisHp=30
+  b.damage(foe,ally,30,{})
+  assert.equal(h.honorUsed,false)
+  b.damage(foe,ally,500,{})
+  assert.equal(ally.hp,20)
+  assert.equal(ally.honorShield,Math.round(h.max*.2))
+  assert.ok(h.awakenedUntil>9)
+  b.damage(foe,ally,15,{})
+  assert.equal(ally.hp,20)
+  b.step(4.1)
+  b.damage(foe,ally,20,{})
+  assert.equal(ally.hp,0)
+  const solo=lightBattle('guanyu')
+  solo.b.damage(solo.b.foes[0],solo.h,100000,{})
+  assert.equal(solo.h.hp,0)
+})
+test('Wrath costs 100, protects the caster, ignores 30% DEF, sweeps all and respects boss stun immunity',()=>{
+  const {b,h}=lightBattle('guanyu'),[a,boss,last]=b.foes
+  h.order=a;h.physicalAtk=100
+  for(const m of b.foes)m.physicalDef=50
+  boss.boss=true;boss.wardUsed=true;boss.stagger=100
+  h.energy=99
+  assert.equal(b.use(h.id,true),false)
+  h.energy=100
+  assert.ok(b.use(h.id,true))
+  b.impact(b.makeStrike(a,h,500,{stun:2}))
+  b.damage(a,h,10000,{dot:true})
+  assert.deepEqual([h.hp,h.stun,h.energy],[h.max,0,0])
+  b.step(1.51)
+  assert.equal(a.hp,a.max)
+  b.step(.06)
+  assert.deepEqual([a.max-a.hp,boss.max-boss.hp],[235,0])
+  b.step(.65)
+  assert.equal(last.hp,last.max)
+  b.step(.06)
+  assert.deepEqual([a.max-a.hp,boss.max-boss.hp,last.max-last.hp],[706,471,471])
+  assert.equal(boss.stun,0)
+  assert.ok(last.stun>b.time)
+  b.step(.7)
+  assert.ok(h.wrathUntil>b.time)
+  b.step(.05)
+  assert.ok(h.awakenedUntil>b.time+9.9)
+  assert.equal(h.wrathUntil,0)
+})
+test('Pippa throws a single corrosive flask on Auto even with a healthy team',()=>{
+  const {b,h}=lightBattle('pippa')
+  assert.equal(h.originStar,3)
+  assert.ok(poolFor(seed(),3).some(hero=>hero.id==='pippa'))
+  assert.ok(h.ranged)
+  h.energy=0
+  b.autoCast()
+  assert.equal(b.shots.length,1)
+  const [shot]=b.shots
+  assert.ok(shot.travel)
+  assert.ok(!shot.v.exposedUntil)
+  b.step(.9)
+  assert.deepEqual(b.foes.filter(v=>v.exposedUntil>5),[shot.v])
+})
+test('Cocktail heals and grants 5% basic attack speed on release without a damage buff',()=>{
+  const {b,h}=lightBattle('pippa','arthur')
+  const ally=b.allies[1]
+  h.healingPower=10
+  for(const a of b.allies)a.hp-=100
+  assert.ok(b.use(h.id,true))
+  b.step(.95)
+  assert.equal(h.healed,0)
+  assert.ok(!ally.hasteUntil)
+  b.step(.1)
+  assert.equal(h.healed,140)
+  for(const a of b.allies){
+    assert.equal(a.hp,a.max-30)
+    assert.equal(a.hasteBonus,.05)
+    assert.ok(Math.abs(a.hasteUntil-5)<.04)
+    assert.ok(!a.buff)
+  }
+  b.step(4.1)
+  assert.ok(ally.hasteUntil<b.time)
+  assert.equal(h.healed,140)
+})
+test('Cassian is a melee Mage. Chain Lightning resolves A-A-A, A-B-A or A-B-C at impact',()=>{
+  for(const [count,path] of [[1,[0,0,0]],[2,[0,1,0]],[3,[0,1,2]]]){
+    for(const [level,scale] of [[1,1],[5,1.4],[15,2.4]]){
+      const {b,h}=lightBattle('cassian')
+      b.foes.length=count
+      assert.equal(h.ranged,false)
+      assert.equal(h.role,'Mage')
+      h.magicAtk=100;h.skillLevels.active=level
+      for(const v of b.foes){v.magicDef=0;v.physicalDef=999}
+      h.x=90
+      assert.equal(b.use(h.id),false)
+      assert.equal(b.use(h.id,true),false)
+      h.x=450
+      assert.ok(b.use(h.id))
+      assert.equal(h.cd,7)
+      assert.equal(h.mp,25)
+      b.step(.62)
+      const hits=b.events.filter(e=>e.kind==='hit')
+      assert.deepEqual(hits.map(e=>b.foes.indexOf(e.unit)),path)
+      for(const e of hits)assert.equal(e.n,Math.round(170*scale))
+      assert.ok(b.foes.every(v=>!v.shock&&!v.stun))
+      assert.equal(b.events.filter(e=>e.repeat).length,count===1?2:0)
+    }
+  }
+})
+test('Chain Lightning follows focus and redirects after a kill',()=>{
+  const {b,h}=lightBattle('cassian'),[a,boss,c]=b.foes
+  boss.x=570;boss.hp=1;a.x=690;c.hp=0
+  b.focusOn(h,boss)
+  assert.ok(b.use(h.id))
+  b.step(.7)
+  assert.equal(boss.hp,0)
+  assert.deepEqual(b.events.filter(e=>e.kind==='hit').map(e=>e.unit.slot),[1,0,0])
+})
+test('Cassian starts with half energy and Guan Yu needs 100',()=>{
+  const p=seed()
+  p.parties[0]=[grantHero(p,'cassian').instanceId,grantHero(p,'guanyu').instanceId,null,null,null,null]
+  const b=new Battle(p,stageFor(p,60))
+  assert.deepEqual(b.allies.map(h=>[h.energy,h.energyCost]),[[50,100],[0,100]])
+})
+test('Static Charge discharges only after three basic hits per foe, including the original target',()=>{
+  const {b,h}=lightBattle('cassian'),[a,near,far]=b.foes
+  h.magicAtk=h.atk=100
+  near.x=a.x+125
+  for(const v of b.foes)v.magicDef=0
+  for(const v of [a,near,a,a])b.impact(b.makeStrike(h,v,1))
+  assert.equal(a.shock,0)
+  assert.equal(near.shock,1)
+  assert.deepEqual(b.foes.map(v=>v.max-v.hp),[450,250,0])
+  assert.equal(b.events.filter(e=>e.kind==='discharge').length,1)
+})
+test('Judgement samples radius each pulse, ends with a non-boss stun and scales once per hit',()=>{
+  for(const [level,scale] of [[1,1],[5,1.4],[15,2.4]]){
+    const {b,h}=lightBattle('cassian'),[front,boss,late]=b.foes
+    h.magicAtk=100;h.skillLevels.ultimate=level
+    boss.boss=boss.wardUsed=true
+    for(const v of b.foes)v.magicDef=0
+    assert.ok(b.use(h.id,true))
+    assert.equal(h.energy,0)
+    b.step(1.19)
+    assert.equal(h.total,0)
+    b.step(1.91)
+    const damage=8*Math.round(100*scale)
+    assert.deepEqual(b.foes.map(v=>v.max-v.hp),[damage,damage,0])
+    assert.equal(front.stun,0)
+    late.x=h.x-230
+    b.step(.25)
+    const final=Math.round(400*scale)
+    assert.deepEqual(b.foes.map(v=>v.max-v.hp),[damage+final,damage+final,final])
+    assert.ok(front.stun>b.time&&late.stun>b.time)
+    assert.equal(boss.stun,0)
+    assert.equal(b.use(h.id),false)
+    b.step(.7)
+    assert.ok(b.use(h.id))
+  }
+})
+test('Judgement resists control, reduces incoming damage and stops on KO',()=>{
+  const {b,h}=lightBattle('cassian','arthur'),[v]=b.foes
+  h.physicalDef=0
+  v.crit=0
+  assert.ok(b.use(h.id,true))
+  b.impact({u:v,v:h,raw:100,stun:2,slow:true})
+  assert.equal(h.max-h.hp,30)
+  assert.equal(h.stun,0)
+  assert.equal(h.slowUntil,0)
+  b.step(1.3)
+  assert.ok(h.total>0)
+  const damage=h.total
+  b.damage(v,h,10000,{})
+  b.step(3)
+  assert.ok(b.time>4&&!b.result)
+  assert.equal(h.hp,0)
+  assert.equal(h.total,damage)
+})
+test('Gideon shields living allies, refreshes without stacking and doubles Holy Aegis during Divine Avatar',()=>{
+  for(const [level,percent] of [[1,10],[5,11.2],[15,14.2]]){
+    const p=seed(),id=grantHero(p,'gideon').instanceId
+    p.heroes[id].skillLevels.active=level
+    p.parties[0]=[id,6,7,null,null]
+    const b=new Battle(p,stageFor(p,1)),[h,a,dead]=b.allies
+    dead.hp=0
+    const base=h.max*percent/100*1.04
+    assert.ok(b.use(id))
+    assert.equal(h.mp,30)
+    assert.equal(h.cd,10)
+    assert.equal(h.aegisHp,Math.round(base))
+    assert.equal(a.aegisHp,h.aegisHp)
+    assert.equal(dead.aegisHp,undefined)
+    b.damage(b.foes[0],a,50,{})
+    assert.ok(a.aegisHp<h.aegisHp&&a.hp===a.max)
+    b.time=1;h.energy=h.energyCost
+    assert.ok(b.use(id,true))
+    b.time=2
+    assert.ok(b.use(id))
+    assert.equal(a.aegisHp,Math.round(2*base))
+    b.time=7
+    b.damage(b.foes[0],a,50,{})
+    assert.ok(a.hp<a.max)
+  }
+})
+test('Sacred Resolve counts direct hits, restores HP and challenges only nearby enemies',()=>{
+  const {b,h}=lightBattle('gideon'),[near,,far]=b.foes
+  h.hp-=200
+  b.damage(near,h,1,{dot:true})
+  for(let i=0;i<4;i++)b.damage(near,h,1,{})
+  assert.equal(h.healed,0)
+  b.damage(near,h,1,{})
+  b.planDefense()
+  assert.equal(h.healed,Math.round(h.max*.04))
+  assert.equal(near.challengedUntil,2)
+  assert.equal(near.focus,h)
+  assert.equal(far.challengedUntil,undefined)
+  assert.equal(h.resolveHits,0)
+})
+test('Divine Avatar blocks damage and control, speeds up attacks, then expires at eight seconds',()=>{
+  const {b,h}=lightBattle('gideon'),[v]=b.foes
+  h.slowUntil=2
+  assert.ok(b.use(h.id,true))
+  h.next=5
+  b.step(1.001)
+  close(h.next,4.7)
+  b.impact({u:v,v:h,raw:900,stun:3,slow:true})
+  b.damage(v,h,9999,{dot:true})
+  b.damage(v,h,9999,{pulse:true})
+  assert.equal(h.hp,h.max)
+  assert.equal(h.stun,0)
+  assert.equal(h.slowUntil,0)
+  assert.equal(h.energy,0)
+  assert.equal(h.blocked,0)
+  b.time=8
+  b.damage(v,h,90,{})
+  assert.ok(h.hp<h.max&&h.energy>0)
+  h.cast={v};b.release(h)
+  assert.equal(b.shots.length,1)
+  close(b.shots[0].raw,h.atk)
+})
+test('Gideon on Auto transforms from zero energy, recasts Holy Aegis and resumes charging after expiry',()=>{
+  const p=seed(),id=grantHero(p,'gideon').instanceId
+  p.parties[0]=[id,null,null,null,null]
+  p.autoBattle=true
+  const b=new Battle(p,{...stageFor(p,1),ids:[1,1]}),[h]=b.allies
+  for(const foe of b.foes)Object.assign(foe,{hp:50000,max:50000,atk:1})
+  assert.equal(h.energy,0)
+  let shield=false,third=false
+  for(let i=0;i<60*45&&!b.result;i++){
+    b.tick()
+    if(h.avatarUntil>b.time){
+      if(h.aegisUntil>b.time&&h.aegisHp===Math.round(h.max*.2))shield=true
+      if(b.events.some(e=>e.third))third=true
+    }else if(h.avatarUntil&&h.energy>0)break
+  }
+  assert.ok(shield&&third)
+  assert.ok(h.avatarUntil<=b.time&&h.energy>0)
+})
+test('Divine Avatar quadruples nearby basic damage and scales only the extra third strike with training',()=>{
+  for(const [level,scale] of [[1,1],[5,1.4],[15,2.4]]){
+    const {b,h}=lightBattle('gideon'),[v,side,far]=b.foes
+    side.x=v.x+120
+    h.skillLevels.ultimate=level
+    assert.ok(b.use(h.id,true))
+    for(let n=1;n<=3;n++){
+      b.time=n*1.5
+      h.cast={v};b.release(h)
+      assert.deepEqual(b.shots.map(s=>s.v),n===3?[v,v,side,side]:[v,side])
+      for(const s of b.shots)close(s.raw,s.ult?h.physicalAtk*1.5*scale:h.atk*4)
+      b.step(.25)
+    }
+    assert.equal(h.energy,0)
+    assert.ok(v.hp===side.hp&&side.hp<side.max)
+    assert.equal(far.hp,far.max)
+    assert.equal(b.events.filter(e=>e.third).length,1)
+  }
+})
 test('Gravitational Cleave sweeps the front, pulls toward the aim point and never moves a boss',()=>{
   for(const boss of [false,true]){
     const {b,h}=lightBattle('alsar'),[front,side,behind]=b.foes
@@ -843,6 +1348,7 @@ test('Every 1★ and 2★ ultimate hits its intended targets, including repeated
 })
 function pirateBattle(id){
   const p=seed(),hero=grantHero(p,id)
+  p.autoBattle=false
   p.parties[0]=[hero.instanceId,null,null,null,null]
   const b=new Battle(p,stageFor(p,7)),[h]=b.allies,[target]=b.foes
   for(const u of [h,...b.foes])Object.assign(u,{speed:0,next:Infinity,hp:10000,max:10000})

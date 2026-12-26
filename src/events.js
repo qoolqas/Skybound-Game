@@ -8,11 +8,30 @@ function recordLogin(p){
     e.date=p.date
     e.days++
   }
+  if(christmasCapital&&!e.christmas2026){
+    const {wins=0,kills=0,ultimates=0}=questLog(p).total
+    e.christmas2026={wins,kills,ultimates}
+  }
   e.equipped=Math.max(e.equipped||0,p.gear.filter(g=>g.owner!=null).length)
 }
 function eventRows(p,tab){
   const e=p.events
   if(tab==='login')return loginPrizes.map((prize,i)=>['day'+i,eventText('Day ','Hari ')+(i+1),e.days,i+1,prize])
+  if(tab==='christmas'){
+    const start=e.christmas2026,total=questLog(p).total
+    if(!christmasCapital||!start)return []
+    const progress=key=>Math.max(0,(total[key]||0)-start[key])
+    const clear=(n,gems)=>['xmas26Floor'+n,eventText('Clear floor ','Tuntaskan lantai ')+n,p.clear,n,{gems},'challenge']
+    return [
+      ['xmas26Gift',eventText('A gift from Lumi','Kado dari Lumi'),1,1,{gems:500}],
+      ['xmas26Kills',eventText('Defeat enemies','Kalahkan musuh'),progress('kills'),25,{gems:100},'challenge'],
+      ['xmas26Ult',eventText('Use Ultimates','Gunakan Ultimate'),progress('ultimates'),10,{gems:200},'challenge'],
+      ['xmas26Wins',eventText('Win battles','Menangkan pertarungan'),progress('wins'),5,{gems:200},'challenge'],
+      clear(60,500),
+      ['xmas26Dragon',eventText('Fight the Ice Dragon','Lawan Ice Dragon'),Number(!!start.hunt),1,{gems:500},p.clear>=60?'invasion':'challenge'],
+      clear(61,500),clear(70,1500)
+    ]
+  }
   const floor=(n,prize)=>['floor'+n,'Clear floor '+n,p.clear,n,prize,'challenge']
   return [
     floor(1,'gift'),
@@ -42,15 +61,20 @@ function prizeLabel(prize){
 let eventTab='journey'
 function showEvents(tab){
   page='events'
-  eventTab=tab==='login'?'login':'journey'
+  const labels={journey:eventText('Beginner Journey','Perjalanan Pemula'),login:eventText('Daily login','Login harian')}
+  if(christmasCapital)labels.christmas=eventText('Christmas','Natal')
+  eventTab=Object.hasOwn(labels,tab)?tab:'journey'
+  const christmas=eventTab==='christmas'
   const login=eventTab==='login',rows=eventRows(p,eventTab)
   const done=rows.filter(row=>eventClaimed(p,row)).length
-  const tabs=['journey','login'].map((key,i)=>btn(i?eventText('Daily login','Login harian'):eventText('Beginner Journey','Perjalanan Pemula'),'events '+key,
+  const tabs=Object.entries(labels).map(([key,label])=>btn(label,'events '+key,
     (key===eventTab?'gold':'sub')+(eventReady(p,key)?' dot':''))).join('')
-  panel('Event','<div class="eventTabs">'+tabs+'</div><section class="eventIntro">'+
-    heading(login?eventText('Days played','Hari bermain'):eventText('Rewards claimed','Hadiah diambil'),(login?p.events.days:done)+' / '+rows.length)+
+  const artwork=christmas?'<img class="eventArt" src="assets/christmas-event.webp" width="1440" height="480" alt="'+
+    eventText('Alden, Nerissa, Lumi and Aria celebrate Christmas','Alden, Nerissa, Lumi, dan Aria merayakan Natal')+'">':''
+  panel('Event','<div class="eventTabs">'+tabs+'</div>'+artwork+'<section class="eventIntro">'+
+    heading(christmas?eventText('Christmas gifts claimed','Kado Natal diambil'):login?eventText('Days played','Hari bermain'):eventText('Rewards claimed','Hadiah diambil'),(login?p.events.days:done)+' / '+rows.length)+
     bar(100*(login?p.events.days:done)/rows.length)+
-    '<p>'+(login?eventText('Missed days never reset progress. Claim unlocked rewards anytime.','Absen sehari tidak mengulang progres. Hadiah yang terbuka bisa diambil kapan saja.'):
+    '<p>'+(christmas?eventText('Invasion opens after F60. Reach Dragon Hunt during the event to earn the gift, win or lose.','Invasion terbuka setelah F60. Masuk ke fase Dragon Hunt selama event untuk mendapat kado, menang atau kalah.'):login?eventText('Missed days never reset progress. Claim unlocked rewards anytime.','Absen sehari tidak mengulang progres. Hadiah yang terbuka bisa diambil kapan saja.'):
     eventText('Clear F10 to choose a 3★ hero. Duplicates give one fragment.','Tuntaskan F10 untuk memilih hero 3★. Hero duplikat memberi satu fragmen.'))+'</p></section>'+
     rows.map(row=>{
       const [key,title,value,target,prize,route]=row,claimed=eventClaimed(p,row),ready=value>=target
@@ -87,7 +111,9 @@ function claimEvent(key,choice){
   else return
   p.events.claimed.push(key)
   save()
+  const scroll=eventTab==='christmas'?modal.querySelector('.body').scrollTop:0
   showEvents(eventTab)
+  if(scroll)modal.querySelector('.body').scrollTop=scroll
   celebrate(message)
 }
 function welcomePrompt(){

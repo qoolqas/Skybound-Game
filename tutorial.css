@@ -48,3 +48,24 @@ body:has(.coach,#skyStory[open]) #lumi,#modal:has(.coach) .lumiPortrait{visibili
  .coach{font-size:13px;padding-block:9px}
 }
 @media(prefers-reduced-motion:reduce){#skyStory .actor{transition:none}}
+
+/* Fallen Celestia uses the battle idle frames around Lumi. */
+#skyStory .storyParty{display:flex;align-items:flex-end;justify-content:center;container-type:size;padding-bottom:2%}
+#skyStory .storyMember{position:relative;width:min(32%,72cqh,285px);text-align:center;filter:none;transform:none}
+#skyStory .storyMember::before{content:"";position:absolute;inset:auto 9% 20px;height:13%;background:radial-gradient(ellipse,#10122ad9,transparent 70%)}
+#skyStory .storyMember.lit::before{background:radial-gradient(ellipse,#fff9be,#ffcb5e80 40%,transparent 70%)}
+#skyStory .storyChibi,#skyStory .storyMember img{display:block;aspect-ratio:340/256;width:100%;object-fit:contain;filter:brightness(.74) saturate(.72) drop-shadow(0 3px 4px #080923aa)}
+#skyStory .storyChibi{background-size:600% 200%;background-position:left bottom;background-repeat:no-repeat}
+#skyStory .storyMember:last-child .storyChibi{scale:-1 1}
+#skyStory .storyMember.lit>:first-child{filter:drop-shadow(0 0 9px #ffefaecc);transform:translateY(-4%)}
+#skyStory .storyMember b{position:relative;display:inline-block;font-size:clamp(11px,1.6vw,16px);padding:3px 10px;border-radius:20px;color:#e1e8ff;background:#081634db;border:1px solid #dedaf866}
+#skyStory .storyMember.lit b{color:#302340;background:linear-gradient(#fff3c3,#f4c365);border-color:#fff5c6}
+@keyframes storyTalk{50%{transform:translateY(-9%)}}
+@media(prefers-reduced-motion:no-preference){
+ #skyStory .storyMember.lit>:first-child{animation:storyTalk .55s ease-in-out infinite}
+}
+@media(max-width:610px) and (min-height:501px){
+ #skyStory .storyParty{padding-bottom:5%}
+ #skyStory .storyMember{width:47%}
+ #skyStory .storyMember:nth-child(2):not(:last-child){position:absolute;bottom:41%;width:min(53%,44cqh)}
+}

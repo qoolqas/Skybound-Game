@@ -41,8 +41,8 @@ const residents=new Map()
 let followId=null,night=false
 const cityCycleMinutes=12
 const cityMinuteMs=cityCycleMinutes*60000/1440
-function updateLight(now=Date.now()){
-  const minutes=Math.floor(now/cityMinuteMs)%1440
+function updateLight(now=Date.now(),christmas=christmasCapital){
+  const minutes=christmas?22*60:Math.floor(now/cityMinuteMs)%1440
   const hour=minutes/60
   night=hour<5||hour>=20
   const phase=night?'Night':hour<10?'Morning':hour<16?'Day':'Dusk'

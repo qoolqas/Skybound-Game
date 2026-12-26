@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fallen Celestia · Animasi monster</title>
+<style>
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 50% 0,#25203d,#0b0c18 75%);color:#f6eddc;margin:0;min-height:100vh;font:15px system-ui}
+main{width:min(1080px,96%);margin:auto;padding:22px 0}
+header,nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+small{letter-spacing:.22em;font-size:11px;color:#eac587;font-weight:700}
+h1{font:normal clamp(26px,4vw,38px) Georgia;margin:3px 0}
+button,select{font:inherit;color:inherit;background:#222238;border:1px solid #635978;padding:8px 14px;border-radius:8px;cursor:pointer}
+button:hover{background:#393252}
+canvas{width:100%;display:block;margin:10px auto}
+input{accent-color:#f1c07a;flex:1;min-width:90px}
+output{min-width:134px;color:#ffd491}
+label{cursor:pointer}
+footer{color:#bdb7d4;font-size:13px;margin-top:14px}
+@media(max-width:620px){main{max-width:510px} nav{gap:7px;font-size:13px}button,select{padding:7px 9px}}
+</style>
+<main>
+<header><div><small>SKYBOUND SPIRE　/　61–70</small><h1>Fallen Celestia</h1></div>
+<nav><select id="mode" aria-label="Gerakan"><option>Semua gerakan</option></select><button id="play">Jeda</button>
+<select id="speed" aria-label="Kecepatan"><option value=".35">0,35×</option><option value=".6">0,6×</option><option selected value="1">1×</option></select>
+<label><input id="fx" type="checkbox" checked> Efek</label>
+<label><input id="small" type="checkbox"> Skala battle</label></nav></header>
+<canvas id="art" aria-label="Animasi buff Guardian, tebasan Paladin, serbuan Executioner, tembakan Valkyrie, ultimate Seraph dan heal Priestess"></canvas>
+<nav><button id="back" aria-label="Pose sebelumnya">‹</button><input id="scrub" type="range" min="0" max="1" value="0" aria-label="Waktu animasi"><button id="next" aria-label="Pose berikutnya">›</button><output id="phase"></output></nav>
+<footer>Pilih gerakan untuk memutarnya berulang kali. Geser waktu atau gunakan tombol panah untuk memeriksa setiap pose. Timing skill di battle bisa berbeda.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const canvas=$('art'),c=canvas.getContext('2d'),pi=Math.PI
+// The first twelve cells match the standard enemy atlas. Skills use a separate row.
+const units=[
+ ['guardian','Fallen Guardian','Tank','Wingwall','#eec272'],
+ ['paladin','Corrupted Paladin','Warrior','Sundering Cleave','#ed9481'],
+ ['executioner','Blackwing Executioner','Assassin','Dusk Ambush','#fc83be'],
+ ['valkyrie','Fallen Valkyrie','Archer','Piercing Volley','#ffbe81'],
+ ['seraph','Eclipse Seraph','Mage','Totality','#cb95ff'],
+ ['priestess','Corrupted Priestess','Support','Last Prayer','#78e7cd'],
+]
+const clips=[
+  ['Idle',[[4,600]]],
+  ['Gerak',Array.from({length:12},(_,k)=>[k%4,110])],
+  ['Serangan',[[4,160],[5,280],[6,170],[7,190],[4,220]]],
+  ['Bertahan',[[9,500],[4,220]]],
+  ['Terkena hit',[[10,220],[4,260]]],
+  ['Skill',[[8,260],[12,330],[13,540],[14,340],[15,370],[4,360]]],
+  ['Tumbang',[[10,180],[11,840]]]
+]
+let t=0,run=!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0,cols
+const frames=units.map(([name])=>['','-special'].map(tag=>{
+  const img=new Image()
+  img.src='../../assets/monsters/celestia/'+name+tag+'.webp'
+  return img
+}))
+let sequence=[],marks=[],duration=0
+function selectClip(){
+  const id=$('mode').selectedIndex
+  sequence=[];marks=[];duration=0
+  clips.forEach(([label,list],index)=>{
+    if(id&&index!==id-1)return
+    for(const [cell,ms] of list){
+      marks.push(duration)
+      sequence.push({label,cell,ms})
+      duration+=ms
+    }
+  })
+  $('scrub').max=duration-1
+  t=0;previous=''
+}
+for(const [title] of clips)$('mode').add(new Option(title))
+$('mode').onchange=selectClip
+function layout(){
+  previous=''
+  cols=innerWidth<=620?2:3
+  canvas.width=cols*320*2;canvas.height=6/cols*298*2
+  c.scale(2,2);c.imageSmoothingQuality='high'
+}
+function circle(x,y,r,color,line=0){
+  c.beginPath();c.arc(x,y,r,0,2*pi)
+  if(line){c.lineWidth=line;c.strokeStyle=color;c.stroke()}else{c.fillStyle=color;c.fill()}
+}
+function light(x,y,r,col){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,'#ffffffed');g.addColorStop(.3,col+'a0');g.addColorStop(1,col+'00');circle(x,y,r,g)
+}
+function effect(i,f,color){
+  c.save();c.globalCompositeOperation='lighter'
+  c.globalAlpha=Math.min(.79,5*f,1.35*(1-f));c.shadowColor=color;c.shadowBlur=7
+  c.lineCap='round';c.strokeStyle=color;c.lineWidth=3
+  if(i===0){
+    for(const r of [86,94]){c.beginPath();c.arc(6,-87,r+f*18,pi*.66,pi*1.34);c.stroke()}
+    light(-93,-90,29,color)
+  }else if(i===1||i===2){
+    c.lineWidth=3.5
+    for(let j=0;j<=(i===2?1:0);j++){
+      c.beginPath()
+      if(i===1){c.moveTo(53,-188);c.quadraticCurveTo(-118,-155,-136,-10)}
+      else{c.moveTo(-28,-37-6*j);c.quadraticCurveTo(-92,-46-33*j,-146,-122+105*j)}
+      c.stroke()
+    }
+  }else if(i===3){
+    const x=-96-211*f
+    c.beginPath();c.moveTo(-70,-92);c.lineTo(x,-92-39*f);c.stroke();light(x,-92-39*f,22,color)
+  }else if(i===4){
+    const x=-69-f*89;circle(x,-90,18+f*35,color,2);light(x,-90,41+f*42,color)
+    c.globalCompositeOperation='source-over';circle(x,-90,10+f*24,'#2b0747')
+  }else{
+    for(let j=0;j<7;j++){
+      const x=-116+j*35, y=-13-140*((f+j*.37)%1)
+      c.fillStyle='#aaffea';c.fillRect(x-6,y-1.4,12,3);c.fillRect(x-1.5,y-6,3,12)
+    }
+    light(-102,-145,47,color)
+  }
+  c.restore()
+}
+function draw(time){
+  const step=marks.findLastIndex(v=>time>=v)
+  const {cell,ms,label}=sequence[step],age=time-marks[step],f=age/ms
+  const caption=cell>=12?['Antisipasi','Persiapan','Pelepasan','Pemulihan'][cell-12]:label
+  $('phase').textContent=caption
+  $('scrub').value=time
+  c.clearRect(0,0,canvas.width,canvas.height)
+  units.forEach(([,name,role,skill,col],i)=>{
+    c.save();c.translate(i%cols*320,Math.floor(i/cols)*298)
+    c.beginPath();c.roundRect(5,5,310,288,17);c.fillStyle='#17172a';c.fill()
+    c.strokeStyle=col+'60';c.lineWidth=1;c.stroke();c.clip()
+    const bg=c.createRadialGradient(160,135,5,160,135,159)
+    bg.addColorStop(0,col+'50');bg.addColorStop(1,col+'00');c.fillStyle=bg;c.fillRect(0,0,320,298)
+    c.textAlign='center';c.fillStyle=col;c.font='bold 11px Arial';c.letterSpacing='2px';c.fillText(role.toUpperCase(),160,26)
+    c.letterSpacing='0px';c.fillStyle='#fff4da';c.font='bold 21px Georgia';c.fillText(name,160,252)
+    c.fillStyle=col;c.font='15px Arial';c.fillText(label==='Skill'?skill:caption,160,276)
+    c.translate(160,222);const z=$('small').checked ? .61 : 1;c.scale(z,z)
+    c.fillStyle='#08061288';c.beginPath();c.ellipse(0,0,69,8,0,0,pi*2);c.fill()
+    const moving=cell<4,dead=cell===11
+    const float=i===4&&!dead?5+3*Math.sin(time*.006):0
+    const bob=moving?4*Math.sin(f*pi):cell===4?1.5*(1-Math.cos(2*pi*f)):0
+    const slide=cell===6?(i<3?-9:-5)*(1-f):cell===10?9*(1-f):cell===14&&i===2?-9*(1-f):0
+    const size=[.85,.81,.86,.815,.81,.845][i]
+    const k=cell%12
+    c.save()
+    if(dead)c.globalAlpha=Math.min(1,(1-f)*3)
+    c.translate(slide,-float-bob)
+    c.drawImage(frames[i][Number(cell>=12)],k%4*340,Math.floor(k/4)*288,340,288,
+      -170*size,-276*size,340*size,288*size)
+    c.restore()
+    if($('fx').checked){
+      if(cell===13)light(...[[-56,-110],[73,-146],[78,-49],[-77,-121],[-27,-138],[-64,-158]][i],12+10*f,col)
+      if(cell===14||cell===15&&age<140)effect(i,(age+(cell===15?340:0))/480,col)
+      if(cell===6||cell===7){
+        const a=(age+(cell===7?170:0))/360
+        c.save();c.globalAlpha=Math.sin(a*pi)
+        if(i<3){
+          c.strokeStyle=col;c.lineWidth=3
+          c.beginPath();c.arc(-46,-76,62,pi*.78,pi*(.8+.6*a));c.stroke()
+        }else{
+          const x=-65-170*a
+          c.strokeStyle=col;c.lineWidth=3
+          c.beginPath();c.moveTo(x+34,-76);c.lineTo(x,-76);c.stroke()
+          light(x,-76,i===3?9:18,col)
+        }
+        c.restore()
+      }
+      if(cell===10)light(-32,-78,32*(1-f),col)
+    }
+    c.restore()
+  })
+}
+function toggle(value){run=value;$('play').textContent=run?'Jeda':'Putar'}
+function seek(v){toggle(false);t=v;draw(t)}
+function change(n){seek(marks[(marks.findLastIndex(v=>v<=t)+n+marks.length)%marks.length])}
+$('play').onclick=()=>toggle(!run)
+$('scrub').oninput=e=>seek(+e.target.value)
+$('back').onclick=()=>change(-1);$('next').onclick=()=>change(1)
+onkeydown=e=>{if(e.target.tagName==="SELECT")return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();change(e.key==='ArrowLeft'?-1:1)}}
+let previous=''
+function tick(now){
+  if(run)t=(t+Math.max(0,now-last)*Number($('speed').value))%duration
+  last=now
+  const key=[t,cols,$('fx').checked,$('small').checked,canvas.width].join()
+  if(previous!==key)draw(t)
+  previous=key
+  requestAnimationFrame(tick)
+}
+Promise.all(frames.flat().map(img=>img.decode())).then(()=>{
+  selectClip();layout();onresize=layout;toggle(run);last=performance.now();requestAnimationFrame(tick)
+}).catch(()=>{$("phase").textContent="Atlas gagal dimuat"})
+</script>
+</html>

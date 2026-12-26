@@ -49,12 +49,24 @@ function preview(form){
   ${audience==='all'?'<label>Ketik BROADCAST untuk mengonfirmasi<input id="broadcast" autocomplete="off"></label>':''}`
   dialog.showModal()
 }
-const rankTabs={power:'Party 1',floor:'Top Floor',pulls:'Most Pulls',photos:'Foto player'}
+const dragonTime=cs=>cs?new Date(cs*10).toISOString().slice(14,22):'—'
+const rankTabs={power:'Party 1',floor:'Top Floor',pulls:'Most Pulls',dragon:'Ice Dragon',photos:'Foto player'}
 const hallOps={refreshHall:'Hitung ulang ranking',hideRank:'Sembunyikan ranking',showRank:'Tampilkan ranking',removePhoto:'Hapus foto',blockPhoto:'Hapus dan blokir upload',allowPhoto:'Izinkan upload'}
-let category='power',hallQuery=''
+let photoQuery='',category='power',hallQuery=''
 function portrait(r,size=42){
   const source=r.photo?'data:image/webp;base64,'+r.photo.replace(/\s/g,''):'/portrait/'+(r.portrait||'dain')
   return `<img class="portrait" width="${size}" height="${size}" alt="" src="${esc(source)}">`
+}
+const photoDialog=$('#photoDialog')
+async function reviewPhoto(id){
+  const [r]=await api('hall',{id,category:'power',page:0,q:''})
+  if(!r||r.id!==id)throw Error('Data profil belum tersedia di leaderboard.')
+  photoDialog.innerHTML=`<h2>Foto profil · ${esc(r.username)}</h2><code>${esc(id)}</code>
+    ${r.photo?portrait(r,256):'<p>Tidak ada foto unggahan.</p>'}
+    <p>Upload ${r.blocked?'diblokir':'diizinkan'}</p>
+    <footer>${button('Tutup','closePhoto')}${r.photo?button('Hapus foto','deleteUpload',id,'danger'):''}</footer>`
+  photoDialog.dataset.username=r.username
+  photoDialog.showModal()
 }
 function hallPanel(){
   const r=rows[0]
@@ -65,20 +77,21 @@ function hallPanel(){
       ${h.gear.map(g=>esc(g?.name)+' · '+esc(g?.rarity)+' · '+esc(g?.stats)).join('<br>')||'Tanpa equipment'}</article>`).join('')
     const actions=[r.hidden?'showRank':'hideRank',...(r.photo?['removePhoto']:[]),r.blocked?'allowPhoto':'blockPhoto']
     return `<div class="row">${portrait(r,130)}<h1>${esc(r.username)}</h1>${button('Detail save','player',r.id)}${button('Daftar','hall')}</div>
-      <p>Party 1 · ${num(r.power)} power · F${num(r.floor)} · ${num(r.pulls)} pulls</p>
+      <p>Party 1 · ${num(r.power)} power · F${num(r.floor)} · ${num(r.pulls)} pulls · Ice Dragon ${dragonTime(r.dragon)}</p>
       <div class="row">${actions.map(op=>button(hallOps[op],op,r.id)).join('')}</div>${heroes}`
   }
   return `<div class="row"><h1>Leaderboard</h1>${button(hallOps.refreshHall,'refreshHall','','end')}</div>
     <div class="row">${Object.entries(rankTabs).map(([k,label])=>button(label,'rankTab',k,k===category?'active':'')).join('')}</div>
     <form class="row card" id="findRank"><input name="q" placeholder="Username" value="${esc(hallQuery)}"><button>Cari</button></form>`+
-    table(['Rank','Foto','Player','Party 1','Floor','Pulls','Status'],rows.map(r=>[
-      num(r[category+'_rank']),portrait(r),button(r.username,'hall',r.id),num(r.power),num(r.floor),num(r.pulls),
+    table(['Rank','Foto','Player','Party 1','Floor','Pulls','Ice Dragon','Status'],rows.map(r=>[
+      num(r[category+'_rank']),portrait(r),button(r.username,'hall',r.id),num(r.power),num(r.floor),num(r.pulls),dragonTime(r.dragon),
       [r.hidden?'Ranking disembunyikan':'',r.blocked?'Upload diblokir':''].filter(Boolean).join(' · ')||'Aktif']))
 }
 async function show(next,id='',index=0){
   const args={page:index,q:filter,id:id||null}
+  if(next==='photos')Object.assign(args,{category:'photos',q:photoQuery})
   if(next==='hall')Object.assign(args,{category:id?'power':category,q:id?'':hallQuery})
-  const data=next==='compose'?null:await api(next,args)
+  const data=next==='compose'?null:await api(next==='photos'?'hall':next,args)
   view=next;page=index;target=id
   $('#shell').hidden=false
   $('#login').hidden=true
@@ -93,7 +106,7 @@ async function show(next,id='',index=0){
   }
   if(next==='player'){
     const s=data.save
-    main.innerHTML=`<div class="row"><h1>${esc(data.username)}</h1>${button('Kirim mail','direct',id,'gold')}${button('Riwayat player','history',id)}</div>
+    main.innerHTML=`<div class="row"><h1>${esc(data.username)}</h1>${button('Foto profil','reviewPhoto',id)}${button('Kirim mail','direct',id,'gold')}${button('Riwayat player','history',id)}</div>
     <code>${esc(id)}</code><p>Terdaftar ${date(data.created)} · Save ${date(data.updated)} · Revisi ${num(data.revision)}</p>`+
     (s?`<div class="card"><h2>Floor ${num(s.clear)} selesai · ${Object.keys(s.heroes||{}).length} hero · ${num(s.gear?.length)} gear</h2>${chips(s)}</div>`+
     table(['Hero','Level','Ascension','Skill'],Object.values(s.heroes||{}).map(h=>[esc(h?.heroDefinitionId),num(h?.level),num(h?.ascensionRank),esc(JSON.stringify(h?.skillLevels))]))+
@@ -107,6 +120,11 @@ async function show(next,id='',index=0){
     html=hallPanel()
     if(id){main.innerHTML=html;return}
   }
+  if(next==='photos')html=`<h1>Foto profil</h1>
+    <form class="row card" id="findPhoto"><input name="q" placeholder="Username" value="${esc(photoQuery)}"><button>Cari</button></form>
+    <div class="grid photos">${rows.map(r=>`<button data-do="reviewPhoto" data-id="${esc(r.id)}">
+      ${r.photo?portrait(r,64):'Tanpa foto'}<strong>${esc(r.username)}</strong>
+      <small>${r.blocked?'Upload diblokir':'Lihat foto'}</small></button>`).join('')||'Tidak ada foto atau akun yang diblokir.'}</div>`
   if(next==='players')html+=`<form class="row" id="search"><input name="q" value="${esc(filter)}" placeholder="Username atau UID"><button>Cari</button>${button('Tulis mail ('+selected.size+')','compose','','gold')}</form>`+
     table(['Username / UID','Floor','Diamond','Gold','Save terakhir',''],rows.map(r=>[button(r.username,'player',r.id)+'<br><code>'+esc(r.id)+'</code>',num(r.floor),num(r.gems),num(r.gold),date(r.updated_at),button(selected.has(r.id)?'✓ Dipilih':'Pilih','select',r.id)]))
   if(next==='logs')html+=table(['Waktu','Operator','Aksi','Target UID / Mail ID'],rows.map(r=>[date(r.at),esc(r.operator),esc(r.action),esc(r.target)]))
@@ -126,6 +144,7 @@ async function run(fn){
   busy=true
   $('#error').hidden=true
   try{await fn()}catch(e){
+    if(photoDialog.open)photoDialog.close()
     if(dialog.open)dialog.close()
     $('#error').textContent=e.message
     $('#error').hidden=false
@@ -136,6 +155,7 @@ document.onsubmit=e=>{
   run(async()=>{
     if(e.target.id==='login'){token=$('#code').value;await show('dashboard');$('#code').value=''}
     if(e.target.id==='search'){filter=e.target.elements.q.value.trim();await show('players')}
+    if(e.target.id==='findPhoto'){photoQuery=e.target.elements.q.value.trim();await show('photos')}
     if(e.target.id==='findRank'){hallQuery=e.target.elements.q.value.trim();await show('hall')}
     if(e.target.id==='compose')preview(e.target)
   })
@@ -146,6 +166,20 @@ document.onclick=e=>{
   const {do:op,id}=b.dataset
   if(op==='lock')return location.reload()
   run(async()=>{
+    if(op==='reviewPhoto')return reviewPhoto(id)
+    if(op==='closePhoto')return photoDialog.close()
+    if(op==='deleteUpload'){
+      if(!confirm('Hapus permanen foto profil '+photoDialog.dataset.username+'? Izin upload tetap sama.'))return
+      await api('removePhoto',{id})
+      photoDialog.close()
+      if(view==='photos'){
+        await show(view,'',page)
+        if(page&&!rows.length)await show(view,'',page-1)
+      }
+      main.querySelector('[role=status]')?.remove()
+      main.insertAdjacentHTML('afterbegin',`<p role="status">Foto profil ${esc(photoDialog.dataset.username)} berhasil dihapus.</p>`)
+      return
+    }
     if(op==='close')return dialog.close()
     if(op==='rankTab'){category=id;return show('hall')}
     if(Object.hasOwn(hallOps,op)){
