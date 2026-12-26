@@ -55,6 +55,10 @@ details summary{color:#bce5ff;cursor:pointer}
 .worn strong,.worn img{width:min(90%,60px);aspect-ratio:1;margin:0;display:grid;place-items:center;color:var(--gold)}
 .worn strong{font-size:2em;background:#ffffff09}
 .blueprint{display:grid;gap:10px}
+.brewQty{display:grid;grid-template-columns:1fr 1.6fr 1fr 1.3fr 1.4fr;gap:5px}
+.brewQty input,.brewQty button.sub{min-width:0;width:100%;margin:0;padding:8px 0;text-align:center}
+.brewQty input{appearance:textfield;font-size:16px}
+.brewQty input::-webkit-inner-spin-button{appearance:none}
 .costLine{display:flex;flex-wrap:wrap;gap:12px;color:#a4edc3;font-size:.93em}
 .costLine .short{color:#ffac95}
 .siteBuilding{position:absolute;width:13%;transform:translate(-50%,-50%);filter:drop-shadow(0 5px 4px #17122977)}

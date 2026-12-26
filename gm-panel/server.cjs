@@ -39,14 +39,16 @@ function createConsole({url,key,actor,token,request=fetch}){
       }
       const {op,args}=JSON.parse(body)
       const hall=['hall','refreshHall','showRank','hideRank','removePhoto','blockPhoto','allowPhoto'].includes(op)
-      if(!hall&&!['dashboard','players','player','send','cancel','history','claims','logs'].includes(op))return send(400,'Aksi tidak dikenal')
-      const response=await request(url+'/rest/v1/rpc/'+(hall?'gm_hall':'gm_console'),{
+      const donations=['donations','reviewDonation','manualDonation'].includes(op)
+      if(!hall&&!donations&&!['dashboard','players','player','send','cancel','history','claims','logs'].includes(op))return send(400,'Aksi tidak dikenal')
+      const response=await request(url+'/rest/v1/rpc/'+(donations?'gm_donations':hall?'gm_hall':'gm_console'),{
         method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
         body:JSON.stringify({op,args,actor}),redirect:'error',signal:AbortSignal.timeout(18000)
       })
       if(!response.ok){
         const error=await response.json().catch(()=>({}))
-        return send(502,response.status===404?'Jalankan '+(hall?'leaderboard':'gm_panel')+'.sql di proyek yang dipilih.':
+        if(op==='manualDonation'&&error.code==='23505')return send(409,'Nomor transaksi sudah tercatat. Periksa riwayat donasi.')
+        return send(502,response.status===404?'Jalankan '+(donations?'donations':hall?'leaderboard':'gm_panel')+'.sql di proyek yang dipilih.':
           [401,403].includes(response.status)?'Periksa secret key dan izin fungsi GM.':
           'Supabase menolak permintaan ('+(error.code||response.status)+'). Periksa input dan riwayat.')
       }

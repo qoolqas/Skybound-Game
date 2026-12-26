@@ -28,13 +28,16 @@ Coba lantai 2 dua kali dengan party awal. Pertama, biarkan Dire Wolf mengejar Ar
 
 ## Elite 4★
 
-Light, Gravity, Water, Lightning dan Spirit menentukan tema dan efek serangan. Lumien dan Cassian memakai Magic ATK melawan Magic DEF. Arthur, Savyn, Alsar, Gideon dan Khun Phaen memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
+Light, Gravity, Water, Lightning, Spirit dan Fire menentukan tema dan efek serangan. Lumien dan Cassian memakai Magic ATK melawan Magic DEF. Arthur, Savyn, Alsar, Gideon, Khun Phaen dan Kim Yu-Shin memakai Physical ATK melawan Physical DEF. Angka berikut berlaku pada skill Lv.1 sebelum mitigasi, crit dan buff.
 
 | Hero | Skill | Efek |
 | --- | --- | --- |
+| Kim Yu-Shin | Oath of the Hwarang | Tiap 3 hit dasar memberi 1 bulu Phoenix, maksimal 3. Setiap bulu yang sudah tersimpan memberi satu hit tambahan sebesar 30% damage dasar (+1 poin persentase per level pasif). Hit tambahan bisa crit secara terpisah dan tidak memberi Energy. |
+| Kim Yu-Shin | Commanding Arrow | 30 MP, cooldown 6 detik. Dapat 1 bulu saat digunakan. Panah 3,5× menandai sasaran selama 5 detik dan memperkuat hit bulu pasif sebesar 25% ke sasaran itu. Target manual diutamakan, lalu Boss, Miniboss, Elite dan musuh biasa. Jika setara, pilih HP tertinggi. |
+| Kim Yu-Shin | March of the Thousand Hwarang | 100 Energy, 2,5 detik. Lompat dan hujani target dengan 6 × 1×. Panah Phoenix menghantam pada detik 2,15 sebesar 5× + 1,5× per bulu yang tersimpan saat mulai, dengan 40% damage tembakan terakhir ke musuh lain dalam radius 155. Semua bulu terpakai. R5 menyisakan 1 jika ada. |
 | Khun Phaen | Enchanted Blade | 1× per serangan dasar. Setiap hit dasar ketiga menambah satu tebasan 0,8×. |
 | Khun Phaen | Spirit Resonance | Tiap 5 hit dasar, orb memberi tambahan 2,5× ATK fisik (+0,1× per level pasif). Hit dihitung lintas target. Serangan meleset, tebasan tambahan, skill dan bayangan tidak mengisi orb. |
-| Khun Phaen | Phantom Step | 30 MP, cooldown 5 detik. Berpindah ke belakang target prioritas atau sisi terbuka di tepi arena. Tebas 3,5×, tambah 25 Evasion selama 3 detik, dan panggil bayangan yang meniru hit dasar sebesar 0,5× selama 4 detik. |
+| Khun Phaen | Phantom Step | 30 MP, cooldown 5 detik. Berpindah ke belakang target prioritas atau sisi terbuka di tepi arena. Saat melawan boss yang menempati beberapa petak, pertahankan posisi jika sudah dalam jangkauan atau cari ruang terdekat untuk menyerang tanpa mendorong kawan. Tebas 3,5×, tambah 25 Evasion selama 3 detik, dan panggil bayangan yang meniru hit dasar sebesar 0,5× selama 4 detik. |
 | Khun Phaen | Soul Execution | 100 Energy. Satu tebasan pada detik 0,6 ke target manual atau musuh dengan persentase HP terendah. Abaikan 35% DEF fisik. Damage 12× dikalikan (1 + 0,4 × fraksi HP yang hilang saat tebasan). Jika tebasan ini membunuh musuh, kembalikan 50 Energy. |
 | Cassian | Chain Lightning | 35 MP, cooldown 7 detik. Tiga sambaran masing-masing 1,7× ATK sihir dengan jeda 0,18 detik. Petir berpindah ke musuh hidup terdekat yang belum terkena. Dengan dua musuh, urutannya A → B → A. Musuh tunggal menerima ketiga sambaran. |
 | Cassian | Static Charge | Mulai pertempuran dengan 50 Energi. Tiap 3 serangan dasar yang mengenai musuh yang sama, Shock meledak dan memberi 1,5× ATK sihir (+0,05× per level pasif) dalam radius 145 dari musuh itu. Jumlah serangan dihitung terpisah untuk setiap musuh. |

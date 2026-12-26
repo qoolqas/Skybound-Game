@@ -119,14 +119,13 @@
   font-weight:bold;line-height:1;min-width:3em;padding:.68em .85em;
   color:#ffedbf;border:1px solid #d5b87f;border-radius:8px;background:#091f42e8;box-shadow:0 2px 6px #041b385e
 }
-.timepiece,.boss{position:absolute;left:50%;transform:translateX(-50%)}
-.timepiece{display:flex;align-items:center;gap:.45em;font-variant-numeric:tabular-nums;padding-inline:1.3em;border-radius:2em}
+.timepiece{display:flex;align-items:center;gap:.45em;font-variant-numeric:tabular-nums;padding-inline:.7em;border-radius:2em;margin:0 .5em 0 auto}
 .timepiece svg{width:1.14em}
 .objective {border-left:3px solid var(--gold);padding:.4em 3em .55em 1em;display:grid;gap:.12em;background:linear-gradient(90deg,#091d40f5,#0b2350ce 68%,transparent);text-shadow:0 2px 4px #06132f}
 .objective strong{font:600 1.56em var(--serif)}
 .objective small{color:#ffe2a1;text-transform:uppercase;letter-spacing:.12em;font-size:.72em;font-weight:700}
 #progress{font-size:.88em}
-.boss{top:3em;text-align:center;font-weight:700;text-shadow:0 1px 3px #000;width:min(30vw,420px);padding:.4em 1em .7em;border-radius:6px;background:#280e23db}
+.boss{position:absolute;left:50%;transform:translateX(-50%);top:0;text-align:center;font-weight:700;text-shadow:0 1px 3px #000;width:min(30vw,420px);padding:.4em 1em .7em;border-radius:6px;background:#280e23db}
 .boss span{display:block;margin-bottom:.4em;font-size:.9em}
 .boss.incoming{background:#540f1cf5;box-shadow:0 0 0 2px #ff9749,0 0 20px #ff382587;color:#fff0bc}
 .boss b{background:linear-gradient(#ff9575,#de263b)}
@@ -207,7 +206,6 @@
   .objective strong{font-size:1.15em}
   .objective small{letter-spacing:0}
   .timepiece{padding-inline:.62em}
-  .boss{top:6.6em;width:58vw}
   .unit{flex-direction:column;gap:.35em}
   .vitals{width:100%;font-size:11px}
   .vitals>div:first-child{justify-content:center}
@@ -229,7 +227,6 @@
   .abilities{margin-top:.3em}
   .abilities button{font-size:11px;height:2.8em}
   .command{max-width:180px}
-  .boss{top:2.8em;width:36vw}
 }
 @media(max-width:650px) and (orientation:landscape){
   .combatFace{width:2.65em}
@@ -270,15 +267,10 @@
   .rankHead,.rankLine{grid-template-columns:1em 1fr 3.55em 2.8em;line-height:1.38}
 }
 @media(orientation:portrait) and (max-width:520px){
-  .objective{max-width:36%}
   #battleHUD:has(.boss) #progress{display:none}
-  .timepiece{left:46%;font-size:11px}
-  .boss{left:0;transform:none;top:7.35em;width:49%;font-size:11px}
+  .timepiece,.boss{font-size:11px}
   #battleHUD .battleTools .row{gap:3px}
   #battleHUD .battleTools .sub{font-size:11px}
-}
-@media(orientation:portrait) and (min-width:521px) and (max-width:760px){
-  .boss{left:0;transform:none;top:6.5em;width:44%}
 }
 @media(max-height:580px) and (orientation:landscape){
   #ranking{font-size:10px;padding:.2em .4em;min-width:13.5em}
@@ -287,6 +279,37 @@
   #battleHUD .battleTools{gap:.25em}
 }
 
+
+@media (min-width:960px){
+  #battleHUD:has(.boss) .objective{max-width:33%;padding-right:.5em}
+}
+@media (orientation:landscape) and (max-width:959px){
+  #battleHUD:has(.boss){
+    display:grid;grid-template-columns:31% 1fr 31%;row-gap:.3em
+  }
+  #battleHUD:has(.boss) .objective{max-width:100%;grid-column:1;grid-row:1;padding-right:.5em}
+  #battleHUD:has(.boss) .timepiece{grid-column:1;grid-row:2;margin:0;justify-self:start}
+  #battleHUD:has(.boss) .battleTools{grid-column:3;grid-row:1/3;justify-self:end}
+  .boss{width:34%}
+}
+/* Share the second row so long stage titles move both panels together. */
+@media (orientation:portrait) and (max-width:959px){
+  #battleHUD:has(.timepiece){
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px
+  }
+  .objective{max-width:100%;padding-right:.4em;overflow-wrap:anywhere}
+  .timepiece{margin:0}
+  #battleHUD .battleTools{
+    grid-area:1/3/3/4;grid-template-rows:subgrid;align-self:stretch;align-items:start;row-gap:5px
+  }
+  .boss{grid-area:2/1/3/3;position:static;transform:none;width:100%;padding:.4em .6em .55em}
+  #ranking{max-width:41vw}
+  .rankLine strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (orientation:portrait) and (max-width:360px){
+  .timepiece svg{display:none}
+  .objective strong{font-size:1em}
+}
 
 .command .unit{position:relative;width:100%;text-align:left;border-radius:6px}
 .command .unit.focused .combatFace{box-shadow:0 0 0 2px #ffda74}

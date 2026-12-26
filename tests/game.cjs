@@ -252,13 +252,13 @@ test('Daily tiers, local reset and stamina recovery',()=>{
   assert.deepEqual(p.daily,[1])
   p.energy=102
   const start=p.regen
-  refresh(p,start+299999)
+  refresh(p,start+359999)
   assert.equal(p.energy,102)
-  refresh(p,start+300000)
+  refresh(p,start+360000)
   assert.equal(p.energy,122)
-  refresh(p,start+950000)
+  refresh(p,start+1130000)
   assert.equal(p.energy,162)
-  assert.equal(p.regen,start+900000)
+  assert.equal(p.regen,start+1080000)
   refresh(p,p.regen+86400000)
   assert.equal(p.energy,240)
   assert.equal(p.daily.length,0)

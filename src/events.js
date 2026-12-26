@@ -61,9 +61,11 @@ function prizeLabel(prize){
 let eventTab='journey'
 function showEvents(tab){
   page='events'
-  const labels={journey:eventText('Beginner Journey','Perjalanan Pemula'),login:eventText('Daily login','Login harian')}
+  const labels={}
   if(christmasCapital)labels.christmas=eventText('Christmas','Natal')
-  eventTab=Object.hasOwn(labels,tab)?tab:'journey'
+  labels.journey=eventText('Beginner Journey','Perjalanan Pemula')
+  labels.login=eventText('Daily login','Login harian')
+  eventTab=Object.hasOwn(labels,tab)?tab:Object.keys(labels)[0]
   const christmas=eventTab==='christmas'
   const login=eventTab==='login',rows=eventRows(p,eventTab)
   const done=rows.filter(row=>eventClaimed(p,row)).length

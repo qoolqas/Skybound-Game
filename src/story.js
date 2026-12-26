@@ -32,7 +32,8 @@ const skyStory=(()=>{
     'pippa':'A cork popping, then fireworks! Someone found my recipe!',
     'cassian':'A bell, then thunder. I remember that night at the cathedral.',
     'guanyu':'My sworn brothers calling across the bridge. I hear you, brothers.',
-    'khunphaen':'The shrine bell. For once, the voice in my blade is quiet.'
+    'khunphaen':'The shrine bell. For once, the voice in my blade is quiet.',
+    'kimyushin':'Three points of light on the ridge. My scouts are coming home.'
   }
   // Numbers select a party member. Strings select Lumi’s expression.
   const celestia=[

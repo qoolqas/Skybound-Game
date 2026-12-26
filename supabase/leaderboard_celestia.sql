@@ -11,7 +11,7 @@ declare
   seen int[]:='{}';
   slot int;
   hero text;
-  tower int:=case when s->>'clear' ~ '^([0-9]|[1-6][0-9]|70)$' then (s->>'clear')::int else 0 end;
+  tower int:=case when s->>'clear' ~ '^(0|[1-9][0-9]?|100)$' then (s->>'clear')::int else 0 end;
   summons int:=case when s#>>'{journal,total,summons}' ~ '^[0-9]{1,9}$' then (s#>>'{journal,total,summons}')::int else 0 end;
   lvl int:=case when s->>'xp' ~ '^[0-9]{1,9}$' then 1+(s->>'xp')::int/100 else 1 end;
 begin
@@ -54,7 +54,7 @@ returns void language plpgsql set search_path='' as $$
 declare cs int; cards jsonb; builds jsonb;
 begin
   -- Two mandatory 3s wave breaks, 120s defense and 180s hunt limits.
-  if s->>'clear' ~ '^(6[0-9]|70)$' and jsonb_typeof(s->'dragonBestCs')='number'
+  if s->>'clear' ~ '^([6-9][0-9]|100)$' and jsonb_typeof(s->'dragonBestCs')='number'
      and s->>'dragonBestCs' ~ '^[0-9]{3,5}$' then
     cs:=(s->>'dragonBestCs')::int;
     if cs between 602 and 30000 then
@@ -72,4 +72,14 @@ begin
     end if;
   end if;
 end $$;
+-- Recover clears missed by the F60 trigger without changing other scores.
+-- The last server save is the closest available timestamp for missed clears.
+insert into spire_hall.records as r(player,floor,floor_at)
+  select user_id,(snapshot->>'clear')::int,updated_at
+  from public.player_saves
+  where snapshot->>'clear' ~ '^(6[1-9]|[7-9][0-9]|100)$'
+on conflict(player) do update set floor=excluded.floor,floor_at=excluded.floor_at
+  where excluded.floor>r.floor;
+
+select spire_hall.refresh();
 commit;

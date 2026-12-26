@@ -41,8 +41,8 @@ const residents=new Map()
 let followId=null,night=false
 const cityCycleMinutes=12
 const cityMinuteMs=cityCycleMinutes*60000/1440
-function updateLight(now=Date.now(),christmas=christmasCapital){
-  const minutes=christmas?22*60:Math.floor(now/cityMinuteMs)%1440
+function updateLight(now=Date.now()){
+  const minutes=Math.floor(now/cityMinuteMs)%1440
   const hour=minutes/60
   night=hour<5||hour>=20
   const phase=night?'Night':hour<10?'Morning':hour<16?'Day':'Dusk'
@@ -65,11 +65,14 @@ function followResident(id){
   followId=residents.has(id)?id:null
   updateLight()
 }
-// A reservation includes the walk there. Each pair approaches from the
-// street, stands clear of the traffic lane and faces inward.
+// A reservation includes the walk there. Quiet visitors face the landmark.
+// city.js supplies the seasonal setting after this script loads.
+function plaza(node,spots,lines){
+  return {node,spots,lines,quiet:!lines,get name(){return christmasCapital?'Christmas Tree':'Crystal Fountain'}}
+}
 const meetingPlaces=[
-  {name:'Crystal Fountain',node:3,spots:[[807,310],[871,310]],
-    lines:[['Make a wish?','One more floor!'],['See that shimmer?','Like a tiny star!'],['Race to the gate?','You’re on!']]},
+  plaza(3,[[807,320],[871,320]],
+    [['Make a wish?','One more floor!'],['See that shimmer?','Like a tiny star!'],['Race to the gate?','You’re on!']]),
   {name:'Town Hall',node:10,spots:[[1031,231],[1095,231]],
     lines:[['Ready to climb?','Right behind you.'],['Hear the bells?','Time to head out!'],['A new quest!','Let’s take a look.']]},
   {name:'Training Ground',node:6,site:1,via:[[580,298],[601,322]],spots:[[607,333],[671,333]],
@@ -79,7 +82,10 @@ const meetingPlaces=[
   {name:'Farm path',node:9,district:0,via:[[239,294]],spots:[[207,324],[271,324]],
     lines:[['Fresh apples!','I’ll take two.'],['Look at the wheat!','A good harvest.']]},
   {name:'Market',node:29,site:7,spots:[[268,255],[332,255]],
-    lines:[['Smell that bread?','Let’s share one!'],['Found a bargain!','Show me!']]}
+    lines:[['Smell that bread?','Let’s share one!'],['Found a bargain!','Show me!']]},
+  plaza(2,[[766,239],[775,274]]),
+  plaza(4,[[912,239],[903,274]]),
+  plaza(3,[[817,352],[861,352]])
 ]
 function placeOpen(place){
   if(place.site!=null)return p.city[place.site]>0
@@ -122,11 +128,11 @@ function gather(r,place,now){
   r.slot=slot
   r.steps.push(...(place.via||[]),place.spots[slot])
   r.exit=(place.via||[]).slice().reverse()
-  if(guests.length)guests[0].wait=Math.max(guests[0].wait,now+8000)
+  if(!place.quiet&&guests.length)guests[0].wait=Math.max(guests[0].wait,now+8000)
   return true
 }
 function chooseMeeting(r,now){
-  const options=meetingPlaces.filter(m=>placeOpen(m)&&m!==r.lastPlace&&atPlace(m).length<2)
+  const options=meetingPlaces.filter(m=>placeOpen(m)&&m!==r.lastPlace&&atPlace(m).length<m.spots.length)
   const score=place=>{
     const [other]=atPlace(place)
     const [x,y]=place.spots[0]
@@ -136,8 +142,14 @@ function chooseMeeting(r,now){
   const [best]=options.map(place=>({place,value:score(place)})).sort((a,b)=>b.value-a.value)
   return best&&gather(r,best.place,now)
 }
-function startConversation(r,now){
+function arriveAtMeeting(r,now){
   const place=r.place
+  if(place.quiet){
+    r.face=r.x<roads[3][0]?1:-1
+    activity(r,'Enjoying the moment · '+place.name)
+    r.wait=now+12000+Math.random()*8000
+    return
+  }
   const other=atPlace(place).find(g=>g!==r&&!g.steps.length&&!g.talk&&!p.heroes[g.id].mine)
   r.face=r.slot===0?1:-1
   activity(r,'Taking a break · '+place.name)
@@ -191,7 +203,7 @@ function visitSite(r,i,label,retire=false){
 function routine(r,now){
   const h=p.heroes[r.id],hero=heroFor(r.id)
   const home=p.city[6]?6:0
-  if(r.place&&!r.talk&&!h.mine&&atPlace(r.place).some(g=>g.steps.length)){
+  if(r.place&&!r.place.quiet&&!r.talk&&!h.mine&&atPlace(r.place).some(g=>g.steps.length)){
     r.wait=now+1000
     return
   }
@@ -289,7 +301,7 @@ function advanceResident(r,dt,now){
       r.x=tx;r.y=ty;r.steps.shift()
       if(!r.steps.length){
         r.wait=now+2400+Math.random()*4700
-        if(r.place)startConversation(r,now)
+        if(r.place)arriveAtMeeting(r,now)
         else if(r.site!=null&&r.site!==4&&r.site!==1&&r.id!==followId)r.el.style.opacity=0
       }
     }else{

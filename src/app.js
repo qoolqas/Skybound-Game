@@ -42,7 +42,8 @@ function hud(book=questBook(p)){
   const menu=([name,image,target,dot])=>btn(image+name,target,'menu'+(dot?' dot':''))
   $('#hud').innerHTML=btn(profileFace()+`<div class="who"><strong></strong><span><small>Lv. ${rank(p)}</small>${bar(p.xp%100)}</span></div>`,'profile','profile')+
    '<div class="wallet">'+['energy','gold','gems'].map(k=>btn(icon(icons[k])+fmt(p[k])+(k==='energy'?'/'+staminaCap:'')+'<i>+</i>','resource '+k,'resource')).join('')+
-   `<button class="round" aria-label="Settings" data-do="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 1h4l.7 3 2 .9 2.7-1.5 2.8 3-1.7 2.5.6 1.7 2.9 1v3.3l-3 1-1 1.7 1.2 2.5-3 2.3-2.5-1.7-1.6.6-.8 2.6H9.5l-.8-3-1.8-.8-2.6 1.2-2.5-2.8 1.6-2.5-.6-1.7-2.7-1V10l3-1 .8-1.7L2.7 5l2.8-2.5L8 4l1.5-.6ZM12 7.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg></button></div>`
+   `<div class="hudActions"><button class="round donateIcon" aria-label="Donate" data-do="donate"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21C10 19 2 13 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 5-8 11-10 13"/></svg></button>
+    <button class="round" aria-label="Settings" data-do="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M10 1h4l.7 3 2 .9 2.7-1.5 2.8 3-1.7 2.5.6 1.7 2.9 1v3.3l-3 1-1 1.7 1.2 2.5-3 2.3-2.5-1.7-1.6.6-.8 2.6H9.5l-.8-3-1.8-.8-2.6 1.2-2.5-2.8 1.6-2.5-.6-1.7-2.7-1V10l3-1 .8-1.7L2.7 5l2.8-2.5L8 4l1.5-.6ZM12 7.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10"/></svg></button></div></div>`
   $('.who strong').textContent=playerName()
   $('#floor').textContent='Floor '+nextFloor(p)
   updateInvasionClock()
@@ -59,6 +60,127 @@ function panel(title,html,prev='',wide=false){
   modal.innerHTML=`<div class="heading">${prev?btn('‹','back','x prev'):''}<h2>${title}</h2>${btn('×','close','x')}</div><div class="body">${html}</div>`
   if(!modal.open)modal.showModal()
   $('.x:last-child').focus({preventScroll:true})
+}
+function localSupportPreview(){
+  return !SpireAccount.supportEnabled&&(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname))
+}
+function setupSupport(){
+  const preview=localSupportPreview()
+  const id=SpireLocale.language==='id'
+  const host=$('.supportForm'),qr=$('.supportQR'),wall=$('.supportWall')
+  if(!SpireAccount.supportEnabled&&!preview){
+    $('.supportTabs').hidden=true
+    return
+  }
+  qr.hidden=true
+  host.setAttribute('translate','no')
+  host.innerHTML=`<form>
+    <label>${id?'Nama':'Name'}<input type="text" name="nickname" required maxlength="32" autocomplete="off"></label>
+    <label><input type="checkbox" name="anonymous">${id?'Donasi anonim':'Donate anonymously'}</label>
+    <label>${id?'Pesan (opsional)':'Message (optional)'}<textarea rows="3" name="message" maxlength="240"></textarea></label>
+    <small>${id?'Setelah konfirmasi, nama, pesan, dan nominal akan tampil di daftar pendukung. Pilih anonim untuk menyembunyikan nama.':'After confirmation, your name, message and amount will be public. Choose anonymous to hide your name.'}</small>
+    <small role="alert" hidden></small>
+    <small>${id?'Tentukan nominal di aplikasi pembayaran setelah memindai QRIS.':'Choose the amount in your payment app after scanning the QRIS code.'}</small>
+    <button type="submit" class="gold">${id?'Lanjut ke QRIS':'Continue to QRIS'} →</button>
+  </form>`
+  const form=host.querySelector('form'),error=host.querySelector('[role=alert]')
+  const {nickname,anonymous,message}=form.elements
+  let name=SpireAccount.username||(preview?p.name:''),ticket
+  if(preview){
+    form.querySelector('small').textContent=id?'Pratinjau lokal. Nama dan pesan tidak disimpan. QRIS tetap aktif.':'Local preview. Your name and message are not saved. The QRIS code is live.'
+  }
+  nickname.value=name
+  nickname.oninput=()=>nickname.setCustomValidity('')
+  anonymous.onchange=()=>{
+    if(anonymous.checked)name=nickname.value
+    nickname.disabled=anonymous.checked
+    nickname.value=anonymous.checked?'':name
+    nickname.setCustomValidity('')
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(!anonymous.checked&&!nickname.value.trim()){
+      nickname.setCustomValidity(id?'Isi nama atau pilih anonim.':'Enter a name or choose anonymous.')
+      return nickname.reportValidity()
+    }
+    if(form.inert)return
+    form.inert=true
+    error.hidden=true
+    try{
+      if(!preview){
+        ticket??=crypto.randomUUID()
+        await SpireAccount.support({ticket,nickname:anonymous.checked?null:nickname.value.trim(),message:message.value.trim()})
+      }
+      host.hidden=true
+      qr.hidden=false
+      if(qr.isConnected)qr.scrollIntoView({block:'start'})
+    }catch{
+      error.textContent=id?'Belum bisa menyimpan. Coba lagi.':'Could not save. Please retry.'
+      error.hidden=false
+      form.inert=false
+    }
+  }
+  showSupporters(wall,preview,id)
+}
+function showSupporters(wall,preview,id){
+  const buttons=$('.supportTabs').querySelectorAll('button'),entry=$('.supportEntry')
+  const size=10
+  let request=0
+  async function render(key,batch=0){
+    const current=++request
+    for(const button of buttons){
+      const active=button.dataset.list===key
+      button.classList.toggle('active',active)
+      button.setAttribute('aria-pressed',String(active))
+    }
+    entry.hidden=key!=='form'
+    wall.hidden=!entry.hidden
+    if(wall.hidden)return
+    const top=key==='top'
+    wall.textContent=id?'Memuat…':'Loading…'
+    try{
+      const data=preview?previewSupporters():await SpireAccount.support(null,batch)
+      if(current!==request)return
+      const items=preview?data[key].slice(batch*size):data[key]
+      wall.innerHTML=`<small></small><ol start="${batch*size+1}"></ol><div class="supportPages"></div>`
+      wall.querySelector('small').textContent=(preview?(id?'Data contoh · ':'Sample data · '):'')+(top?
+        (id?'Total donasi terkonfirmasi per nama':'Confirmed total by name'):
+        (id?'Donasi terbaru yang sudah dikonfirmasi':'Recent confirmed donations'))
+      const list=wall.querySelector('ol')
+      if(!items.length)list.textContent=id?'Belum ada pendukung untuk ditampilkan.':'No supporters to show yet.'
+      for(const item of items.slice(0,size)){
+        const row=document.createElement('li'),name=document.createElement('span'),amount=document.createElement('b')
+        name.textContent=item.nickname??'Anonymous'
+        const value=top?item.total:item.amount
+        amount.textContent=value==null?'—':'Rp'+value.toLocaleString('id-ID')
+        name.append(amount)
+        row.append(name)
+        if(item.message){
+          const note=document.createElement('small')
+          note.textContent=item.message
+          row.append(note)
+        }
+        list.append(row)
+      }
+      const pages=wall.querySelector('.supportPages')
+      if(batch||items.length>size){
+        pages.innerHTML=`<button class="sub" ${batch?'':'disabled'}>${id?'Kembali':'Previous'}</button>
+          ${batch+1}<button class="sub" ${items.length>size?'':'disabled'}>${id?'Berikutnya':'Next'}</button>`
+        pages.firstElementChild.onclick=()=>render(key,batch-1)
+        pages.lastElementChild.onclick=()=>render(key,batch+1)
+      }
+    }catch{if(current===request)wall.textContent=id?'Daftar pendukung belum tersedia.':'Supporters unavailable.'}
+  }
+  for(const button of buttons)button.onclick=()=>render(button.dataset.list)
+}
+function previewSupporters(){
+  const recent=['Luna',null,'Arka','Nova','Rin','Aster','Kai','Gale','Iris','Elio','Mira','Sol','Arka']
+    .map((nickname,i)=>({nickname,amount:[10000,25000,50000,15000,5000][i%5]}))
+  recent[0].message=SpireLocale.language==='id'?'Semangat bikin hero baru!':'Keep the new heroes coming!'
+  recent[1].message='♥'
+  const totals=new Map()
+  for(const {nickname,amount} of recent)if(nickname)totals.set(nickname,(totals.get(nickname)||0)+amount)
+  return {recent,top:Array.from(totals,([nickname,total])=>({nickname,total})).sort((a,b)=>b.total-a.total)}
 }
 function dismiss(){
   if(claimingMail)return
@@ -540,10 +662,16 @@ function go(command){
       return celebrate((cmd==='wear'?eventText('Equipped to ','Dipasang pada ')+copyName(j):eventText('Returned to Gear','Dilepas'))+powerChange(previous,power(p),true))
     }
     case 'build':return startConstruction(i)
-    case 'brew':
-      if(!brew(p,arg))return toast('Check materials and workshop level')
+    case 'brewQty':return updateBrew(arg,b)
+    case 'brew':{
+      const amount=modal.querySelector('[data-brew="'+arg+'"] input')?.valueAsNumber??1
+      const top=$('.body').scrollTop
+      if(!brew(p,arg,amount))return toast('Check materials and workshop level')
       p.targets=p.targets.filter(t=>t!=='brew:'+arg)
-      save();go(page==='prepare'?'prepare':'alchemy');return celebrate(potions[arg].name+' +1')
+      save();go(page==='prepare'?'prepare':'alchemy')
+      $('.body').scrollTop=top
+      return celebrate(potions[arg].name+' +'+fmt(amount))
+    }
     case 'pull':return pullHeroes(i)
     case 'ticketPull':return pullHeroes(10,true)
     case 'events':return showEvents(arg)
@@ -619,6 +747,29 @@ function go(command){
       $('#profileUsername').textContent=playerName()
       return
     case 'account':return SpireAccount.leave()
+    case 'donate':
+      panel('Donate',`
+      <section class="donate">
+        <div class="supportTabs" translate="no">
+          <button type="button" class="sub active" aria-pressed="true" data-list="form">${SpireLocale.language==='id'?'Donasi':'Donate'}</button>
+          <button type="button" class="sub" aria-pressed="false" data-list="recent">Recent Supporters</button>
+          <button type="button" class="sub" aria-pressed="false" data-list="top">Top Supporters</button>
+        </div>
+        <div class="supportEntry">
+        <p>Thanks for climbing the Spire with me! Your donations help me keep developing Skybound Spire.</p>
+        <p><strong>Skybound Spire is free to play.</strong> Donations are optional and give no in-game rewards or advantages.</p>
+          <div class="supportForm"></div>
+          <div class="supportQR">
+          <p>Scan the code or save it to your phone. Check that the recipient is GEMARSTORE before paying.</p>
+          <strong translate="no">♥ ${SpireLocale.language==='id'?'Terima kasih sudah mendukung Skybound Spire!':'Thank you for supporting Skybound Spire!'}</strong>
+          <img src="assets/donate-qris.jpeg" alt="QRIS · GEMARSTORE" width="1129" height="1600">
+          <a href="assets/donate-qris.jpeg" download="Skybound-Spire-QRIS.jpeg">Save QRIS</a>
+          </div>
+        <p>Got an idea or feedback? Share it with me on <a href="https://www.threads.com/@raveendra.ak" target="_blank" rel="noopener noreferrer">Threads @raveendra.ak</a>.</p>
+        </div>
+        <div class="supportWall" translate="no" hidden></div>
+      </section>`)
+      return setupSupport()
     case 'settings':return panel('Settings',`<section class="languageChoice">
       <h3>Language</h3><div class="cluster" role="group" aria-label="Language">
       ${[['id','Bahasa Indonesia'],['en','English']].map(([code,label])=>
@@ -626,24 +777,12 @@ function go(command){
       </div></section>${audioControls()}
       <p>Skybound Spire v${document.querySelector('meta[name="game-version"]').content}</p>
       ${btn('Lumi · Guide settings','lumi options','sub')}
-      <section class="donate">
-        <h3><span aria-hidden="true">♥</span> Donate</h3>
-        <p>Thanks for climbing the Spire with me! Your donations help me keep developing Skybound Spire.</p>
-        <p><strong>Skybound Spire is free to play.</strong> Donations are optional and give no in-game rewards or advantages.</p>
-        <details>
-          <summary>Show QRIS</summary>
-          <p>Scan the code or save it to your phone. Check that the recipient is GEMARSTORE before paying.</p>
-          <img src="assets/donate-qris.jpeg" alt="QRIS · GEMARSTORE" width="1129" height="1600">
-          <a href="assets/donate-qris.jpeg" download="Skybound-Spire-QRIS.jpeg">Save QRIS</a>
-        </details>
-        <p>Got an idea or feedback? Share it with me on <a href="https://www.threads.com/@skybound_spire" target="_blank" rel="noopener noreferrer">Threads @skybound_spire</a>.</p>
-      </section>
       <h3>Battle controls</h3><p>Heroes move and attack automatically. Select a hero portrait, then tap an enemy to focus it even on Auto. Repeat to release. Ranged heroes move into range and may draw melee attacks. Breakers drain double stagger. At 0 stagger a boss is interrupted and takes 15% extra damage for 2.5s. Toggle Auto to cast skills and ultimates, or use 1–5 for skills and Shift + 1–5 for ultimates. Only Tanks and Warriors auto-parry. Their shield shows the cooldown. A successful parry blocks 75% of the hit on every floor. Press Esc for tactics and pause.</p>
       <p id="saveStatus">${SpireAccount.status()}</p>
       <p>Battles in progress are not saved.</p>${btn('Player profile','profile','sub')}
       ${btn(SpireAccount.online?'Log out':'Return to welcome','account','sub')}`)
     case 'resource':return panel(keys[arg],`<div>${rich({[arg]:p[arg]})}</div>`+({
-      energy:'<p>Recover '+staminaPerTick+' stamina every 5 minutes, up to '+staminaCap+'. Each Daily attempt costs 20 stamina.</p>'+rich({tonic:p.tonic})+action('Use 1 tonic · +'+Math.min(60,staminaCap-p.energy)+' stamina','refill',p.energy>=staminaCap||!p.tonic)+btn('Quests','quests','sub'),
+      energy:'<p>Recover '+staminaPerTick+' stamina every '+(staminaInterval/60000)+' minutes, up to '+staminaCap+'. Each Daily attempt costs 20 stamina.</p>'+rich({tonic:p.tonic})+action('Use 1 tonic · +'+Math.min(60,staminaCap-p.energy)+' stamina','refill',p.energy>=staminaCap||!p.tonic)+btn('Quests','quests','sub'),
       gold:'<p>Earn gold from tower battles, quests and the Treasury.</p>'+action('Daily dungeons','dailies'),
       gems:'<p>Earn Diamonds from Tower clears, milestone replays, Treasury, quests and achievements. Daily and Weekly rewards grow every 10 floors cleared.</p>'+action('Daily dungeons','dailies')
     })[arg])

@@ -6,6 +6,7 @@ Dibuat dengan ImageGen bawaan. Referensi gaya kartu memakai [Alden](../assets/he
 
 | Hero | Sumber | Hasil di game |
 | --- | --- | --- |
+| Kim Yu-Shin | [Kartu V2](character-style/kim-yu-shin-card-v2.md) · [Sprite dan pengemasan](kim-yu-shin/README.md) | [Kartu](../assets/heroes/kimyushin/card.webp) · [HD](../assets/heroes/kimyushin/preview.webp) · [Animasi](kim-yu-shin.html) |
 | Khun Phaen | [Kartu V2](../example/assets/4star/khunphaen/card.png) · [Idle](../example/assets/4star/khunphaen/idle.png) · [Prompt dan pengemasan](khun-phaen-art.md) | [card](../assets/heroes/khunphaen/card.webp) · [preview](../assets/heroes/khunphaen/preview.webp) · [motion](../assets/heroes/khunphaen/motion.webp) · [actions](../assets/heroes/khunphaen/actions.webp) · [ultimate](../assets/heroes/khunphaen/ultimate.webp) |
 | Lumien | [Kartu](../example/assets/4star/elian/card.png) · [16 pose](../example/assets/4star/elian/sheet.png) | [card](../assets/heroes/elian/card.webp) · [preview](../assets/heroes/elian/preview.webp) · [motion](../assets/heroes/elian/motion.webp) · [actions](../assets/heroes/elian/actions.webp) |
 | Arthur | [Kartu](../example/assets/4star/arthur/card.png) · [16 pose](../example/assets/4star/arthur/sheet.png) | [card](../assets/heroes/arthur/card.webp) · [preview](../assets/heroes/arthur/preview.webp) · [motion](../assets/heroes/arthur/motion.webp) · [actions](../assets/heroes/arthur/actions.webp) |

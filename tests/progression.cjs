@@ -31,20 +31,21 @@ test('Summon partitions every 0.01% interval and preserves 4★ on the guarantee
     p.divineMisses=0
     delete p.lastEliteId
     p.pityRemaining=10 // Sample the base distribution independently of the guarantee.
-    const rolls=[i/10000,(i%8)/8]
+    const rolls=[i/10000,(i%9+.5)/9]
     const [item]=summon(p,1,()=>rolls.shift())
     counts[item.star-1]++
     if(item.star===4)elites[p.heroes[item.id].heroDefinitionId]++
   }
   assert.deepEqual(counts,[6880,2500,500,100,20])
-  assert.deepEqual(elites,{elian:13,arthur:13,savyra:13,alsar:13,nerissa:12,gideon:12,cassian:12,khunphaen:12})
+  assert.deepEqual(elites,{elian:12,arthur:11,savyra:11,alsar:11,nerissa:11,gideon:11,cassian:11,khunphaen:11,kimyushin:11})
   p.pityRemaining=1
   const [elite]=summon(p,1,()=>0)
   assert.equal(elite.star,4)
   assert.equal(elite.label,'+1 fragment')
   assert.equal(p.pityRemaining,10)
   const saved=decodeSave(JSON.stringify(p))
-  assert.equal(saved.fragments.khunphaen,11)
+  assert.equal(saved.fragments.khunphaen,10)
+  assert.equal(saved.fragments.kimyushin,10)
   assert.equal(Object.values(saved.heroes).filter(h=>h.heroDefinitionId==='khunphaen').length,1)
   assert.equal(saved.heroes[elite.id].heroDefinitionId,'elian')
   assert.equal(capFor(saved.heroes[elite.id]),35)
@@ -328,7 +329,7 @@ test('Crafted health potions share stock, require survival and allow two drinks 
   assert.equal(brew(p,'less'),false)
   assert.ok(buildSite(p,3))
   assert.ok(brew(p,'less'))
-  assert.equal(p.herbs,2)
+  assert.equal(p.herbs,0)
   assert.equal(brew(p,'half'),false)
   for(const [potion,ratio] of [['less',.3],['half',.5],['full',1]]){
     Object.assign(p,{less:0,half:0,full:0,[potion]:3})
@@ -691,6 +692,29 @@ test('Daily performance affects only featured materials and gold',()=>{
   assert.equal(rush.result,'Defeat')
 })
 
+test('Arcane Library advances on clears and requires the last wave before timeout',()=>{
+  const p=seed()
+  p.clear=50
+  for(const tier of [1,6]){
+    const s=stageFor(p,1,2,tier),b=new Battle(p,s)
+    for(const wave of s.waves){
+      assert.equal(b.foes.length,wave.length)
+      for(const m of b.foes)m.hp=0
+      b.check()
+    }
+    assert.equal(b.time,0)
+    assert.equal(b.result,'Victory')
+    assert.equal(s.performance.rates.tomes,30)
+    const slow=new Battle(p,stageFor(p,1,2,tier))
+    slow.time=41
+    slow.check()
+    assert.equal(slow.waveIndex,1)
+    slow.time=s.duration
+    slow.check()
+    assert.equal(slow.result,'Defeat')
+  }
+})
+
 test('Quarry armor, treasure milestones and crystal damage follow their own rules',()=>{
   const p=seed()
   const quarry=new Battle(p,stageFor(p,1,0))
@@ -715,7 +739,7 @@ test('Quarry armor, treasure milestones and crystal damage follow their own rule
     assert.equal(s.loot.gems,25)
   }
   const library=new Battle(p,stageFor(p,1,2))
-  library.time=20
+  for(const m of library.foes)m.hp=0
   library.check()
   library.planDefense()
   const caster=library.foes.find(m=>m.name==='Dark Sorcerer')
@@ -938,31 +962,31 @@ test('4★ summon weights persist, never stack and leave rarity odds unchanged',
     const [item]=summon(p,1,()=>rolls.shift())
     return p.heroes[item.id].heroDefinitionId
   }
-  assert.equal(pull(0,.12),'elian')
-  assert.equal(pull(0,.107),'elian')
+  assert.equal(pull(0,.10),'elian')
+  assert.equal(pull(0,.095),'elian')
   assert.equal(pull(.999,0),'guanyu')
   p=decodeSave(JSON.stringify(p))
   assert.equal(p.lastEliteId,'elian')
   const counts={}
-  for(let i=0;i<785;i++){
+  for(let i=0;i<885;i++){
     p.lastEliteId='elian'
-    const id=pull(0,(i+.5)/785)
+    const id=pull(0,(i+.5)/885)
     counts[id]=(counts[id]||0)+1
   }
-  assert.deepEqual(counts,{elian:85,arthur:100,savyra:100,alsar:100,nerissa:100,gideon:100,cassian:100,khunphaen:100})
+  assert.deepEqual(counts,{elian:85,arthur:100,savyra:100,alsar:100,nerissa:100,gideon:100,cassian:100,khunphaen:100,kimyushin:100})
   p.lastEliteId='elian'
   p.eliteMisses=75
   assert.equal(pull(.049,.12),'arthur')
   assert.equal(p.lastEliteId,'arthur')
   p.eliteMisses=89
-  assert.equal(pull(.5,.12),'elian')
+  assert.equal(pull(.5,.10),'elian')
   assert.equal(p.lastEliteId,'elian')
 })
 test('4★ summon weights update within paid and ticket batches',()=>{
   const p=seed()
   p.gems=1000;p.events={tickets:1}
   for(const ticket of [false,true]){
-    const rolls=[0,.12,0,.12,...Array(16).fill(.5)]
+    const rolls=[0,.10,0,.10,...Array(16).fill(.5)]
     const items=summon(p,10,()=>rolls.shift(),ticket)
     assert.deepEqual(items.slice(0,2).map(i=>p.heroes[i.id].heroDefinitionId),['elian','arthur'])
     assert.equal(p.lastEliteId,'arthur')

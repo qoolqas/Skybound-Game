@@ -174,6 +174,7 @@ function detail(id){
       if(passive)return passivePower(h,n)+'%'
       if(wall)return +(7+.3*(n-1)).toFixed(1)+'s'
       const factor=f=>+(f*skillLevelMultiplier(n)+1e-9).toFixed(3)
+      if(ability.phoenix)return factor(ability.factor)+'× – '+factor(ability.factor+3*ability.phoenix.bonus)+'×'
       if(ability.wrath)return factor(ability.wrath.primary)+'× + '+factor(ability.factor)+'×'
       if(ability.fang)return factor(ability.factor)+'× / '+factor(ability.awakenedFactor)+'×'
       if(ability.chain)return ability.hits+' × '+factor(ability.factor/ability.hits)+'×'
@@ -183,7 +184,7 @@ function detail(id){
       if(b)return b.count+' × '+factor(b.factor)+' + '+factor(ability.factor-b.count*b.factor)+'×'
       return factor(ability.factor)+'×'
     }
-    const unit=passive?(divine?'Jade Echo · Physical ATK':blade?'Physical ATK':''):
+    const unit=passive?(divine?'Jade Echo · Physical ATK':blade||h.instinct==='hwarang'?'Physical ATK':''):
       ability.fang?'Normal / Awakening · Physical ATK':
       ability.wrath?'Target + all foes · Physical ATK':ability.aegis?'Gideon’s max HP':ability.avatar?'Extra strike · Physical ATK':
       ability.blessing?'Damage bonus':wall?'Shield duration':({physicalAtk:'Physical ATK',magicAtk:'Magic ATK',healingPower:'Healing power'})[ability.scaling]
@@ -352,6 +353,8 @@ async function previewAbility(hero,ultimate,surface){
   scene.auto=false
   const caster=scene.allies[0]
   const divine=caster.instinct==='qinglong'
+  const phoenix=ultimate&&caster.skillReferences.ultimate.phoenix
+  if(phoenix)caster.feathers=3
   if(divine&&!ultimate)caster.awakenedUntil=10
   const barrage=ultimate&&caster.skillReferences.ultimate.barrage
   if(caster.skillReferences.ultimate.flurry||caster.instinct==='spiritOrb')caster.order=scene.foes[0]
@@ -371,7 +374,7 @@ async function previewAbility(hero,ultimate,surface){
   }
   scene.foes.forEach((m,i)=>{
     // Keep the practice target alive for the full combo.
-    if(divine||barrage||gravity||ultimate&&caster.skillReferences.ultimate.flurry)m.hp=m.max=900
+    if(phoenix||divine||barrage||gravity||ultimate&&caster.skillReferences.ultimate.flurry)m.hp=m.max=900
     m.x=m.homeX=(caster.ranged?725:caster.skillReferences.active.melee?440+caster.reach:610)+i*135
     m.y=m.homeY=caster.skillReferences.active.lineLength?[407,385,430][i]:[412,339,467][i]
     if(divine&&!ultimate){
@@ -406,11 +409,11 @@ async function previewAbility(hero,ultimate,surface){
   for(const u of [...scene.allies,...scene.foes]){u.next=Infinity;u.speed=0}
   if(avatar){caster.next=1;caster.speed=kits.Tank.speed}
   await Promise.allSettled(images.map(img=>img.decode()))
-  const end=divine&&ultimate?caster.skillReferences.ultimate.duration+1.6:storm?caster.skillReferences.ultimate.duration+.65:avatar?avatar.seconds+1:hymn?caster.skillReferences.ultimate.duration+hymn.ticks+.9:barrage?caster.skillReferences.ultimate.duration+.9:2.2
+  const end=divine&&ultimate?caster.skillReferences.ultimate.duration+1.6:storm||phoenix?caster.skillReferences.ultimate.duration+.65:avatar?avatar.seconds+1:hymn?caster.skillReferences.ultimate.duration+hymn.ticks+.9:barrage?caster.skillReferences.ultimate.duration+.9:2.2
   let last=performance.now(),cast=false,holdUntil=0
   function render(now){
     if(!surface.isConnected||!modal.open)return
-    if(now>=holdUntil)scene.step(clamp((now-last)/1000,0,.08)*(divine||hymn||avatar||storm?1:barrage?.83:ultimate?.53:.72))
+    if(now>=holdUntil)scene.step(clamp((now-last)/1000,0,.08)*(divine||hymn||avatar||storm||phoenix?1:barrage?.83:ultimate?.53:.72))
     last=now
     if(!cast&&scene.time>.14)cast=scene.use(0,ultimate)
     for(const e of scene.events)if(!e.played){

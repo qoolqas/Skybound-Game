@@ -87,8 +87,13 @@ function hallPanel(){
       num(r[category+'_rank']),portrait(r),button(r.username,'hall',r.id),num(r.power),num(r.floor),num(r.pulls),dragonTime(r.dragon),
       [r.hidden?'Ranking disembunyikan':'',r.blocked?'Upload diblokir':''].filter(Boolean).join(' · ')||'Aktif']))
 }
+const donationStates={pending:'Menunggu',confirmed:'Terkonfirmasi',rejected:'Ditolak',all:'Semua'}
+let range={start:'',end:'',status:'pending'}
 async function show(next,id='',index=0){
   const args={page:index,q:filter,id:id||null}
+  if(next==='donations')Object.assign(args,{status:range.status,
+    start:range.start?new Date(range.start).toISOString():null,
+    end:range.end?new Date(Date.parse(range.end)+60000).toISOString():null})
   if(next==='photos')Object.assign(args,{category:'photos',q:photoQuery})
   if(next==='hall')Object.assign(args,{category:id?'power':category,q:id?'':hallQuery})
   const data=next==='compose'?null:await api(next==='photos'?'hall':next,args)
@@ -116,6 +121,27 @@ async function show(next,id='',index=0){
   rows=data.slice(0,25)
   const titles={players:'Player',history:'Riwayat mail',logs:'Log GM',claims:'Daftar klaim'}
   let html=`<h1>${titles[next]}</h1>`+(id?`<code>${esc(id)}</code>`:'')
+  if(next==='donations'){
+    html=`<h1>Donasi</h1><p>Waktu lokal (${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}) menunjukkan saat pemain meminta QRIS atau waktu pembayaran untuk donasi manual.</p>
+    <details class="card"><summary>＋ Tambah donasi anonim</summary>
+    <p>Gunakan untuk pembayaran yang belum tercatat. Hanya Anonymous dan nominal yang tampil di Recent Supporters. Nomor transaksi hanya untuk GM.</p>
+    <form class="row" id="manualDonation">
+    <label>Waktu pembayaran lokal<input type="datetime-local" name="paid" required></label>
+    <label>Nominal (Rp)<input type="number" name="amount" min="1" max="2147483647" placeholder="10000" required></label>
+    <label>No. transaksi GoPay<input name="reference" maxlength="128" required autocomplete="off"></label>
+    <button class="gold">Simpan dan terbitkan</button></form></details>
+    <p>Cocokkan dengan GoPay sebelum menerbitkan nama dan pesan.</p>
+    <form class="card row" id="donationFilter">
+    <label>Dari<input type="datetime-local" name="start" value="${esc(range.start)}"></label>
+    <label>Sampai (termasuk menit ini)<input type="datetime-local" name="end" value="${esc(range.end)}"></label>
+    <label>Status<select name="status">${Object.entries(donationStates).map(([k,v])=>`<option value="${k}" ${range.status===k?'selected':''}>${v}</option>`).join('')}</select></label>
+    <button>Terapkan</button></form>`+table(['Waktu lokal','Nama','Pesan','Nominal (Rp)','Status','Tindakan'],rows.map(r=>[
+      date(r.submitted),esc(r.nickname??'Anonymous')+(r.manual_ref?`<br><small>Manual · ${esc(r.manual_ref)}</small>`:''),`<div class="message">${esc(r.message)}</div>`,
+      r.status==='pending'?`<input aria-label="Nominal rupiah" type="number" min="1" max="2147483647" required placeholder="10000" style="width:145px">`:r.amount?'Rp'+num(r.amount):'—',
+      donationStates[r.status],
+      r.status==='pending'?button('Konfirmasi','confirmed',r.id,'gold')+button('Tolak','rejected',r.id):button('Tinjau ulang','pending',r.id)
+    ]))
+  }
   if(next==='hall'){
     html=hallPanel()
     if(id){main.innerHTML=html;return}
@@ -158,6 +184,21 @@ document.onsubmit=e=>{
     if(e.target.id==='findPhoto'){photoQuery=e.target.elements.q.value.trim();await show('photos')}
     if(e.target.id==='findRank'){hallQuery=e.target.elements.q.value.trim();await show('hall')}
     if(e.target.id==='compose')preview(e.target)
+    if(e.target.id==='manualDonation'){
+      const values=Object.fromEntries(new FormData(e.target))
+      const paid=new Date(values.paid),amount=Number(values.amount),reference=values.reference.replace(/\s/g,'')
+      if(!reference||paid.getTime()>Date.now())throw Error('Periksa nomor transaksi dan waktu pembayaran.')
+      if(!confirm('Terbitkan Anonymous · Rp'+num(amount)+' · '+date(paid)+'?'))return
+      await api('manualDonation',{paid:paid.toISOString(),amount,reference})
+      range={start:values.paid,end:values.paid,status:'confirmed'}
+      await show('donations')
+    }
+    if(e.target.id==='donationFilter'){
+      const values=Object.fromEntries(new FormData(e.target))
+      if(values.end&&values.start>values.end)throw Error('Periksa urutan waktu.')
+      range=values
+      await show('donations')
+    }
   })
 }
 document.onclick=e=>{
@@ -167,6 +208,20 @@ document.onclick=e=>{
   if(op==='lock')return location.reload()
   run(async()=>{
     if(op==='reviewPhoto')return reviewPhoto(id)
+    if(['confirmed','rejected','pending'].includes(op)){
+      const row=rows.find(r=>r.id===id)
+      let amount
+      if(op==='confirmed'){
+        const input=b.closest('tr').querySelector('input')
+        if(!input.reportValidity())return
+        amount=input.valueAsNumber
+      }
+      if(!confirm(donationStates[op]+(amount?' · Rp'+num(amount):'')+' · '+(row.nickname??'Anonymous')+' · '+date(row.submitted)+'?'))return
+      await api('reviewDonation',{id,status:op,previous:row.status,amount})
+      await show('donations','',page)
+      if(page&&!rows.length)await show('donations','',page-1)
+      return
+    }
     if(op==='closePhoto')return photoDialog.close()
     if(op==='deleteUpload'){
       if(!confirm('Hapus permanen foto profil '+photoDialog.dataset.username+'? Izin upload tetap sama.'))return

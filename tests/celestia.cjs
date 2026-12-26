@@ -14,6 +14,12 @@ function guest(){
   p.city.fill(4)
   return p
 }
+test('Khun Phaen keeps his melee position against Azrael',()=>{
+  const b=fight(70),boss=b.foes[0],h=b.allies.find(u=>u.heroDefinitionId==='khunphaen')
+  Object.assign(h,{x:boss.x-115,y:boss.y+40,order:boss})
+  assert.ok(b.use(h.id))
+  assert.deepEqual([h.x,h.y],[boss.x-115,boss.y+40])
+})
 function fight(floor){
   const p=guest(),b=new Battle(p,stageFor(p,floor))
   return b

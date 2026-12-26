@@ -102,6 +102,31 @@ const path=require('node:path')
         if(!hud?.textContent.includes('Shatter → '+dragon.shatter.target.name))throw Error('Missing Shatter warning')
       })
       await snap('shatter')
+      if(width===390){
+        for(const w of [320,375,390]){
+          await tab.setViewportSize({width:w,height:844})
+          await tab.evaluate(()=>{
+            const rect=s=>document.querySelector(s).getBoundingClientRect()
+            const boss=rect('.boss'),ranking=rect('#ranking'),title=rect('.objective'),timer=rect('.timepiece')
+            if(Math.abs(boss.top-ranking.top)>1||boss.right>=ranking.left||
+              boss.top-title.bottom>6||boss.top<=title.bottom||title.right>=timer.left||
+              timer.right>=rect('[data-do="auto"]').left)throw Error('Portrait HUD overlap at '+innerWidth)
+          })
+        }
+      }else{
+        for(const [w,h] of [[568,320],[844,390],[960,640],[1366,768]]){
+          await tab.setViewportSize({width:w,height:h})
+          await tab.evaluate(()=>{
+            const rect=s=>document.querySelector(s).getBoundingClientRect()
+            const boss=rect('.boss'),timer=rect('.timepiece'),objective=rect('.objective')
+            const auto=rect('[data-do="auto"]')
+            if(Math.abs(boss.top-objective.top)>1||boss.left<objective.right||boss.right>rect('.battleTools').left)
+              throw Error('Ice Dragon gauges overlap at '+innerWidth)
+            if(innerWidth>=960 ? timer.left<boss.right||timer.right>auto.left||Math.abs(timer.top-auto.top)>1
+              : timer.top<objective.bottom||timer.right>boss.left)throw Error('Timer overlap at '+innerWidth)
+          })
+        }
+      }
       await tab.evaluate(()=>{
         while(!game.result&&game.foes[0].nextPulse-game.time>2)game.step(.1)
         paint();updateCommands()

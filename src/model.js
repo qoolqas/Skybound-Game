@@ -15,7 +15,7 @@ const icons={tonic:10,gold:8,gems:9,energy:10,ore:11,stone:4,tomes:5,shards:6,co
 for(const [id,potion] of Object.entries(potions))keys[id]=potion.name
 const newResources={eclipseCores:0,tonic:0,acorns:0,tusks:0,fangs:0,herbs:4,frost:0,ember:0,less:0,half:0,full:0,eliteMisses:0,divineMisses:0,pityRemaining:summonRules.interval}
 const day=(now=Date.now())=>new Date(now).toLocaleDateString('sv-SE')
-const staminaCap=240, staminaPerTick=20, staminaInterval=300000
+const staminaCap=240, staminaPerTick=20, staminaInterval=6*60*1000
 const welcomeGift={gold:1500,gems:1000}
 function seed(fullRoster=false){
   const p=populateInventory({

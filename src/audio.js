@@ -103,8 +103,16 @@ function createMixer(ac){
 const soundscape=(()=>{
   let ac,mixer,track,scene='home',quiet=false,timer
   let player,cityNext=false,cityUnavailable=false
+  const fadeSeconds=1.2
+  let cityLevel=0,lastTick=0
+  function pauseCity(){
+    player.pause()
+    player.volume=cityLevel=0
+    if(!cityNext&&!cityUnavailable)player.currentTime=0
+  }
   function finishCity(){
     cityNext=false
+    pauseCity()
     if(track?.city){track=null;sync()}
   }
   function cityError(){
@@ -129,12 +137,30 @@ const soundscape=(()=>{
     playCity()
   }
   const volume=(key,on)=>on?p[key]/100:0
+  const musicLevel=()=>volume('musicVolume',p.music)*(quiet?.24:1)
   function mix(){
     if(!ac)return
     const {music,effects}=mixer
-    if(player)player.volume=volume('musicVolume',p.music)*(quiet?.24:1)
-    music.gain.setTargetAtTime(volume('musicVolume',p.music)*(quiet?.24:1),ac.currentTime,.05)
+    if(player)player.volume=cityLevel*musicLevel()
+    music.gain.setTargetAtTime(musicLevel(),ac.currentTime,.05)
     effects.gain.setTargetAtTime(volume('soundVolume',p.sound),ac.currentTime,.018)
+  }
+  // Keep the MP3 on its native player so local file playback also works.
+  function tick(){
+    if(ac.state!=='running'||document.hidden)return
+    const delta=(ac.currentTime-lastTick)/fadeSeconds
+    lastTick=ac.currentTime
+    if(track?.city&&player.duration-player.currentTime<=fadeSeconds){
+      cityNext=false
+      track=null
+      sync()
+    }
+    if(track?.city||cityLevel>0){
+      cityLevel=track?.city?Math.min(1,cityLevel+delta):Math.max(0,cityLevel-delta)
+      player.volume=cityLevel*musicLevel()
+      if(!track?.city&&!cityLevel)pauseCity()
+    }
+    schedule()
   }
   function schedule(){
     if(!track||track.city||ac.state!=='running')return
@@ -154,11 +180,13 @@ const soundscape=(()=>{
     }
   }
   function stopScore(){
-    const old=track.bus
-    old.gain.setTargetAtTime(0,ac.currentTime,.135)
-    setTimeout(()=>old.disconnect(),950)
+    const old=track.bus,now=ac.currentTime
+    const level=Math.min(1,(now-track.started)/fadeSeconds)
+    old.gain.cancelScheduledValues(now)
+    old.gain.setValueAtTime(level,now)
+    old.gain.linearRampToValueAtTime(0,now+fadeSeconds)
+    setTimeout(()=>old.disconnect(),fadeSeconds*1000+50)
     track=null
-    clearInterval(timer)
   }
   function sync(){
     if(!ac)return
@@ -166,18 +194,26 @@ const soundscape=(()=>{
     const next=p.music&&p.musicVolume>0?scene:null
     if((track?.scene??null)===next)return
     if(track?.city){
-      player.pause()
+      if(!cityLevel||!next)pauseCity()
       track=null
     }else if(track)stopScore()
-    if(!next)return
+    if(!next){
+      if(cityLevel)pauseCity()
+      clearInterval(timer)
+      timer=null
+      return
+    }
+    if(timer==null){
+      lastTick=ac.currentTime
+      timer=setInterval(tick,30)
+    }
     if(next==='home'&&cityNext)return startCity()
-    const bus=ac.createGain()
-    bus.gain.value=0
-    bus.gain.setTargetAtTime(1,ac.currentTime,.16)
+    const bus=ac.createGain(),started=ac.currentTime
+    bus.gain.setValueAtTime(0,started)
+    bus.gain.linearRampToValueAtTime(1,started+fadeSeconds)
     bus.connect(mixer.music)
-    track={scene:next,score:scoreFor(next),step:0,next:ac.currentTime+.03,band:mixer.band(bus),bus}
+    track={scene:next,score:scoreFor(next),step:0,next:started+.03,band:mixer.band(bus),bus,started}
     schedule()
-    timer=setInterval(schedule,65)
   }
   function unlock(){
     if(!window.AudioContext||document.hidden||ac?.state==='running')return
@@ -198,7 +234,8 @@ const soundscape=(()=>{
   document.addEventListener('visibilitychange',()=>{
     if(!ac)return
     if(document.hidden){
-      player?.pause()
+      if(track?.city)player.pause()
+      else if(cityLevel)pauseCity()
       ac.suspend()
     }else{
       unlock()

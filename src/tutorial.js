@@ -1,26 +1,25 @@
 'use strict'
 // Change the id and highlights together when shipping a new release.
 const releaseNotes={
-  id:'fallen-celestia-christmas-1',
+  id:'kim-yu-shin-1',
   highlights:[
     ["Chapter 7 · Fallen Celestia","Clear F60 to continue the story on F61–70. Take on new quests and fight your way to Azrael, the Fallen Archangel."],
     ["Fallen Grace","Watch the golden feather. A fallen angel can shield or strengthen another enemy. Choose your first target carefully and save heavy attacks to break Azrael’s ward during Total Eclipse."],
+    ["Support Skybound Spire","Tap the heart beside Settings to donate via QRIS. You can add a message or hide your name. Recent Supporters shows the latest confirmed donations. Top Supporters ranks confirmed totals by name. Donations give no in-game rewards or advantages."],
     ["Ascension A6 and Eclipse gear","Clear F65 to unlock A6 and choose an Eclipse weapon. Clear F70 to earn Eclipse Chest Armor and unlock Eclipse recipes at Blacksmith Lv.4."],
     ["Christmas in Skybound","Open Events to claim Lumi’s gift of 500 Diamonds. Collect all eight gifts for 4,000 Diamonds in total. For the Ice Dragon gift, reach Dragon Hunt during the event, win or lose."],
     ["Khun Phaen · 4★ Assassin","Khun Phaen blinks behind his target and summons a shadow that echoes his basic attacks for 4 seconds. His Ultimate targets the weakest enemy and refunds 50% Energy on a kill."],
-    ["Gear filters and bulk dismantling","Filter gear by class, slot, set, rarity or status. In Dismantle, tap Auto Select to add Normal, then Rare, then one Epic tier per tap. One copy of each recipe is kept. Review your selection before confirming."],
-    ["Support Skybound Spire","Settings now includes an optional QRIS donation. Donations give no in-game rewards or advantages."],
     ["Guan Yu · First Divine hero","Guan Yu starts at 0.2% with soft pity up to 15%. At five Spirit, Guan Yu gains a dark jade aura for 10s. Guardian of Honor saves a teammate from a lethal hit once per battle."],
-    ["Ice Dragon Invasion","After Floor 60, open Invasion in the Tower lobby. Party 2 has 120 seconds to repel three waves. Party 1 then has 180 seconds to defeat Ice Dragon."],
-    ["Defend Skybound","Fight in a half-frozen city. Shield the marked hero before Shatter or interrupt it with Break. At 30% HP, Frozen Rage intensifies the blizzard and speeds up attacks."],
-    ["Invasion rewards","Win both battles for 1,500 Diamonds on your first clear and 500 on each later win. Party 2 earns one Unique armor piece and Party 1 earns one Unique Main Hand or Off Hand. Each win also has a 5% chance to drop a necklace or ring."],
-    ["Ice Dragon set","Collect six pieces to shorten Freeze by 15%. Watch the dragon shatter, the city thaw and your rewards appear. You can skip the entrance and victory scenes."],
-    ["Invasion attempts","Invasion uses no stamina or potions and adds no fatigue. A win or three losses starts a 15-minute cooldown. Retreating or closing the game counts as a loss. Each attempt starts at Wave 1."],
-    ["Hall of Fame · Ice Dragon","Race for the fastest combined time across both battles. Inspect both teams from a record run, including their gear and skills. Pauses and cutscenes do not count."],
-    ["More recruits · Gideon, Cassian & Pippa","4★ Gideon shields the team and draws enemy attacks. 4★ Cassian fights up close with Chain Lightning and Judgement. 3★ Pippa weakens enemy armor, heals allies and boosts attack speed."],
-    ["Tower and Daily Dungeons","Find Daily Dungeons in the Tower lobby. Recover 20 stamina every 5 minutes, up to 240. Tower fatigue now resets after 3 minutes of rest instead of 6."],
-    ["Auto potions","Potions are on by default when available. Choose a preferred potion and a 10% or 20% HP threshold, or turn them off. Heroes switch potions when supplies run out, with a limit of two doses per hero per stage."],
-    ["Battle reports","Scroll through Top DPS to see the whole party. After a boss fight, check how much damage each hero dealt to the boss."]
+    ["Hero balance · Cassian buff","Cassian now starts with 50 Energy. Each of Judgement’s eight lightning strikes rises from 0.85× to 1× Magic ATK. The final bolt rises from 3× to 4×, bringing the full storm from 9.8× to 12× Magic ATK."],
+    ["Hero balance · Guan Yu buff","Wrath of the Azure Dragon now costs 100 Energy, so Guan Yu can unleash his Ultimate sooner."],
+    ["Gear filters and bulk dismantling","Filter gear by class, slot, set, rarity or status. In Dismantle, tap Auto Select to add Normal, then Rare, then one Epic tier per tap. One copy of each recipe is kept. Review your selection before confirming."],
+    ["Kim Yu-Shin · 4★ Fire Archer","Commanding Arrow marks a priority target. Collect up to three Phoenix Feathers to power up his Ultimate. Nearby enemies take 40% of the final arrow’s damage."],
+    ["Khun Phaen · Phantom Step","Against large bosses, Khun Phaen now stays in place if he can reach the boss. Otherwise, he blinks to an open spot."],
+    ["Daily Dungeons · Tier VI","Enemies in all three Tier VI dungeons have more HP and ATK. In Arcane Library, protect the Crystal and clear three waves in 60 seconds. Each new wave starts as soon as the last enemy falls."],
+    ["Stamina recovery","You now recover 20 stamina every 6 minutes instead of 5. The limit stays at 240."],
+    ["Brew multiple potions","Enter a quantity or tap +10 or Max to brew several potions at once. All three recipes now cost more Gold and Herbs. Check the total before brewing."],
+    ["Christmas in the city","Day and night are back on a 12-minute cycle. Watch heroes gather around the Christmas tree and enjoy smoother music transitions. The Christmas tab now opens first in Events."],
+    ["Battle layout on phones","In portrait mode, the boss HP bar and damage rankings now sit side by side, even on stages with long names."]
   ]
 }
 function showUpdateNotes(resume){

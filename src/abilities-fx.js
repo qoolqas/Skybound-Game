@@ -457,6 +457,98 @@ function weaponCast(h,f,ult,tier){
 // Local-space silhouettes. Reuse their contours across frames and let the
 // simulation clock drive the flutter, so pausing also freezes the particles.
 const plumage=new Path2D('M0 0 Q10 -17 32 -13 L26 -8 Q43 -14 66 -4 Q47 -3 34 7 L36 2 Q19 12 0 0')
+// Kim Yu-Shin. Use the caster's local, mirrored coordinates throughout the leap.
+function phoenixLift(f){
+  if(reducedMotion.matches)return 0
+  const rise=clamp((f-.08)/.26,0,1),drop=clamp((f-.68)/.22,0,1)
+  return 158*rise*(2-rise)*(1-drop*drop)
+}
+function phoenixFeather(x,y,angle,size){
+  ctx.save()
+  ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size/66,size/66)
+  glow(30,0,48,'#ff8b21a0')
+  ctx.fillStyle='#ffae26';ctx.fill(plumage)
+  ctx.strokeStyle='#fff099';ctx.lineWidth=1.8;ctx.stroke(plumage)
+  ctx.beginPath();ctx.moveTo(-6,1);ctx.quadraticCurveTo(26,-6,58,-5)
+  ctx.strokeStyle='#fff9cf';ctx.lineWidth=3;ctx.stroke()
+  ctx.restore()
+}
+function hwarangFeathers(u,t,h,f){
+  const pull=clamp((f-.34)/.24,0,1)
+  if(pull===1)return
+  const time=reducedMotion.matches?0:t
+  const count=u.action==='ultimate'&&u.until>t?u.castFeathers??u.feathers:u.feathers
+  for(let i=0;i<count;i++){
+    const x=i===1?-.61:-.51,y=-.73+.21*i+.025*Math.sin(time*3+i)
+    phoenixFeather(h*(x+(.41-x)*pull),h*(y+(-.28-y)*pull),-2.05-i*.49+.1*Math.cos(time*3+i),h*.2*(1-pull))
+  }
+}
+function hwarangArrow(s,f){
+  const dir=Math.sign(s.v.x-s.x)||s.u.face
+  const x0=s.x+dir*heightOf(s.u,s.at)*.36/aspect
+  const dx=s.v.x-x0,dy=s.v.y-54-s.y,arc=s.skill?82:36
+  ctx.save()
+  effectOrigin(x0+dx*f,s.y+dy*f-4*arc*f*(1-f))
+  ctx.rotate(Math.atan2(dy-4*arc*(1-2*f),dx*aspect))
+  for(let i=0;i<(s.skill?3:s.u.feathers);i++)phoenixFeather(-36-i*26,14*Math.sin(7*f+i*3),Math.PI,21)
+  glow(0,0,s.skill?40:20,'#ffa41b')
+  streak(0,0,-80,0,.05,'#fd661b')
+  ctx.scale(.62,.62);ctx.rotate(-Math.PI/2)
+  ctx.fillStyle='#fff7ba';ctx.fill(groveArrow)
+  ctx.restore()
+}
+function drawHwarangLeap(u,f,w,h){
+  const {hits,phoenix}=u.skillReferences.ultimate
+  const {release:phoenixRelease,impact:phoenixImpact}=phoenix
+  const cell=f<.08?0:f<.21?1:f<.34?2:f<.49?3:f<phoenixRelease?4:f<.76?5:f<.9?6:7
+  const lift=phoenixLift(f),v=u.target
+  if(!reducedMotion.matches&&f>.34&&f<phoenixRelease){
+    glow(.42*h,-.27*h,65*(f-.34)/.28,'#ffbd42')
+  }
+  ctx.drawImage(u.art.ultimate,cell%4*340,Math.floor(cell/4)*256,340,256,-w/2,-h*246/256,w,h)
+  if(!v||reducedMotion.matches)return
+  const x=(v.x-u.x)*aspect*u.face,y=v.y-u.y+lift-54
+  // Six feathers fall in a staggered fan before the arrow leaves the bow.
+  for(let i=0;i<hits-1;i++){
+    const p=1+(f-phoenix.first-i*phoenix.interval)/.2
+    if(p<0||p>=1)continue
+    const offset=(i%2?1:-1)*(90-12*i)
+    const fx=x+offset*(1-p*.71),fy=y-260*(1-p*p)
+    ctx.save();ctx.globalAlpha=Math.min(1,p*6)
+    streak(fx,fy,offset*.17,-60,.045,'#ffbe4d99')
+    phoenixFeather(fx,fy,-Math.PI/2+offset*.003,42)
+    ctx.restore()
+  }
+  if(f<phoenixRelease)return
+  if(f<phoenixImpact){
+    const p=(f-phoenixRelease)/(phoenixImpact-phoenixRelease)
+    const dx=x-h*.42,dy=y-lift+phoenixLift(phoenixRelease)+h*.27
+    ctx.save()
+    ctx.translate(x-dx*(1-p),y-dy*(1-p));ctx.rotate(Math.atan2(dy,dx))
+    // Grow from the arrowhead without letting the tail cover the archer.
+    const size=Math.min(.7+.1*(u.castFeathers??u.feathers),p*Math.hypot(dx,dy)/240)
+    glow(0,0,32+size*56,'#ffc129')
+    streak(-size*60,0,-size*180,0,.06,'#ff812bd9')
+    streak(-size*60,0,-size*130,0,.04,'#fffecb')
+    if(size>0&&u.art.phoenix.naturalWidth){
+      const flap=Math.floor(p*8)%4
+      ctx.scale(size,size)
+      ctx.drawImage(u.art.phoenix,flap*320,0,320,320,-248,-128,256,256)
+    }
+    ctx.restore()
+  }else{
+    const p=(f-phoenixImpact)/(1-phoenixImpact)
+    ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-p
+    glow(0,0,155,'#ff9d23')
+    oval(0,0,28+p*80,28+p*80,'#fff0a6',4)
+    for(let i=0;i<10;i++){
+      ctx.rotate(Math.PI/5)
+      phoenixFeather(14+98*p,0,p*.75,46-21*p)
+    }
+    sparkle(0,0,106*(1-p),'#fffbe6')
+    ctx.restore()
+  }
+}
 const leaflet=new Path2D('M0 0 Q12 -20 42 -7 Q26 16 0 0 M2 0 Q13 -5 32 -6 Q13 -3 2 0')
 const groveArrow=new Path2D('M0 6 L-9 -18 L-2 -13 L-2 -86 L-8 -106 L0 -98 L8 -106 L2 -86 L2 -13 L9 -18Z')
 const raven=new Path2D('M-4 0 Q-19 -24 -40 -20 L-29 -13 L-35 -12 Q-19 2 -8 3 L-1 14 L5 12 L7 3 Q24 1 37 -17 L31 -15 L39 -26 Q20 -23 4 -4 L1 -10 L-4 -7Z')
@@ -1625,6 +1717,7 @@ function spiritEffect(e,age){
 }
 function ultimateField(e,age,game){
   const h=e.unit,c=h.color,{tier,shade}=abilityStyle(e)
+  if(h.skillReferences.ultimate.phoenix)return
   const f=age/(e.barrage||e.gravity?e.duration:[0,.55,.82,1.13,1.13][tier])
   if(f>=1||reducedMotion.matches||(e.barrage||e.gravity)&&!h.hp)return
   const pulse=Math.sin(f*Math.PI)

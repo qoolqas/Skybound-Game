@@ -7,6 +7,17 @@ const {seed,decodeSave,questBook,claimQuests,refresh,countActivity,recordQuestBa
   summon,smith,brew,startMining,recallMiner,equipItem,definitions}=new Function(code+
   '\nreturn {seed,decodeSave,questBook,claimQuests,refresh,countActivity,recordQuestBattle,stageFor,Battle,complete,summon,smith,brew,startMining,recallMiner,equipItem,definitions}')()
 const get=(p,id)=>questBook(p).find(q=>q.id===id)
+test('Batch brewing charges the whole recipe and counts each potion atomically',()=>{
+  const p=seed()
+  Object.assign(p,{gold:3510,herbs:75,full:0})
+  p.city[3]=2
+  assert.equal(brew(p,'full',3),false)
+  p.city[3]=3
+  for(const n of [0,-1,1.5,NaN,Infinity,4])assert.equal(brew(p,'full',n),false)
+  assert.deepEqual([p.gold,p.herbs,p.full],[3510,75,0])
+  assert.ok(brew(p,'full',3))
+  assert.deepEqual([p.gold,p.herbs,p.full,p.journal.total.brewed],[0,0,3,3])
+})
 const at=date=>new Date(date+'T12:00:00').getTime()
 test('seven chapters of 5/8/4/3, unique IDs and locked chapter claims',()=>{
   const p=seed(),rows=questBook(p)

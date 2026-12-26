@@ -35,7 +35,7 @@ declare
   seen int[]:='{}';
   slot int;
   hero text;
-  tower int:=case when s->>'clear' ~ '^([0-9]|[1-6][0-9]|70)$' then (s->>'clear')::int else 0 end;
+  tower int:=case when s->>'clear' ~ '^(0|[1-9][0-9]?|100)$' then (s->>'clear')::int else 0 end;
   summons int:=case when s#>>'{journal,total,summons}' ~ '^[0-9]{1,9}$' then (s#>>'{journal,total,summons}')::int else 0 end;
   lvl int:=case when s->>'xp' ~ '^[0-9]{1,9}$' then 1+(s->>'xp')::int/100 else 1 end;
 begin

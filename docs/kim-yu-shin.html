@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kim Yu-Shin · Skybound Spire</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1120;color:#fff2d6;font:16px system-ui}
+main{max-width:1080px;margin:3vh auto;padding:12px}
+header,nav,footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header{justify-content:space-between;margin-bottom:16px}
+h1{font:600 32px Georgia;margin:0}
+small{letter-spacing:2px;color:#f5bc62}
+canvas{display:block;width:100%;background:#172031;border-radius:12px}
+button,select{padding:9px 12px;border:1px solid #364158;border-radius:7px;background:#18263b;color:#f6efe1;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#ffce76;color:#191421}
+nav,footer{margin-top:14px}
+input{flex:1;min-width:100px;accent-color:#ffc167}
+output{font-variant-numeric:tabular-nums}
+</style>
+<main>
+<header><h1>Kim Yu-Shin</h1><small>★★★★　HWARANG COMMANDER</small></header>
+<canvas width="1800" height="870" aria-label="Animasi Kim Yu-Shin di arena"></canvas>
+<nav aria-label="Gerakan"></nav>
+<footer>
+<button id="play">Jeda</button>
+<input id="scrub" type="range" min="0" step="0.01" value="0" aria-label="Waktu">
+<output></output>
+<select id="speed" aria-label="Kecepatan"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
+<select id="power" aria-label="Bulu Phoenix"><option value="3">3 bulu</option><option value="2">2 bulu</option><option value="1">1 bulu</option><option value="0">Tanpa bulu</option></select>
+<button id="zoom" aria-pressed="false">Perbesar</button>
+</footer>
+</main>
+<script src="src/originals.js"></script>
+<script src="src/roster.js"></script>
+<script src="src/characters.js"></script>
+<script src="src/tower.js"></script>
+<script src="src/economy.js"></script>
+<script src="src/model.js"></script>
+<script src="src/combat.js"></script>
+<script src="src/abilities-fx.js"></script>
+<script src="src/battle-fx.js"></script>
+<script>
+'use strict'
+// Visual rehearsal only. The actor is independent of any save or summon pool.
+const canvas=document.querySelector('canvas'),play=document.querySelector('#play')
+const scrub=document.querySelector('#scrub'),speed=document.querySelector('#speed')
+const featherSelect=document.querySelector('#power'),zoom=document.querySelector('#zoom')
+const {assetReferences:refs,skillReferences}=definitions.kimyushin
+const {release:phoenixRelease,impact:phoenixImpact}=skillReferences.ultimate.phoenix
+const sceneArt=loadHeroArt(refs),arena=battleImage('assets/fanghollow.webp')
+const foe={x:860,y:427,face:-1,enemy:true,id:33,hp:1,sprite:5,walk:0,slot:0}
+const hero={heroDefinitionId:'kimyushin',role:'Archer',ranged:true,originStar:4,color:'#ffb22e',
+  x:350,y:427,face:1,slot:0,spriteIndex:0,art:sceneArt,assetReferences:refs,skillReferences,target:foe}
+const peers=['nerissa','original-lyra'].map(id=>battleImage(definitions[id].assetReferences.battle.motion))
+const clips=[['Idle',1.25],['Lari',1.2],['Serang',1.35],['Skill',1.35],['Ultimate',3.1],['Bertahan',.65],['Terkena hit',.65],['Tumbang',1.35]]
+const all=clips.reduce((n,[,duration])=>n+duration,0)
+let selected='Semua',duration=all,time=0,playing=!reducedMotion.matches,closeUp=false
+ctx=canvas.getContext('2d')
+function showFrame(at){
+  time=at
+  scrub.value=at
+  document.querySelector('output').value=at.toFixed(2)+' s'
+  let t=at,clip=selected
+  if(clip==='Semua')for(const [name,len] of clips){
+    clip=name
+    if(t<len||name==='Tumbang')break
+    t-=len
+  }
+  const compare=clip==='Proporsi',run=clip==='Lari',ult=clip==='Ultimate',skill=clip==='Skill'
+  const attack=clip==='Serang',defeat=clip==='Tumbang'
+  const release=skill?.34*.84:.46,impact=release+.46
+  Object.assign(hero,{hp:defeat?0:1,walkSpeed:run?170:0,walk:t*170,feathers:compare?0:Number(featherSelect.value),
+    x:compare?600:run?196+t*170:clip==='Idle'&&selected==='Semua'?196:400,hit:clip==='Terkena hit'?.43:0,parried:clip==='Bertahan'?.55:0,
+    since:attack&&t>=release?release:0,until:ult?2.5:skill?.84:attack?t<release?release:.84:defeat?1.35:0,
+    action:ult?'ultimate':skill?'skill':attack?t<release?'wind':'attack':defeat?'defeat':'idle'})
+  const hit=ult?2.5*phoenixImpact:impact
+  foe.hit=(ult||skill||attack)&&t>=hit?hit+.15:0
+  ctx.setTransform(1.5,0,0,1.5,0,0)
+  if(closeUp){
+    const wide=ult||attack||skill||compare||selected==='Semua'
+    const z=selected==='Semua'?1.29:wide?1.46:2.7
+    ctx.scale(z,z)
+    const cx=selected==='Semua'?540:wide?600:Math.max(600/z,hero.x)
+    ctx.translate(600/z-cx,290/z-(selected==='Semua'||ult?284:359))
+  }
+  ctx.drawImage(arena,0,0,1200,580)
+  if(compare){
+    peers.forEach((img,i)=>{
+      const x=380+440*i
+      oval(x,hero.y,48,10,'#2e1a3366')
+      ctx.drawImage(img,0,256,340,256,x-170*140/256,hero.y-246*140/256,340*140/256,140)
+      label(i?'Lyra':'Nerissa',x,hero.y+36,'#fff1cc')
+    })
+    label('Kim Yu-Shin',hero.x,hero.y+36,'#fff1cc')
+  }else{
+    drawGround(foe,t);drawUnit(foe,t)
+  }
+  drawGround(hero,t);drawUnit(hero,t)
+  if((attack||skill)&&t>=release&&t<impact)
+    projectile({travel:true,u:hero,v:foe,x:hero.x,y:hero.y-68,at:release,impact,skill},t)
+}
+function toggle(state){playing=state;play.textContent=state?'Jeda':'Putar'}
+for(const [name,len] of [['Semua',all],...clips,['Proporsi',1.25]]){
+  const b=document.createElement('button')
+  b.textContent=name
+  b.setAttribute('aria-pressed',name===selected)
+  b.onclick=()=>{
+    selected=name;duration=len;scrub.max=len
+    for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',btn===b)
+    showFrame(0)
+  }
+  document.querySelector('nav').append(b)
+}
+scrub.max=duration
+play.onclick=()=>toggle(!playing)
+scrub.oninput=()=>{toggle(false);showFrame(scrub.valueAsNumber)}
+featherSelect.onchange=()=>showFrame(time)
+zoom.onclick=()=>{closeUp=!closeUp;zoom.setAttribute('aria-pressed',closeUp);showFrame(time)}
+Promise.all([arena,enemyArt(foe),...peers,...Object.values(sceneArt)].map(img=>img.decode())).then(()=>{
+  toggle(playing);showFrame(0)
+  let last=performance.now()
+  function frame(now){
+    if(playing)showFrame((time+clamp((now-last)/1000,0,.08)*Number(speed.value))%duration)
+    last=now
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+})
+</script>
+</html>
+

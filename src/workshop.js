@@ -12,7 +12,7 @@ const resourceInfo={
   gold:'Ascension, city construction and crafting. Earn in the tower and Treasury.',
   gems:'Summon heroes. Earn from the Tower, Treasury, quests and achievements.',
   tonic:'Earn from quests. Tap + next to stamina to restore up to 60.',
-  energy:'Spend 20 to enter a daily dungeon. Recover '+staminaPerTick+' every five minutes.',
+  energy:'Spend 20 to enter a daily dungeon. Recover '+staminaPerTick+' every '+(staminaInterval/60000)+' minutes.',
   ore:'Blacksmith metal. Collect in the tower, Ancient Quarry, Market or Arcane Mine.',
   stone:'Build and upgrade facilities. Earn in the tower and Ancient Quarry.',
   tomes:'Train passive, active and ultimate skills. Collect in Arcane Library and the tower.',
@@ -128,7 +128,10 @@ function gearPanel(){
   items.sort((a,b)=>b.g.rarity-a.g.rarity||a.g.slot-b.g.slot)
   const free=items.filter(({g})=>g.owner===null),worn=items.filter(({g})=>g.owner!==null)
   const grid=group=>'<div class="gearGrid">'+group.map(({g,index})=>gearButton(g,index)).join('')+'</div>'
-  panel('Gear',`${heading('All items · '+p.gear.length,btn('Dismantle','bulkGear','sub')+btn('Blacksmith ›','site 2','link'))}
+  panel('Gear',`<div class="between cluster">
+    <h3>All items · ${p.gear.length}</h3>
+    <span class="row">${btn('Dismantle','bulkGear','link')}${btn('Blacksmith ›','site 2','link')}</span>
+  </div>
     <div class="gearFilters">
       <nav>${['All gear','Core','Accessories'].map((name,i)=>btn(name,'gearTab '+i,tab===i?'active':'')).join('')}</nav>
       ${gearSelect('slot','All slots',slots.map((name,i)=>!tab||(tab===2)===(i>=6)?name:null))}
@@ -318,11 +321,41 @@ function forgePanel(result=-1){
     </div>`,'site 2',true)
   modal.classList.add('forgeView')
 }
+function updateBrew(key,step){
+  const card=modal.querySelector('[data-brew="'+key+'"]')
+  const input=card.querySelector('input'),limit=maxBrew(p,key)
+  if(step){
+    const next=step==='max'?limit:(input.valueAsNumber||0)+Number(step)
+    input.value=Math.max(1,Math.min(limit,next))
+  }
+  const amount=input.valueAsNumber,valid=Number.isSafeInteger(amount)&&amount>0
+  const cost=brewCost(key,valid?amount:1)
+  card.querySelector('.costLine').outerHTML=costLine(cost)
+  const [minus,plus,ten,max]=card.querySelectorAll('.brewQty button')
+  minus.disabled=!valid||amount<=1
+  plus.disabled=ten.disabled=!limit||amount>=limit
+  max.disabled=!limit||amount===limit
+  const submit=card.querySelector('.gold')
+  submit.disabled=!valid||!canPay(p,cost)
+  submit.textContent=eventText('Brew','Racik')+(valid?' ×'+fmt(amount):'')
+}
 function alchemyPanel(){
   panel('Alchemy Workshop',`<p>Select a potion and HP threshold before battle. Living heroes automatically drink up to twice per battle from your shared stock.</p>`+
-    Object.entries(potions).map(([k,v])=>`<div class="blueprint">${heading(v.name,'Owned · '+p[k])}
+    Object.entries(potions).map(([k,v])=>`<div class="blueprint" data-brew="${k}">${heading(v.name,'Owned · '+p[k])}
       <div class="itemInfo">${resourceIcon(k)}<p class="r${v.rarity}">${rarities[v.rarity]} · ${v.text}</p></div>${costLine(v.cost)}${trackButton('brew:'+k)}
-      ${p.city[3]<v.lv?btn('Workshop Lv. '+v.lv+' required','site 3','sub'):action('Brew','brew '+k,!canPay(p,v.cost))}</div>`).join(''),'site 3')
+      ${p.city[3]<v.lv?btn('Workshop Lv. '+v.lv+' required','site 3','sub'):`
+        <div class="brewQty">
+          ${btn('−','brewQty '+k+' -1','sub')}
+          <input type="number" inputmode="numeric" min="1" max="${maxBrew(p,k)}" value="1" aria-label="${eventText('Quantity','Jumlah')} ${v.name}">
+          ${btn('+','brewQty '+k+' 1','sub')}
+          ${btn('+10','brewQty '+k+' 10','sub')}
+          ${btn('Max','brewQty '+k+' max','sub')}
+        </div>${action('Brew','brew '+k)}`}</div>`).join(''),'site 3')
+  for(const input of modal.querySelectorAll('.brewQty input')){
+    const key=input.closest('[data-brew]').dataset.brew
+    input.oninput=()=>updateBrew(key)
+    updateBrew(key)
+  }
 }
 function celebrate(message){
   const container=$('.body')

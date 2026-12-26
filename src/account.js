@@ -254,6 +254,14 @@ const SpireAccount=(()=>{
   return {
     get online(){return !!cloud},
     get username(){return cloud?.handle},
+    get supportEnabled(){return !!configured},
+    async support(note,batch=0){
+      const fn=note?'spire_donate':'spire_supporters'
+      const res=await fetch(url+'/rest/v1/rpc/'+fn,{method:'POST',signal:AbortSignal.timeout(12000),
+        headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify(note||{batch})})
+      if(!res.ok)throw Error('Unavailable')
+      if(!note)return res.json()
+    },
     async ranking(category,batch,profile=null){
       const signal=AbortSignal.timeout(15000)
       const args={category,batch,profile}

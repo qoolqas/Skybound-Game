@@ -49,10 +49,15 @@ const rarityStyle=['','Common Folk','Mercenary','Veteran','Elite','Divine']
 // HP, primary damage, physical defense, seconds per attack, passive, passive bonus.
 // Active and ultimate tuning is shared with the existing battle simulator.
 const heroKits={
+  kimyushin:[350,35,9,1.32,'Oath of the Hwarang',{},{
+    element:'Fire',basicName:'Royal Arrow',cost:30,cooldown:6,hits:1,factor:3.5,duration:.84,delay:.84*.34,
+    command:{seconds:5,bonus:.25},
+    activeText:'Gain 1 Phoenix Feather. Mark the target on hit for 5s. Feather hits deal 25% more damage to it. Prioritize bosses, minibosses, elites, then the foe with the most HP.'
+  }],
   khunphaen:[375,36,10,1.3,'Spirit Resonance',{},{
     element:'Spirit',basicName:'Enchanted Blade',reach:142,factor:3.5,delay:.18,duration:.54,
     phantom:{seconds:4,echo:.5,evasion:25,dodgeTime:3},
-    activeText:'Blink behind a priority foe and slash. Gain 25 Evasion for 3s. A shadow repeats your basic hits at 50% Physical ATK for 4s.'
+    activeText:'Blink behind a priority foe and slash. Against large bosses, keep your position if in range or blink to an open spot. Gain 25 Evasion for 3s. A shadow repeats your basic hits at 50% Physical ATK for 4s.'
   }],
   guanyu:[500,36,14,1.64,'Azure Dragon Spirit',{},{
     element:'Divine',basicName:'Crescent Slash',melee:true,reach:165,scope:'area',hits:1,counter:0,
@@ -117,6 +122,9 @@ const selfGuard={scope:'self',factor:.78,description:'Reduce own damage taken by
 const partyGuard={scope:'party',factor:.65,description:'Reduce party damage taken by 65% for 7s.'}
 const singleUltimate=(factor,description,extra={})=>({scope:'single',factor,description,...extra})
 const recruitUltimates={
+  kimyushin:singleUltimate(11,'Rain 6 feathers on one foe, then spend stored feathers to empower a Phoenix Arrow. Nearby enemies take 40% of the final hit.',{
+    duration:2.5,hits:7,phoenix:{first:.36,interval:.057,release:.62,impact:.86,bonus:1.5,radius:155,splash:.4,retain:0}
+  }),
   khunphaen:singleUltimate(12,'Strike the weakest foe once, ignoring 35% Physical DEF. Deal up to 40% more damage based on missing HP. A kill refunds 50% Energy.',
     {target:'weakest',pierce:.35,execution:{bonus:.4,refund:.5},delay:.6,duration:1.1}),
   guanyu:{energyCost:100,duration:3,wrath:{slash:1.55,wave:2.25,primary:4},factor:8,pierce:.3,stun:1.5,
@@ -175,6 +183,7 @@ function effectiveSkills(hero){
   return levels
 }
 const resonanceAwakenings={
+  kimyushin:['Eternal Brotherhood','Keep 1 Phoenix Feather after Ultimate if any were stored'],
   elian:['Prism Focus','Active damage +4%'],
   arthur:['Solar Cross','Active damage +4%'],
   savyra:['Diamond Ray','Active damage +4%'],
@@ -193,6 +202,7 @@ function effectiveKit(def,rank){
   if(rank!==5||!resonanceAwakening(def))return kit
   const {active,ultimate}=kit
   switch(def.id){
+    case 'kimyushin':return {...kit,ultimate:{...ultimate,phoenix:{...ultimate.phoenix,retain:1}}}
     case 'guanyu':return {...kit,ultimate:{...ultimate,awakeningSeconds:11,description:ultimate.description.replace('10s','11s')}}
     case 'khunphaen':return {...kit,active:{...active,phantom:{...active.phantom,echo:.55},description:active.description.replace('50%','55%')}}
     case 'gideon':return {...kit,active:{...active,shieldTime:active.shieldTime+.5,description:active.description.replace('5s','5.5s')}}
@@ -239,6 +249,7 @@ function rarityRule(star){
 }
 // A specialty is a quick guide to a kit, never a targeting restriction.
 const traits={
+  kimyushin:['DPS','hwarang'],
   khunphaen:['DPS','spiritOrb'],
   guanyu:['AoE','qinglong'],
   pippa:['Support','mend'],
@@ -260,6 +271,7 @@ const traits={
   'original-aria':['Support','mend','Morning Prayer'],'original-ren':['DPS','finish','Silent Verdict']
 }
 const instincts={
+  hwarang:['Gain 1 Phoenix Feather every 3 basic hits, up to 3. Each stored feather adds one hit based on Physical ATK. These hits can crit and grant no Energy.',30,1],
   spiritOrb:['Every fifth basic hit releases the Spirit Orb for extra damage based on Physical ATK. Only direct basic hits charge the orb.',250,10],
   qinglong:['Gain 1 Spirit on a basic hit and 2 on parry or Dragon Fang. Each grants 3% ATK and damage reduction. At 5, gain a dark jade aura for 10s with 30% ATK, 25% damage reduction, 20% attack speed and a second slash per basic attack.',60,3],
   staticCharge:['Start battle with 50 Energy. Every third basic hit on the same foe triggers Shock, dealing damage based on Magic ATK within 145 units.',150,5],
@@ -338,7 +350,8 @@ function defineHero(data,profile,skillReferences,artIndex=classArt[data.class]){
       contact:({renji:3,scarlett:3,briska:3,garrick:2,marek:2,rovan:2,oren:2,yara:2,silas:2,veyra:3})[data.id]}
   if(skillReferences.ultimate.hymn)battle.wave=folder+'wave.webp'
   const ult=skillReferences.ultimate
-  if(ult.execution||ult.wrath||ult.cocktail||ult.hymn||ult.barrage||ult.avatar||ult.storm||data.id==='alsar')battle.ultimate=folder+'ultimate.webp'
+  if(ult.phoenix)battle.phoenix=folder+'phoenix.webp'
+  if(ult.phoenix||ult.execution||ult.wrath||ult.cocktail||ult.hymn||ult.barrage||ult.avatar||ult.storm||data.id==='alsar')battle.ultimate=folder+'ultimate.webp'
   const [specialty,instinct,uniqueName]=traits[data.id]
   return freezeContent({...data,specialty,instinct,line:heroLines[data.id],baseAttributes,growthAttributes,statCoefficients:classScaling[role],skillReferences,
     passiveReference:{name:passive||uniqueName,bonus:boost},
@@ -355,7 +368,7 @@ const summonedDefinitions=summonedRoster.map(([id,name,title,role,originStar,ori
   const profile=heroKits[id]
   if(!recruitUltimates[id])throw Error('Missing ultimate for '+id)
   return defineHero({id,name,title,class:role,originStar,originWorld,personality,appearanceDescription,lore,gameplay,
-    element:profile[6].element,color:({khunphaen:'#51ddff',guanyu:'#42ffbb',pippa:'#80ef76',cassian:'#6fcfff',gideon:'#ffcf46',nerissa:'#65edff',renji:'#ff594b',zarek:'#55dcb3',scarlett:'#ff9036',elian:'#ffe45e',arthur:'#ffb638',savyra:'#ff85be',alsar:'#bc87ff'})[id]||originalDefinitions[classArt[role]].color,
+    element:profile[6].element,color:({kimyushin:'#ffb22e',khunphaen:'#51ddff',guanyu:'#42ffbb',pippa:'#80ef76',cassian:'#6fcfff',gideon:'#ffcf46',nerissa:'#65edff',renji:'#ff594b',zarek:'#55dcb3',scarlett:'#ff9036',elian:'#ffe45e',arthur:'#ffb638',savyra:'#ff85be',alsar:'#bc87ff'})[id]||originalDefinitions[classArt[role]].color,
     original:false},profile,skillKit(role,skill,ult,profile[6],null,null,recruitUltimates[id]))
 })
 const definitions=freezeContent(Object.fromEntries([...originalDefinitions,...summonedDefinitions].map(h=>[h.id,h])))

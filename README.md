@@ -6,7 +6,7 @@
 
 Fallen Celestia sudah bisa dimainkan di build lokal sampai F70. Save yang sudah mengalahkan F60 bisa langsung masuk F61. F71–100 masih dalam tahap perencanaan.
 
-**Sebelum rilis** jalankan [migrasi Hall of Fame](supabase/leaderboard_celestia.sql) pada database yang sudah memakai leaderboard Tower dan Ice Dragon. Perubahan ini mengizinkan catatan pemain F61–70. Untuk instalasi baru gunakan skrip leaderboard lengkap yang sudah diperbarui.
+**Sebelum rilis** jalankan [migrasi Hall of Fame](supabase/leaderboard_celestia.sql) pada database yang sudah memakai leaderboard Tower dan Ice Dragon. Migrasi ini memulihkan skor F61–100 dari save dan langsung memperbarui ranking. Lantai baru hingga F100 otomatis tercatat saat pemain menyimpan progres. Untuk instalasi baru gunakan skrip leaderboard lengkap yang sudah diperbarui.
 
 **Progres Chapter 7** — F61–64 berdurasi 120 detik dan F65–70 berdurasi 140 detik. F65 membuka Ascension A6 dan pilihan senjata Eclipse. F70 memberi Chest Armor dan membuka resep Eclipse di Blacksmith Lv.4. [Hasil simulasi dan cara menguji](docs/rencana-tower-61-70.md#uji-celestia).
 
@@ -351,9 +351,9 @@ Prototipe RPG single-player berdasarkan GDD v0.2 dengan Character System v0.4. B
 
 Buka **Heroes → 5★ Divine → Guan Yu → kartu → Ultimate** untuk melihat Qinglong tanpa perlu memiliki hero. [Panduan Guan Yu](docs/guan-yu.md) memuat mekanik, kartu pilihan pemain, sumber sprite, dan cara menjalankan tes.
 
-## Elite 4★ · Lumien, Arthur, Savyn, Alsar, Nerissa, Gideon, Cassian dan Khun Phaen
+## Elite 4★ · Lumien, Arthur, Savyn, Alsar, Nerissa, Gideon, Cassian, Khun Phaen dan Kim Yu-Shin
 
-Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum Summon. Khun Phaen berasal dari Siam Kuno dan menggunakan Spirit. Nerissa berasal dari Thalassia dan menggunakan Water. Enam hero dari Solenne menggunakan Gravity (Alsar), Light (Lumien, Arthur, Savyn, Gideon) dan Lightning (Cassian). Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
+Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Attack, Actions, Skill dan Ultimate sebelum Summon. Kim Yu-Shin berasal dari Silla dan menggunakan Fire. Khun Phaen berasal dari Siam Kuno dan menggunakan Spirit. Nerissa berasal dari Thalassia dan menggunakan Water. Enam hero dari Solenne menggunakan Gravity (Alsar), Light (Lumien, Arthur, Savyn, Gideon) dan Lightning (Cassian). Lihat [aturan combat](docs/combat.md#elite-4) dan [sumber artwork](docs/elite-art.md).
 
 | Hero | Class | Active | Passive | Ultimate |
 | --- | --- | --- | --- | --- |
@@ -365,6 +365,7 @@ Buka **Heroes → 4★ Elite** dan klik kartu hero untuk melihat Card, Run, Atta
 | [Gideon](assets/heroes/gideon/preview.webp) | Tank | Holy Aegis memberi perisai ke seluruh tim | Sacred Resolve memulihkan HP dan memancing musuh setiap 5 serangan masuk | Divine Avatar memberi kekebalan, serangan area dan perisai ganda selama 8 detik |
 | [Cassian](assets/heroes/cassian/preview.webp) | Mage jarak dekat | Chain Lightning menyambar tiga kali, termasuk saat hanya ada satu musuh | Static Charge meledak setiap tiga serangan dasar pada musuh yang sama | Judgement mengangkat Cassian ke udara dan memanggil badai petir di sekelilingnya selama 4 detik |
 | [Khun Phaen](assets/heroes/khunphaen/preview.webp) | Assassin | Phantom Step berpindah ke belakang musuh dan memanggil bayangan | Spirit Resonance melepas orb setiap lima hit dasar | Soul Execution menembus separuh DEF fisik dan mengembalikan 50 Energy jika target tumbang |
+| [Kim Yu-Shin](assets/heroes/kimyushin/preview.webp) | Archer | Commanding Arrow menandai target dan memberi satu bulu Phoenix | Oath of the Hwarang mengumpulkan hingga tiga bulu untuk hit tambahan | [March of the Thousand Hwarang](docs/kim-yu-shin.html) menghujani target dengan enam bulu lalu melepaskan panah Phoenix dari udara |
 
 Peluang 4★ di Star Summon untuk pull 1–70 sebesar 1%, 71–75 sebesar 3%, 76–80 sebesar 5%, 81–85 sebesar 10%, 86–89 sebesar 20% dan pull ke-90 menjamin minimal 4★. Setiap pull ke-10 menjamin minimal 3★. Hero baru tidak otomatis masuk inventaris save lama.
 
@@ -465,11 +466,11 @@ Revisi 22 Desember 2026. Pemain meminta sumber Diamond berulang ketika Tower ter
 
 [Scaling](src/combat.js) memakai towerGrowth pada lantai acuan, kurva boss untuk Quarry dan kurva biasa untuk dua dungeon lain. HP dan ATK dasar dikalikan growth, pengali mode di bawah, lalu grade dan dibulatkan. DEF = DEF jenis monster + DEF grade + 2 per region Tower setelah Greenveil berdasarkan lantai acuan. Enemy stats menampilkan hasilnya.
 
-| Dungeon | HP / ATK Tier I | HP / ATK Tier II–VI | Objektif |
-|---|---|---|---|
-| Ancient Quarry | 0,38 / 0,40 | 0,68 / 0,63 | Kalahkan Gorath dalam 90 detik. Armor meredam 40%. Break memberi stun 4 detik dan +25% damage. Armor pulih setelah 12 detik. Tiap break memberi +10% Ore dan Stone, maksimal +30%. Menang dalam 30 detik langsung mendapat bonus maksimum. |
-| Goblin Treasury | 0,16 / 0,18 | 0,28 / 0,46 | Bertahan 60 detik dengan minimal 10 poin. Elite 2, Thief 3, Golden Goblin 5, King 10, lainnya 1. Thief kabur setelah 10 detik. Gold +10% tiap 10 poin setelah 10, maksimal +40%. |
-| Arcane Library | 0,64 / 0,65 | 0,64 / 0,65 | Lindungi Crystal selama 60 detik, wave pada detik 0, 20 dan 40. Sisa HP 40/60/80% memberi +10/20/30% Tomes dan +5/10/15% Shards. |
+| Dungeon | HP / ATK Tier I | HP / ATK Tier II–V | HP / ATK Tier VI | Objektif |
+|---|---|---|---|---|
+| Ancient Quarry | 0,38 / 0,40 | 0,68 / 0,63 | 2,15 / 1,85 | Kalahkan Gorath dalam 90 detik. Armor meredam 40%. Break memberi stun 4 detik dan +25% damage. Armor pulih setelah 12 detik. Tiap break memberi +10% Ore dan Stone, maksimal +30%. Menang dalam 30 detik langsung mendapat bonus maksimum. |
+| Goblin Treasury | 0,16 / 0,18 | 0,28 / 0,46 | 2,25 / 1,55 | Bertahan 60 detik dengan minimal 10 poin. Elite 2, Thief 3, Golden Goblin 5, King 10, lainnya 1. Thief kabur setelah 10 detik. Gold +10% tiap 10 poin setelah 10, maksimal +40%. |
+| Arcane Library | 0,64 / 0,65 | 0,64 / 0,65 | 3,20 / 1,65 | Lindungi Crystal dan habiskan 3 wave dalam 60 detik. Wave berikutnya langsung muncul saat wave sebelumnya habis. HP Crystal tetap mengikuti pengali ATK 0,65. Sisa HP 40/60/80% memberi +10/20/30% Tomes dan +5/10/15% Shards. |
 
 Quarry dan Library membagi hadiah Material lama. Basis Tier I berupa 10–16 Ore, 7–12 Stone, 4–7 Tomes, 2–4 Shards dan 4–7 Herbs. Kalikan tiap batas dengan (tier + 1) / 2 lalu bulatkan. Tambah separuh basis yang dibulatkan untuk spesialisasi (Quarry untuk Ore dan Stone, Library untuk Tomes dan Shards), kurangi sebesar nilai yang sama untuk sisanya. Herbs tetap penuh di keduanya. Bonus performa dibulatkan setelah undian. Material boss dan gear tetap dari Tower.
 
@@ -610,7 +611,7 @@ Satu babak berisi 10 lantai. Dalam tabel ini `c` bernilai 0 hingga 5 sesuai urut
 | Kelipatan 10 | 2 material boss, 1 gear Epic dan tier Daily baru hingga lantai 30 | 1 material boss |
 | Daily | 20 stamina per percobaan, EXP sesuai tier | Quarry, Treasury atau Library bisa diulang selama stamina cukup |
 
-Tower bebas stamina. Tier Daily 1, 2, 3, 4 tersedia sejak awal dan sesudah menyelesaikan lantai 10, 20, 30. Stamina pulih satu setiap lima menit hingga 240. Hadiah quest setiap kelipatan 10 sampai lantai 60 bisa diklaim sekali.
+Tower bebas stamina. Tier Daily 1, 2, 3, 4 tersedia sejak awal dan sesudah menyelesaikan lantai 10, 20, 30. Stamina pulih 20 poin setiap 6 menit hingga 240. Hadiah quest setiap kelipatan 10 sampai lantai 60 bisa diklaim sekali.
 
 [Grimjaw](docs/tower-10.jpg) · [Kragor](docs/tower-20.jpg) · [Vesperfang](docs/tower-30.jpg) · [Winter Regent](docs/tower-40.jpg) · [Ember Sovereign](docs/tower-50.jpg) · [Dread Knight](docs/tower-60.jpg)
 
@@ -1082,7 +1083,7 @@ Renamed Elian to Lumien. The elian save ID and asset folder remain unchanged.
 
 ### Mail, stamina dan Update Notes
 
-- Welcome Mail yang belum diklaim memberi 1.000 Diamond dan 1.500 Gold. Klaim lama tetap tersimpan. Stamina awal dan maksimum 240, regenerasi 1 per 5 menit, tonic 60, Daily 20.
+- Welcome Mail yang belum diklaim memberi 1.000 Diamond dan 1.500 Gold. Klaim lama tetap tersimpan. Stamina awal dan maksimum 240, regenerasi 20 per 6 menit, tonic 60, Daily 20.
 - Untuk setiap rilis, ganti id dan highlights pada releaseNotes di src/tutorial.js. Catatan singkat muncul sekali per ID rilis di kota setelah login atau prolog, termasuk guest. seenUpdate disimpan di save pemain saat popup ditampilkan.
 - Uji game (39), reward, city, tutorial 1280/390 dan akun simulasi termasuk login ulang lulus. Belum dirilis ke produksi.
 - Back dari detail item hasil crafting kembali ke Blacksmith dengan resep dan posisi scroll sebelumnya. Uji Equipment desktop dan mobile lulus.

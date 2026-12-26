@@ -14,6 +14,7 @@ function loadHeroArt(refs){
   const art={motion:battleImage(refs.battle.motion),actions:battleImage(refs.battle.actions),portrait:battleImage(refs.card)}
   if(refs.battle.wave)art.wave=battleImage(refs.battle.wave)
   if(refs.battle.ultimate)art.ultimate=battleImage(refs.battle.ultimate)
+  if(refs.battle.phoenix)art.phoenix=battleImage(refs.battle.phoenix)
   return art
 }
 let ctx,aspect=1,portraitBattle=false
@@ -557,6 +558,7 @@ function drawEnemy(u,t,a,f,moving,h,w){
   ctx.restore()
 }
 function ultimateLift(u,f){
+  if(u.art?.phoenix)return phoenixLift(f)
   if(u.skillReferences?.ultimate.cocktail||u.skillReferences?.ultimate.wrath||u.skillReferences?.ultimate.execution)return 0
   if(u.skillReferences?.ultimate.storm){
     if(reducedMotion.matches)return 0
@@ -626,7 +628,10 @@ function drawUnit(u,t){
     ctx.restore()
   }
   if(u.avatarUntil>t)divineAura(h,t,u.avatarUntil-t)
-  if(u.avatarUntil>t&&u.art.ultimate?.naturalWidth){
+  if(u.art?.phoenix&&!dead)hwarangFeathers(u,t,h,a==='ultimate'?f:0)
+  if(a==='ultimate'&&u.art?.phoenix&&u.art.ultimate?.naturalWidth){
+    drawHwarangLeap(u,f,w,h)
+  }else if(u.avatarUntil>t&&u.art.ultimate?.naturalWidth){
     const [track,cell]=keyframe(u,a,f,moving)
     const index=frame>=0?12+frame:track*6+cell
     ctx.drawImage(u.art.ultimate,index%4*340,Math.floor(index/4)*256,340,256,-w/2,-h*246/256,w,h)
@@ -687,6 +692,18 @@ function drawUnit(u,t){
   }
   ctx.restore()
   if(dead)return
+  if(u.commandUntil>t&&u.commandTarget.hp){
+    const v=u.commandTarget
+    ctx.save()
+    effectOrigin(v.x,v.y-heightOf(v,t)*.75)
+    glow(0,0,24,'#ff8025')
+    for(let i=0;i<5;i++){
+      ctx.rotate(Math.PI*2/5)
+      oval(0,-7,4,6,'#ffdf61')
+    }
+    oval(0,0,4,4,'#fffce1')
+    ctx.restore()
+  }
   if(moving&&!reducedMotion.matches){
     for(let i=1;i<=3;i++){
       const age=(t*2+i/3)%1
@@ -773,7 +790,7 @@ function drawStatus(u,t,units,panels){
   if(!u.hp)return
   // Keep the bar above the crown as the caster rises.
   const ult=u.skillReferences?.ultimate
-  const airborne=u.action==='ultimate'&&u.until>t&&(ult?.hymn||ult?.barrage||ult?.storm)
+  const airborne=u.action==='ultimate'&&u.until>t&&(ult?.hymn||ult?.barrage||ult?.storm||u.art?.phoenix)
   const lift=airborne?ultimateLift(u,(t-u.since)/(u.until-u.since)):0
   const h=heightOf(u,t),y=u.y-h-4-lift
   const w=u.boss?110:u.grade==='miniboss'?92:u.elite?78:65
@@ -871,6 +888,7 @@ function projectile(s,t){
   if(!s.travel||t<s.at||!s.v.hp)return
   const f=clamp((t-s.at)/(s.impact-s.at),0,1)
   if(usesFlintlock(s.u))return flintlock(s.u,s.x,s.y+68,s.v.x,s.v.y-54,f,s.skill,s.hitIndex===1)
+  if(s.u.art?.phoenix)return hwarangArrow(s,f)
   const dx=s.v.x-s.x,dy=s.v.y-54-s.y
   const flask=s.u.heroDefinitionId==='pippa'
   const arc=flask?78:s.u.role==='Archer'||s.u.sniper?54:16
@@ -966,6 +984,7 @@ function roccoFlight(e,age){
   ctx.restore()
 }
 function castEffect(e,age,events){
+  if(e.unit.instinct==='hwarang')return
   if(e.unit.instinct==='spiritOrb'){
     if(e.kind==='ultimate')executionSoul(e,age)
     return

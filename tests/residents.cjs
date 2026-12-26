@@ -6,7 +6,7 @@ const path=require('node:path')
 ;(async()=>{
   const browser=await chromium.launch({channel:'chrome'})
   try{
-    for(const [width,height,first] of [[1366,768,'Crystal Fountain'],[390,844,'Town Hall']]){
+    for(const [width,height] of [[1366,768],[390,844]]){
       const page=await browser.newPage({viewport:{width,height}})
       const errors=[]
       page.on('pageerror',e=>errors.push(e.message))
@@ -25,7 +25,7 @@ const path=require('node:path')
         for(const zoom of [-10,10,0]){
           zoomMap(zoom)
           const box=a.el.getBoundingClientRect()
-          sizes.push([box.width,box.height])
+          sizes.push([box.width/mapWorld.offsetWidth,box.height/box.width])
         }
         const blocked=meetingPlaces.filter(place=>!placeOpen(place)).map(m=>m.name)
         Object.assign(p,seed(true))
@@ -44,6 +44,7 @@ const path=require('node:path')
           step(one,now)
           speeds[one.el.dataset.pace]=Math.round((one.x-500)*10)
         }
+        const quiet=[]
         for(const place of meetingPlaces){
           for(const r of team){
             leaveMeeting(r,now)
@@ -53,12 +54,20 @@ const path=require('node:path')
           gather(one,place,now)
           gather(two,place,now)
           const overflow=gather(third,place,now)
-          for(let i=0;i<160&&!one.talk;i++){
+          for(let i=0;i<160&&(one.steps.length||two.steps.length);i++){
             now+=100
             step(one,now)
             step(two,now)
           }
           const spacing=Math.hypot(one.x-two.x,one.y-two.y)
+          if(place.quiet){
+            now+=5000
+            for(const r of [one,two])step(r,now)
+            quiet.push({node:place.node,spacing,overflow,resting:[one,two].every(r=>
+              r.place===place&&!r.talk&&r.speech.hidden&&r.el.dataset.pace==='idle'&&
+              r.action.startsWith('Enjoying the moment')&&r.face===Math.sign(839-r.x))})
+            continue
+          }
           locations.push({name:place.name,spacing,overflow,talking:one.talk?.other===two.id,
             facing:one.face===1&&two.face===-1,sparring:one.talk?.practice})
         }
@@ -77,13 +86,16 @@ const path=require('node:path')
         one.steps=[];two.steps=[]
         p.heroes[one.id].mine={end:now+2000}
         step(one,now)
-        return {origin,firstLine,response,locations,sizes,blocked,speeds,onRoute,
+        return {origin,firstLine,response,locations,quiet,sizes,blocked,speeds,onRoute,
           cancelled:one.site===4&&!one.talk&&!two.talk&&one.speech.hidden&&two.speech.hidden}
       })
-      assert.equal(report.origin,first)
+      assert.equal(report.origin,width<600?'Town Hall':await page.evaluate(()=>christmasCapital?'Christmas Tree':'Crystal Fountain'))
       assert.ok(report.firstLine&&report.response&&report.firstLine!==report.response)
-      assert.deepEqual(report.sizes[0],report.sizes[1])
-      assert.deepEqual(report.sizes[1],report.sizes[2])
+      for(const [scale,ratio] of report.sizes){
+        assert.ok(Math.abs(scale-.02532)<.0001&&Math.abs(ratio-256/340)<.001)
+      }
+      assert.deepEqual(report.quiet.map(l=>l.node),[2,4,3])
+      for(const l of report.quiet)assert.ok(l.resting&&!l.overflow&&l.spacing>=36)
       assert.deepEqual(report.speeds,{walk:17,run:32})
       assert.equal(report.blocked.length,4)
       assert.equal(report.locations.length,6)
@@ -92,7 +104,6 @@ const path=require('node:path')
         assert.equal(l.sparring,l.name==='Training Ground')
       }
       assert.ok(report.onRoute)
-      assert.equal(report.sizes[0][0],92)
       assert.ok(report.cancelled)
       assert.deepEqual(errors,[])
       await page.close()

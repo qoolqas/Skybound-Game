@@ -7,6 +7,23 @@ const {seed,invasionGuest,guanYuGuest,nextFloor,decodeSave,Battle,invasionStage,
   invasionFormation,freezeHero,recordFatigue,stats,modifiers,smith,autoEquip,equipItem}=new Function('document',code+
   '\nreturn {seed,invasionGuest,guanYuGuest,nextFloor,decodeSave,Battle,invasionStage,invasionStatus,beginInvasion,settleInvasion,invasionWaves,invasionFormation,freezeHero,recordFatigue,stats,modifiers,smith,autoEquip,equipItem}')({addEventListener(){}})
 
+test('Khun Phaen keeps his lane or blinks into free melee space at Ice Dragon',()=>{
+  for(const near of [true,false]){
+    const b=new Battle(guanYuGuest(),invasionStage(true)),dragon=b.foes[0]
+    const g=b.allies[0],h=b.allies.find(u=>u.heroDefinitionId==='khunphaen')
+    Object.assign(g,{x:dragon.x-125,y:dragon.y,focus:dragon})
+    Object.assign(h,{x:dragon.x-(near?100:400),y:dragon.y+72,order:dragon})
+    const before=[h.x,h.y],guard=[g.x,g.y]
+    assert.ok(b.use(h.id))
+    if(near)assert.deepEqual([h.x,h.y],before)
+    assert.ok(h.x<=dragon.x-76&&Math.hypot(h.x-dragon.x,h.y-dragon.y)<=h.reach)
+    assert.ok(Math.hypot(h.x-g.x,(h.y-g.y)*1.55)>=94)
+    if(!near)h.y=g.y // A moving ally can close the gap during landing.
+    b.separate([g,h,dragon])
+    assert.deepEqual([g.x,g.y],guard)
+  }
+})
+
 test('Guan Yu guest starts fresh at F60 with full Skyward on all five heroes',()=>{
   const p=guanYuGuest(),team=p.parties[0]
   assert.equal(nextFloor(p),60)

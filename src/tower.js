@@ -205,7 +205,7 @@ const dungeons=[
     hint:'Survive 60s with 10 points. Elites give 2, fleeing Thieves 3, Golden Goblin 5 at 30s and Goblin King 10 at 45s. Others give 1. Every 10 points beyond 10 adds 10% Gold (max 40%). Diamonds on every win.'},
   {name:'Arcane Library',icon:'tomes',art:'assets/library.webp',type:'Crystal Defense',duration:60,
     description:'Defend the crystal · up to +30% Tomes and +15% Shards',
-    hint:'Keep the crystal and a hero alive for 60s. Waves at 0, 20 and 40s. Intercept or taunt crystal hunters. Preserve 40/60/80% HP for +10/20/30% Tomes and half that bonus in Shards.'}
+    hint:'Clear 3 waves in 60s while protecting the crystal. Each wave starts when the previous one falls. Intercept or taunt crystal hunters. Preserve 40/60/80% HP for +10/20/30% Tomes and half that bonus in Shards.'}
 ]
 // Tier, region, and the Tower combat curve are linked, independently of loot.
 const dailyFloors=[1,8,18,28,38,48]

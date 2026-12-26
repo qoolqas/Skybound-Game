@@ -124,10 +124,15 @@ const summonedRoster = [
     'A high black ponytail, blue and gold armor, a long curved saber and a blue Spirit Orb in his left hand.',
     'At the ruined shrine, Khun Phaen heard a voice inside his blade. He drew it out as a blue flame. Now it whispers the names of those who stole the souls of his village.',
     'Charge the Spirit Orb with basic hits and execute wounded foes','Phantom Step','Soul Execution'],
+  ['kimyushin','Kim Yu-Shin','Hwarang Commander','Archer',4,'Silla','Resolute',
+    'A high black ponytail, a winged gold blossom, ivory robes and a crimson bow tipped with golden feathers.',
+    'When fog hid the mountain pass, Kim Yu-Shin sent a flaming arrow over the ridge. Three golden feathers drifted back. His scouts followed their light home.',
+    'Mark a priority foe and gather Phoenix Feathers to power up the final shot','Commanding Arrow','March of the Thousand Hwarang'],
 ]
 
 // Lines spoken on joining the climb, keyed by the same stable IDs as the roster.
 const heroLines={
+  kimyushin:'Watch the ridge. When my arrow rises, we advance.',
   khunphaen:'The flame knows your name. Shall I tell you why?',
   guanyu:'My blade answers to honor. My dragon answers to me.',
   pippa:'Shake well. Then stand back!',

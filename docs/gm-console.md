@@ -1,4 +1,15 @@
-# Skybound Spire GM Console · Mail, Hall of Fame dan foto
+# Skybound Spire GM Console · Mail, Hall of Fame, foto dan donasi
+
+## Donasi QRIS
+
+Untuk pembayaran yang masuk tanpa formulir, pilih **Donasi → Tambah donasi anonim**. Masukkan waktu pembayaran lokal, nominal rupiah, dan nomor transaksi GoPay. Pastikan pembayaran belum dikonfirmasi melalui formulir pemain. **Simpan dan terbitkan** langsung menampilkan Anonymous dan nominal di Recent Supporters. Nomor transaksi hanya terlihat oleh GM dan mencegah entri manual ganda. Catatan anonim tidak masuk Top Supporters.
+
+Sebelum merilis game, jalankan [donations.sql](../supabase/donations.sql) di SQL Editor proyek Supabase yang sama dengan game dan GM Console. Mulai ulang server GM setelah memperbarui kode. Versi web dengan konfigurasi Supabase mendukung pemain login dan Guest. Saat membuka file lokal atau localhost tanpa konfigurasi Supabase, Guest bisa mencoba formulir sampai QRIS tampil. Nama dan pesan tidak dikirim atau disimpan. QRIS tetap aktif.
+
+1. Di **ikon hati di sebelah Pengaturan → Donasi**, pemain mengisi nama dan pesan opsional. **Selanjutnya** menyimpan catatan sebelum menampilkan QRIS. Pilihan anonim mengirim nama kosong. Pesan tetap dapat dibaca publik setelah konfirmasi.
+2. Di **GM Console → Donasi**, pilih waktu lokal dan status **Menunggu**, lalu klik **Terapkan**. Untuk pembayaran pukul 13.25, coba cari mulai pukul 13.15 sampai 13.25. Seluruh menit akhir ikut dihitung. Waktu yang tercatat adalah saat server menerima formulir. Pemain bisa membayar lebih lambat atau memakai gambar QRIS lama.
+3. Cocokkan dengan riwayat GoPay dan periksa isi pesan. Bila ada beberapa kandidat, biarkan menunggu sampai ada keterangan tambahan. Isi nominal yang diterima dalam rupiah bulat tanpa pemisah ribuan (misalnya `10000`). **Konfirmasi** menerbitkan nama, nominal, dan pesan. Untuk memperbaiki nominal, pilih **Tinjau ulang** lalu konfirmasi kembali. **Tolak** menyembunyikan catatan. **Tinjau ulang** mengembalikan catatan ke antrean dan mencabut publikasi.
+4. **Recent Supporters** menampilkan donasi terkonfirmasi dari waktu formulir terbaru beserta nominal dan pesan, termasuk donasi anonim. **Top Supporters** menjumlahkan rupiah per nama tampilan persis, tanpa anonim. Nama yang sama digabung dan nama berbeda dihitung terpisah. Kedua daftar memuat 10 entri per halaman. Catatan lama tanpa nominal tampil dengan tanda “—” dan belum masuk total sampai GM mengonfirmasi ulang.
 
 Panel berjalan di laptop, sedangkan data berada di Supabase. Panel tidak perlu menyala setelah mail tersimpan. Guest hanya punya Welcome Gift lokal.
 

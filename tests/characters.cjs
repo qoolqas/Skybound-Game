@@ -18,12 +18,12 @@ test('Every hero has a complete identity and a distinct line of dialogue',()=>{
   }
   assert.equal(new Set(heroes.map(h=>h.line)).size,heroes.length)
 })
-test('Six originals, twelve Common Folk, eleven Mercenaries, three additional Veterans, eight Elites and one Divine',()=>{
+test('Six originals, twelve Common Folk, eleven Mercenaries, three additional Veterans, nine Elites and one Divine',()=>{
   assert.deepEqual(originalDefinitions.map(h=>[h.name,h.originStar]),
     [['Alden',3],['Lyra',3],['Kael',3],['Selene',3],['Aria',3],['Ren',3]])
-  assert.equal(Object.keys(definitions).length,41)
+  assert.equal(Object.keys(definitions).length,42)
   assert.deepEqual(summonedDefinitions.filter(h=>h.originStar===4).map(h=>[h.name,h.class,h.element]),
-    [['Lumien','Mage','Light'],['Arthur','Warrior','Light'],['Savyn','Warrior','Light'],['Alsar','Warrior','Gravity'],['Nerissa','Support','Water'],['Gideon','Tank','Light'],['Cassian','Mage','Lightning'],['Khun Phaen','Assassin','Spirit']])
+    [['Lumien','Mage','Light'],['Arthur','Warrior','Light'],['Savyn','Warrior','Light'],['Alsar','Warrior','Gravity'],['Nerissa','Support','Water'],['Gideon','Tank','Light'],['Cassian','Mage','Lightning'],['Khun Phaen','Assassin','Spirit'],['Kim Yu-Shin','Archer','Fire']])
   const common=summonedDefinitions.filter(h=>h.originStar===1)
   const mercenaries=summonedDefinitions.filter(h=>h.originStar===2)
   assert.deepEqual(mercenaries.map(h=>h.name),'Garrick Sella Rovan Marek Silas Veyra Briska Tarek Scarlett Boran Zarek'.split(' '))
@@ -40,7 +40,7 @@ test('Star premiums scale core stats once and growth stays linear before Ascensi
     ['original-alden',490,32,13,1.32,.092,0],['original-selene',298,41,6,1.32,.092,0],
     ['elian',310,42,7,1.52,.097,0],['arthur',500,34,14,1.52,.097,0],['savyra',440,38,11,1.52,.097,0],['alsar',470,36,12,1.52,.097,0],
     ['nerissa',345,24,10,1.52,.097,0],['gideon',710,24,22,1.52,.097,0],['cassian',410,38,11,1.52,.097,0],['guanyu',500,36,14,1.75,.102,0],
-    ['khunphaen',375,36,10,1.52,.097,0]
+    ['khunphaen',375,36,10,1.52,.097,0],['kimyushin',350,35,9,1.52,.097,0]
   ]){
     const d=definitions[key],h=createInstance(key,0)
     for(const [level,ascensionRank] of [[1,0],[20,0],[45,5]]){
@@ -493,6 +493,7 @@ test('R5 changes only the intended skill for each Elite or Divine hero',()=>{
     if(def.originStar<4)assert.equal(max,base)
     else if(def.id==='guanyu')assert.equal(max.ultimate.awakeningSeconds,11)
     else if(def.id==='khunphaen')assert.equal(max.active.phantom.echo,.55)
+    else if(def.id==='kimyushin')assert.equal(max.ultimate.phoenix.retain,1)
     else if(def.id==='gideon')assert.equal(max.active.shieldTime,5.5)
     else if(def.id==='nerissa')assert.equal(max.active.durationBuff,6.5)
     else close(max.active.factor,base.active.factor*1.04)
@@ -521,6 +522,96 @@ function lightBattle(key,ally,rank=0){
   for(const u of [...b.allies,...b.foes]){u.next=Infinity;u.speed=0}
   return {b,h}
 }
+test('Kim Yu-Shin earns feathers on direct basic hits only and rolls separate crits without extra Energy',()=>{
+  const {b,h}=lightBattle('kimyushin'),[a,c]=b.foes
+  a.def=c.def=0
+  h.energy=0
+  const hit=v=>b.impact({u:h,v,raw:100})
+  a.evasion=100;hit(a);a.evasion=0
+  hit(a);hit(c);hit(a)
+  assert.deepEqual([h.total,h.feathers,h.featherHits],[300,1,3])
+  hit(c)
+  assert.equal(h.total,430)
+  for(let i=0;i<9;i++)hit(a)
+  assert.equal(h.feathers,3)
+  const before=h.total,rolls=[99,0,99,99]
+  h.crit=50;b.roll=()=>rolls.shift()
+  hit(c)
+  assert.equal(h.total-before,100+48+30+30)
+  assert.equal(h.energy,0)
+  assert.equal(h.featherHits,14)
+})
+test('Kim Yu-Shin prioritizes bosses and honors manual orders. His mark only boosts feather hits for 5s',()=>{
+  const {b,h}=lightBattle('kimyushin'),[a,c,d]=b.foes
+  a.elite=true;c.grade='miniboss';d.boss=true
+  d.hp=1000;d.def=0
+  assert.ok(b.use(h.id))
+  assert.equal(h.target,d)
+  assert.equal(h.mp,30)
+  assert.equal(h.feathers,1)
+  b.step(.81)
+  assert.equal(h.commandTarget,d)
+  assert.equal(b.target(h),d)
+  const before=h.total
+  b.impact({u:h,v:d,raw:100})
+  assert.equal(h.total-before,138)
+  b.time=h.commandUntil
+  b.impact({u:h,v:d,raw:100})
+  assert.equal(h.total-before,268)
+  b.focusOn(h,a)
+  assert.ok(b.use(h.id,true))
+  assert.equal(h.target,a)
+})
+test('Kim Yu-Shin Auto ranks minibosses above elites and scales Commanding Arrow without exceeding three feathers',()=>{
+  for(const [level,damage] of [[1,350],[5,490],[15,840]]){
+    const {b,h}=lightBattle('kimyushin'),[a,c,d]=b.foes
+    h.physicalAtk=100;h.energy=0;h.skillLevels.active=level;h.feathers=3
+    a.elite=true;c.grade='miniboss';c.def=0;c.hp=3000;d.elite=true
+    b.auto=true
+    b.step(1.65)
+    assert.equal(h.commandTarget,c)
+    assert.equal(h.total,damage)
+    assert.equal(h.feathers,3)
+  }
+})
+test('Kim Yu-Shin lands six feather hits and one Phoenix, with scaled splash only on the finisher',()=>{
+  for(const level of [1,5,15])for(const n of [0,3]){
+    const {b,h}=lightBattle('kimyushin'),[a,c,d]=b.foes
+    h.feathers=n;h.physicalAtk=100;h.skillLevels.ultimate=level
+    a.def=c.def=d.def=0;c.x=a.x+110
+    assert.ok(b.use(h.id,true))
+    assert.equal(h.feathers,0)
+    assert.equal(h.castFeathers,n)
+    assert.equal(h.energy,0)
+    const scale=1+(level-1)/10
+    b.step(.89)
+    assert.equal(h.total,0)
+    b.step(1.24)
+    assert.equal(h.total,600*scale)
+    assert.equal(c.hp,5000)
+    b.step(.05)
+    assert.equal(5000-a.hp,(1100+150*n)*scale)
+    assert.equal(5000-c.hp,(200+60*n)*scale)
+    assert.equal(d.hp,5000)
+    assert.equal(h.featherHits,0)
+  }
+})
+test('Kim Yu-Shin R5 keeps one existing feather, retargets on kill and stops when defeated',()=>{
+  const {b,h}=lightBattle('kimyushin',null,5),[a,c]=b.foes
+  a.hp=1;h.order=a;h.feathers=3
+  assert.ok(b.use(h.id,true))
+  assert.equal(h.feathers,1)
+  b.step(1.1)
+  assert.equal(a.hp,0)
+  assert.equal(h.target,c)
+  const before=h.total
+  h.hp=0
+  b.resolveShots(3)
+  assert.equal(h.total,before)
+  const empty=lightBattle('kimyushin',null,5)
+  assert.ok(empty.b.use(empty.h.id,true))
+  assert.equal(empty.h.feathers,0)
+})
 test('Khun Phaen counts direct basic hits across targets, never dodges, skills or echoes',()=>{
   const {b,h}=lightBattle('khunphaen'),[a,c]=b.foes
   a.def=c.def=0

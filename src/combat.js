@@ -14,6 +14,7 @@ const footprint=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.55)
 const usesFlintlock=u=>u?.heroDefinitionId==='scarlett'||u?.heroDefinitionId==='zarek'
 const daybreakMultiplier=(u,t)=>u.buff>t?1.05:1
 const heavyUnit=u=>u.capacity||u.role==='Tank'||u.boss
+const sameSide=(a,b)=>a.enemy===b.enemy&&a.right===b.right
 function spacing(a,b){
   const friendly=a.enemy===b.enemy
   const passing=u=>u.blocked>=1?65:u.detouring?94:124
@@ -31,6 +32,11 @@ const pulseName=boss=>boss.pulseName
 
 // Alternate grades of one species use the same tactics.
 const isEliteTarget=m=>m.enemy&&m.grade!=='normal'
+const commandRank=v=>v.boss?3:v.grade==='miniboss'?2:v.elite||v.grade==='elite'?1:0
+function commandTarget(foes){
+  return foes.reduce((a,v)=>!a||commandRank(v)>commandRank(a)||
+    (commandRank(v)===commandRank(a)&&v.hp>a.hp)?v:a,null)
+}
 const tactics=[
   {reach:330,speed:136,def:4},
   {reach:125,speed:197,def:7},
@@ -118,7 +124,8 @@ function towerGrowth(floor,boss=floor%10===0){
 function dailyGrowth(s){
   const base=towerGrowth(s.floor,s.dungeon===0)
   // One armored target, continuous replacements, or three fixed waves.
-  const factors=s.tier===1?[[.38,.4],[.16,.18],[.64,.65]]:[[.68,.63],[.28,.46],[.64,.65]]
+  const factors=s.tier===6?[[2.15,1.85],[2.25,1.55],[3.2,1.65]]:
+    s.tier===1?[[.38,.4],[.16,.18],[.64,.65]]:[[.68,.63],[.28,.46],[.64,.65]]
   const [hp,atk]=factors[s.dungeon]
   return {hp:base.hp*hp,atk:base.atk*atk,def:base.def}
 }
@@ -227,6 +234,7 @@ class Battle {
       })]
     })
     for(const ally of this.allies)applyBonds(ally,this.bonds)
+    for(const h of this.allies)if(h.instinct==='hwarang')h.feathers=h.featherHits=0
     this.guardian=this.allies.find(h=>h.instinct==='qinglong')
     if(this.guardian)Object.assign(this.guardian,{spirit:0,awakenedUntil:0,wrathUntil:0,honorUsed:false})
     this.nextWave=stage.swarm?.interval
@@ -235,9 +243,10 @@ class Battle {
     if(stage.dungeon>=0){
       this.points=0
       this.waveIndex=1
-      this.nextWave=stage.dungeon===1?2:20
+      if(stage.dungeon===1)this.nextWave=2
       if(stage.dungeon===2){
-        const hp=Math.round(850*dailyGrowth(stage).atk)
+        // Keep crystal durability independent of enemy damage tuning.
+        const hp=Math.round(850*(towerGrowth(stage.floor,false).atk*.65))
         this.crystal=unitAt(82,417,{hp,def:0,name:'Crystal',crystal:true,reach:0})
       }
     }
@@ -262,7 +271,8 @@ class Battle {
     const point=spawnPoint??position?.point??spawns[slot]
     const ai=m.celestial?m:tactics[m.family]
     const unit=unitAt(...point,{
-      ...m,...ai,slot,row:position?.row,enemy:true,boss:m.grade==='boss',elite:m.grade==='elite',
+      ...m,...ai,slot,row:position?.row,largeBoss:m.grade==='boss'&&position?.cells?.length>1,
+      enemy:true,boss:m.grade==='boss',elite:m.grade==='elite',
       stagger:100,nextPulse:ai.nova,...monsterStats(m,this.stage),next:this.time+.58+slot*.18,
       threat:new Map(),color:'#ff7858'
     })
@@ -289,11 +299,10 @@ class Battle {
     const {dungeon,duration,waves}=this.stage,t=this.time
     if(!living(this.allies).length||this.crystal?.hp===0)this.result='Defeat'
     else if(dungeon===0&&!alive.length)this.result='Victory'
-    else if(t>=duration)this.result=dungeon===2||dungeon===1&&this.points>=10?'Victory':'Defeat'
-    else if(dungeon===2&&t>=this.nextWave){
-      this.pending??=[...waves[this.waveIndex]]
-      while(this.pending.length&&this.dailySpawn(this.pending[0]))this.pending.shift()
-      if(!this.pending.length){this.pending=null;this.waveIndex++;this.nextWave+=20}
+    else if(dungeon===2&&!alive.length&&this.waveIndex===waves.length)this.result='Victory'
+    else if(t>=duration)this.result=dungeon===1&&this.points>=10?'Victory':'Defeat'
+    else if(dungeon===2&&!alive.length){
+      this.foes=this.spawnWave(waves[this.waveIndex++])
     }else if(dungeon===1){
       for(const m of alive)if(m.escapeAt<=t){
         m.hp=0;m.cast=null
@@ -363,6 +372,7 @@ class Battle {
   }
   target(u,available=living(u.enemy?this.allies:this.foes)){
     if(u.order?.hp&&available.includes(u.order))return u.order
+    if(u.commandUntil>this.time&&available.includes(u.commandTarget))return u.commandTarget
     const alternatives=pool=>{
       if(u.avoidUntil>this.time&&pool.length>1)return pool.filter(v=>v!==u.avoid)
       return pool
@@ -652,7 +662,10 @@ class Battle {
         if(dist>=width)continue
         const push=(width-dist)*.28/dist
         const massA=mass(a),massB=mass(b)
-        const share=pulled?(pulled===a?1:0):massB/(massA+massB)
+        // A blink into a crowded boss lane yields to allies already in melee.
+        const landing=a.landingUntil>this.time?a:b.landingUntil>this.time?b:null
+        const displaced=pulled||(landing&&sameSide(a,b)?landing:null)
+        const share=displaced?(displaced===a?1:0):massB/(massA+massB)
         a.x+=dx*push*share;b.x-=dx*push*(1-share)
         a.y+=dy*push*share/1.55;b.y-=dy*push*(1-share)/1.55
       }
@@ -805,7 +818,7 @@ class Battle {
     let v=s.v
     if(!v.hp)return
     const ability=skill?u.skillReferences[ult?'ultimate':'active']:null
-    if(!s.divine&&!ability?.chain&&!ability?.flurry&&ability?.scope!=='area'&&!ability?.radius)v=this.resolveEscort(v,u)
+    if(!s.divine&&!ability?.chain&&!ability?.flurry&&!ability?.phoenix&&ability?.scope!=='area'&&!ability?.radius)v=this.resolveEscort(v,u)
     if(v.guardedUntil>t&&v.guard?.hp>0&&v.guard.stun<=t){
       v=v.guard
       this.event('intercept',v,{text:'Intercept',color:'#ffd776'})
@@ -846,6 +859,11 @@ class Battle {
       this.event('blind',v,{text:'Blind'})
     }
     if(ability?.fang)v.fangUntil=t+5
+    if(ability?.command){
+      u.commandTarget=v
+      u.commandUntil=t+ability.command.seconds
+      u.nextThink=t
+    }
     if(s.spirit)s.spirit.connected=true
     if(ability?.armorBreak)v.exposedUntil=t+ability.armorBreak
     if(ability?.poison)v.poison={source:u,next:t+1,ticks:ability.poison,damage:raw*.1}
@@ -865,7 +883,7 @@ class Battle {
     if(gravity&&skill&&!ult&&s.center)this.pull(v,s.center,ability.drawTime,u)
     const cut=ability?.flurry?s.hitIndex+1:0
     this.damage(u,v,direct*execute*elite*(focused?1+u.passive:1),{heavy,skill,ult,pierce:ability?.pierce,attackName:s.name,
-      cut,rapidHit:s.thrust||s.bolt||(cut&&cut<ability.hits?cut:0),
+      cut,rapidHit:s.thrust||s.bolt||s.rain||(cut&&cut<ability.hits?cut:0),
       thrust:s.thrust,finishingThrust:!!(s.line&&ult),drawn:gravity&&skill})
     if(ability?.execution&&!v.hp&&v.enemy&&!v.crystal){
       const refund=Math.min(u.energyCost-u.energy,u.energyCost*ability.execution.refund)
@@ -873,6 +891,14 @@ class Battle {
       if(refund)this.event('intercept',u,{text:'+'+refund+' Energy',color:u.color})
     }
     if(!skill&&u.instinct==='spiritOrb')this.spiritBlade(u,v,direct)
+    if(!skill&&u.instinct==='hwarang'&&u.hp){
+      // Only the direct hit advances the counter. Each echo rolls its own crit.
+      const marked=u.commandTarget===v&&u.commandUntil>t
+      const rawFeather=direct*u.passive*(marked?1+u.skillReferences.active.command.bonus:1)
+      for(let i=0;i<u.feathers&&v.hp;i++)
+        this.damage(u,v,rawFeather,{attackName:u.passiveReference.name,rapidHit:true})
+      if(++u.featherHits%3===0)u.feathers=Math.min(3,u.feathers+1)
+    }
     if(gravity&&v.gravity&&(ult||v.gravity===5)){
       const stacks=v.gravity
       v.gravity=0
@@ -1146,6 +1172,28 @@ class Battle {
       }
     }
   }
+  blinkPosition(h,target){
+    if(!target.largeBoss){
+      const behind=target.x-105*target.face
+      return {x:behind<70||behind>1130?target.x+105*target.face:behind,y:target.y}
+    }
+    if(distance(h,target)<=h.reach)return h
+    // Sample the melee arc using the same elliptical spacing as separate().
+    const others=living([...this.allies,...this.foes]).filter(u=>u!==h&&u!==target)
+    let bestPoint,leastOverlap=Infinity,shortest=Infinity
+    for(let i=0;i<72;i++){
+      const angle=i*Math.PI/36,r=h.reach-2
+      const p={x:target.x+r*Math.cos(angle),y:target.y+r*Math.sin(angle)}
+      if(p.x<70||p.x>1130||p.y<300||p.y>520||target.dragon&&p.x>target.x-76)continue
+      let overlap=Math.max(0,spacing(h,target)-footprint(p,target))
+      for(const u of others)overlap+=Math.max(0,spacing(h,u)-footprint(p,u))
+      const travel=distance(h,p)
+      if(overlap<leastOverlap||overlap===leastOverlap&&travel<shortest){
+        bestPoint=p;leastOverlap=overlap;shortest=travel
+      }
+    }
+    return bestPoint??h
+  }
   use(id,ult=false){
     const h=living(this.allies).find(a=>a.id===id),t=this.time
     const foes=living(this.foes)
@@ -1158,6 +1206,11 @@ class Battle {
     const preferred=ability.target==='elite'?foes.filter(isEliteTarget):
       ability.target==='marked'?foes.filter(v=>v.markedUntil>t):[]
     let target=h.order?.hp?h.order:h.role==='Archer'||ability.target==='weakest'?weakest(preferred.length?preferred:foes):this.target(h)
+    if(ability.command||ability.phoenix){
+      if(!h.order?.hp)target=ability.phoenix&&h.commandUntil>t&&h.commandTarget.hp?h.commandTarget:commandTarget(foes)
+      if(ability.command)h.feathers=Math.min(3,h.feathers+1)
+      else target=this.resolveEscort(target,h)
+    }
     if(ability.blessing){
       // Everyone shares the same battle clock, so total damage ranks DPS.
       const allies=living(this.allies).filter(a=>a!==h)
@@ -1165,20 +1218,19 @@ class Battle {
     }
     // Resolve cover once so the entire flurry stays on one opponent.
     if(ability.flurry)target=this.resolveEscort(target,h)
+    const duration=ability.duration??(ult?.74:.42)
     if(ability.phantom){
       const {seconds,dodgeTime}=ability.phantom
       this.event('blink',h)
-      const behind=target.x-105*target.face
-      // At the arena edge use the open side rather than stacking on the target.
-      h.x=behind<70||behind>1130?target.x+105*target.face:behind
-      h.y=target.y
+      h.focus=target
+      const point=this.blinkPosition(h,target)
+      if(target.largeBoss&&point!==h)h.landingUntil=t+duration
+      h.x=point.x;h.y=point.y
       h.vx=h.vy=0
       h.spot=h.placement=null
-      h.focus=target
       h.phantomUntil=t+seconds
       h.phantomDodgeUntil=t+dodgeTime
     }
-    const duration=ability.duration??(ult?.74:.42)
     h.busy=t+duration
     if(h.cast){h.cast=null;h.next=h.busy}
     this.animate(h,ult?'ultimate':'skill',duration,target)
@@ -1195,6 +1247,20 @@ class Battle {
     this.event(ult?'ultimate':'skill',h,{text:ult?h.ult:h.skill,dir:h.face,target,area,targets,line,
       barrage:ability.barrage,duration,gravity,cocktail:ability.cocktail,hymn:ability.hymn,blessing:ability.blessing,storm:ability.storm,
       wrath:ability.wrath,compact:ability.wrath&&this.auto,fang:ability.fang,empowered})
+    if(ability.phoenix){
+      const {first,interval,impact,bonus,retain}=ability.phoenix
+      const rain=ability.hits-1
+      h.castFeathers=h.feathers
+      h.feathers=Math.min(h.castFeathers,retain)
+      for(let i=0;i<=rain;i++){
+        const final=i===rain
+        const delay=duration*(final?impact:first+i*interval)
+        const factor=final?ability.factor-rain+bonus*h.castFeathers:1
+        const shot=this.makeStrike(h,target,factor,{skill:true,ult:true,delay,name:h.ult})
+        this.shots.push({...shot,phoenix:ability.phoenix,rain:final?0:i+1})
+      }
+      return true
+    }
     if(ability.wrath){
       h.wrathUntil=h.busy
       h.hit=h.parried=h.slowUntil=t
@@ -1478,7 +1544,18 @@ class Battle {
     this.shots=this.shots.filter(s=>{
       if(!s.u.hp&&t<s.at)return false
       if(t<s.impact)return true
-      if(s.chain){
+      if(s.phoenix){
+        if(!s.u.hp)return false
+        // The rest of the volley follows a new target if the first one falls.
+        const v=s.u.target?.hp?s.u.target:commandTarget(living(this.foes))
+        if(!v)return false
+        s.u.target=v
+        this.impact({...s,v})
+        if(!s.rain)for(const other of living(this.foes)){
+          if(other!==v&&distance(v,other)<=s.phoenix.radius)
+            this.impact({...s,v:other,raw:s.raw*s.phoenix.splash})
+        }
+      }else if(s.chain){
         if(s.u.hp)this.chainImpact(s)
       }else if(s.sweep){
         for(const v of living(this.foes))this.impact({...s,v})

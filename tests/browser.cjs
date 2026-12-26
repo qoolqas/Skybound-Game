@@ -25,7 +25,7 @@ const fs=require('node:fs')
  await click('heroes')
  await page.evaluate(()=>{
    const cards=Array.from(document.querySelectorAll('.collection .card'),el=>[el.dataset.do,el.querySelector('b').textContent])
-   if(cards.length!==41)throw Error('Incomplete collection')
+   if(cards.length!==42)throw Error('Incomplete collection')
    for(const [cmd,name] of cards){
      go(cmd)
      const story=document.querySelector('.heroStory')
@@ -68,7 +68,7 @@ const fs=require('node:fs')
  await snap('barricade')
  assert.equal(await page.evaluate(()=>JSON.stringify(p)),sampleSave)
  await play('close|heroes|filter elite')
- for(const [id,name] of [[-26,'Lumien'],[-27,'Arthur'],[-28,'Savyn'],[-29,'Alsar'],[-36,'Nerissa'],[-37,'Gideon'],[-38,'Cassian'],[-41,'Khun Phaen']]){
+ for(const [id,name] of [[-26,'Lumien'],[-27,'Arthur'],[-28,'Savyn'],[-29,'Alsar'],[-36,'Nerissa'],[-37,'Gideon'],[-38,'Cassian'],[-41,'Khun Phaen'],[-42,'Kim Yu-Shin']]){
    await play('hero '+id+'|preview '+id)
    await page.locator('.preview').evaluate(img=>img.decode())
    for(const mode of ['run','attack','actions','skill','ultimate']){
@@ -350,7 +350,7 @@ const fs=require('node:fs')
    await Promise.all(Object.values(definitions).map(async h=>{
      const {motion,actions,portrait,ultimate}=loadHeroArt(h.assetReferences)
      await Promise.all([motion,actions,portrait,ultimate].filter(Boolean).map(img=>img.decode()))
-     const [width,height]=({khunphaen:[1360,256],guanyu:[1360,512],pippa:[2040,256]})[h.id]||[1360,1024]
+     const [width,height]=({kimyushin:[1360,512],khunphaen:[1360,256],guanyu:[1360,512],pippa:[2040,256]})[h.id]||[1360,1024]
      if(ultimate&&(ultimate.naturalWidth!==width||ultimate.naturalHeight!==height))throw Error(h.name+' invalid ultimate')
      if(motion.naturalWidth!==2040||motion.naturalHeight!==512||
         actions.naturalWidth!==340||actions.naturalHeight!==1152)throw Error(h.name+' invalid sheets')

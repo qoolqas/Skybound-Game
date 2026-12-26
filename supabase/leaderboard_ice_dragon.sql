@@ -80,7 +80,7 @@ returns void language plpgsql set search_path='' as $$
 declare cs int; cards jsonb; builds jsonb;
 begin
   -- Two mandatory 3s wave breaks, 120s defense and 180s hunt limits.
-  if s->>'clear' ~ '^(6[0-9]|70)$' and jsonb_typeof(s->'dragonBestCs')='number'
+  if s->>'clear' ~ '^([6-9][0-9]|100)$' and jsonb_typeof(s->'dragonBestCs')='number'
      and s->>'dragonBestCs' ~ '^[0-9]{3,5}$' then
     cs:=(s->>'dragonBestCs')::int;
     if cs between 602 and 30000 then

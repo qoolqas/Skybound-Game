@@ -281,6 +281,36 @@ async function packCassian(cardFile,idleFile,motionFile,judgementFile){
   await packFrames(judgement,path.join(dest,'ultimate.webp'),false,4)
 }
 
+async function packKimYuShin(){
+  const dir=path.join(root,'../example/assets/4star/kimyushin')
+  const dest=path.join(root,'heroes/kimyushin')
+  fs.mkdirSync(dest,{recursive:true})
+  const card=sharp(path.join(root,'../docs/character-style/kim-yu-shin-card-v2.png'))
+  await card.clone().resize(432,576).webp({quality:92}).toFile(path.join(dest,'card.webp'))
+  await card.webp({quality:94}).toFile(path.join(dest,'preview.webp'))
+  // Belt positions in the source sheets. The ponytail and bow are asymmetric.
+  const frames=await eliteSilhouettes(path.join(dir,'sheet.png'),
+    [160,502,815,1118,185,491,814,1118,176,485,802,1118,188,487,794,1124],.77,35000,{ignoreBelow:300})
+  const leap=await eliteSilhouettes(path.join(dir,'ultimate.png'),
+    [268,715,1122,1565,219,662,1120,1552],.555,70000,{sheetWidth:1774,sheetHeight:887,ignoreBelow:300})
+  const {data:pixels,info}=await sharp(path.join(dir,'idle.png')).trim({threshold:18}).raw().toBuffer({resolveWithObject:true})
+  frames[6]={pixels,w:info.width,h:info.height,hip:750+info.trimOffsetLeft,sourceScale:226/info.height}
+  await packFrames(frames.slice(0,12),path.join(dest,'motion.webp'),false)
+  await packFrames(frames.slice(12),path.join(dest,'actions.webp'),true)
+  await packFrames(leap,path.join(dest,'ultimate.webp'),false,4)
+
+  // Register the four wing poses on the beak, independently of wing height.
+  const birds=await eliteSilhouettes(path.join(dir,'phoenix.png'),[611,1281,614,1281],1,70000,
+    {columns:2,sheetWidth:1313,sheetHeight:1198,ignoreBelow:300})
+  const layers=[]
+  for(const [i,{pixels,w,h}] of birds.entries()){
+    const input=await sharp(pixels,{raw:{width:w,height:h,channels:4}}).resize(300).png().toBuffer()
+    layers.push({input,left:i*320+10,top:160-Math.round([310,196,81,107][i]*300/w)})
+  }
+  await sharp({create:{width:1280,height:320,channels:4,background:'#0000'}})
+    .composite(layers).webp({quality:94,alphaQuality:100}).toFile(path.join(dest,'phoenix.webp'))
+}
+
 async function packKhunPhaen(){
   const [cardFile,idleFile,motionFile,executionFile]=['card.png','idle.png','sheet.png','execution.png']
     .map(file=>path.join(root,'../example/assets/4star/khunphaen',file))
@@ -319,6 +349,7 @@ async function packGuanYu(){
   await packFrames(wrath,path.join(dest,'ultimate.webp'),false,4)
 }
 async function build(){
+  if(process.argv[2]==='--kimyushin')return packKimYuShin()
   if(process.argv[2]==='--khunphaen')return packKhunPhaen()
   if(process.argv[2]==='--guanyu')return packGuanYu()
   if(process.argv[2]==='--cassian')return packCassian(...process.argv.slice(3))

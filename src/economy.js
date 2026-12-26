@@ -243,9 +243,9 @@ function availablePotion(p,preferred=p.defaultPotion??undefined){
 }
 const potionCount=p=>p.less+p.half+p.full
 const potions={
-  less:{name:'Less Health Potion',rarity:0,heal:.3,icon:18,lv:1,cost:{gold:80,herbs:2},text:'Restore 30% of max HP.'},
-  half:{name:'Half Health Potion',rarity:1,heal:.5,icon:19,lv:2,cost:{gold:180,herbs:4},text:'Restore 50% of max HP.'},
-  full:{name:'Full Health Potion',rarity:2,heal:1,icon:20,lv:3,cost:{gold:420,herbs:7},text:'Restore 100% of max HP.'}
+  less:{name:'Less Health Potion',rarity:0,heal:.3,icon:18,lv:1,cost:{gold:130,herbs:4},text:'Restore 30% of max HP.'},
+  half:{name:'Half Health Potion',rarity:1,heal:.5,icon:19,lv:2,cost:{gold:390,herbs:10},text:'Restore 50% of max HP.'},
+  full:{name:'Full Health Potion',rarity:2,heal:1,icon:20,lv:3,cost:{gold:1170,herbs:25},text:'Restore 100% of max HP.'}
 }
 const canPay=(p,cost)=>Object.entries(cost).every(([k,n])=>Number.isFinite(n)&&n>=0&&p[k]>=n)
 function pay(p,cost){
@@ -265,11 +265,20 @@ function smith(p,role,slot,rarity,setId='skyward'){
   countActivity(p,{crafted:1})
   return true
 }
-function brew(p,key){
+function brewCost(key,amount){
+  const {gold,herbs}=potions[key].cost
+  return {gold:gold*amount,herbs:herbs*amount}
+}
+function maxBrew(p,key){
+  const {gold,herbs}=potions[key].cost
+  return Math.floor(Math.min(p.gold/gold,p.herbs/herbs))
+}
+function brew(p,key,amount=1){
+  if(!Object.hasOwn(potions,key)||!Number.isSafeInteger(amount)||amount<1)return false
   const potion=potions[key]
-  if(!potion||p.city[3]<potion.lv||!pay(p,potion.cost))return false
-  p[key]++
-  countActivity(p,{brewed:1})
+  if(p.city[3]<potion.lv||!pay(p,brewCost(key,amount)))return false
+  p[key]+=amount
+  countActivity(p,{brewed:amount})
   return true
 }
 function requirement(i,level){return Math.max(level+1,i>6?3:i>3?2:1)}

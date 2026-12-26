@@ -4,11 +4,29 @@ const {createConsole}=require('../gm-panel/server.cjs')
 const player={id:crypto.randomUUID(),username:'alpha',floor:3,gems:20,gold:100}
 let photo=null,removed=[]
 const history=[]
+let donationStatus='pending'
+let manual
 const server=createConsole({
   url:'https://mock.supabase.co',key:'sb_secret_just_for_local_tests',actor:'test',token:'local-test',
   request:async(url,opts)=>{
     assert.equal(opts.headers.apikey,'sb_secret_just_for_local_tests')
     const {op,args}=JSON.parse(opts.body)
+    if(op==='manualDonation'){
+      assert.equal(url,'https://mock.supabase.co/rest/v1/rpc/gm_donations')
+      manual=args
+      return Response.json(true)
+    }
+    if(op==='donations'&&manual)return Response.json([{id:player.id,manual_ref:manual.reference,amount:manual.amount,submitted:manual.paid,status:'confirmed'}])
+    if(op==='donations'||op==='reviewDonation'){
+      assert.equal(url,'https://mock.supabase.co/rest/v1/rpc/gm_donations')
+      if(op==='reviewDonation'){
+        assert.equal(args.previous,donationStatus)
+        assert.equal(args.amount,10000)
+        donationStatus=args.status
+        return Response.json(true)
+      }
+      return Response.json(args.status===donationStatus?[{id:player.id,nickname:null,message:'<b>hello</b>',submitted:new Date(),status:donationStatus}]:[])
+    }
     assert.equal(url,'https://mock.supabase.co/rest/v1/rpc/'+(['hall','removePhoto'].includes(op)?'gm_hall':'gm_console'))
     if(op==='removePhoto'){removed.push(args.id);photo=null;return Response.json(true)}
     if(op==='hall'&&args.category==='photos'&&!photo)return Response.json([])
@@ -34,6 +52,22 @@ async function test(){
     await p.fill('#code','local-test')
     await p.click('#login button')
     await p.waitForSelector('.stat')
+    await p.click('nav [data-do=donations]')
+    await p.getByText('<b>hello</b>',{exact:true}).waitFor()
+    p.once('dialog',d=>d.accept())
+    await p.fill('td input','10000')
+    await p.click('[data-do=confirmed]')
+    await p.getByText('Belum ada data.').waitFor()
+    assert.equal(donationStatus,'confirmed')
+    await p.click('main summary')
+    await p.fill('#manualDonation [name=paid]','2020-01-01T13:25')
+    await p.fill('#manualDonation [name=amount]','10000')
+    await p.fill('#manualDonation [name=reference]','test-123')
+    p.once('dialog',d=>d.accept())
+    await p.click('#manualDonation button')
+    await p.getByText('Manual · test-123').waitFor()
+    assert.equal(manual.amount,10000)
+    assert.equal(manual.paid,new Date('2020-01-01T13:25').toISOString())
     await p.click('nav [data-do=hall]')
     await p.click('[data-do=rankTab][data-id=dragon]')
     await p.getByText('01:12.35',{exact:true}).waitFor()
